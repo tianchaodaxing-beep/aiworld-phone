@@ -22,7 +22,7 @@ class PhoneScreenWorkersTest {
         val pool = Executors.newCachedThreadPool()
         @Volatile var read: (String?, PhoneScreen) -> Unit = { _, _ -> }
         @Volatile var apps: (String?) -> Unit = {}
-        @Volatile var clipboard: () -> SysResult = { error("unused") }
+        @Volatile var readText = "local fixture"
         @Volatile var cleanup: (Long) -> Unit = {}
         @Volatile var handoff: () -> Unit = {}
         @Volatile var changed: () -> Unit = {}
@@ -36,7 +36,7 @@ class PhoneScreenWorkersTest {
                 override fun foregroundPackage() = "fixture.screen"
                 override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot {
                     read(session, which)
-                    return ScreenSnapshot("${which.prefix}1", "local fixture", "Fixture", "fixture.screen")
+                    return ScreenSnapshot("${which.prefix}1", readText, "Fixture", "fixture.screen")
                 }
                 override fun open(target: PhoneAppIdentity) = ActionResult(true, "opened", backgroundOpenConfirmed = true)
                 override fun target(screenId: String, elementId: Int): TargetInfo? = null
@@ -69,7 +69,7 @@ class PhoneScreenWorkersTest {
                     override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult = error("unused")
                     override fun notify(title: String, text: String): SysResult = error("unused")
                     override fun clipboardSet(text: String): SysResult = error("unused")
-                    override fun clipboardGet(): SysResult = this@Fixture.clipboard()
+                    override fun clipboardGet(): SysResult = error("unused")
                 }
             }, tasks, ActionLog(), main)
         }
@@ -247,15 +247,16 @@ class PhoneScreenWorkersTest {
         val entered = CountDownLatch(1); val interrupted = CountDownLatch(1)
         val release = CountDownLatch(1); val drained = CountDownLatch(1)
         val marker = "retired-fixture-read-value"
-        f.clipboard = {
-            entered.countDown()
-            hold(release, interrupted)
-            Thread.interrupted() // Model a device call that consumes the stop signal.
-            SysResult(true, marker)
+        f.readText = marker
+        f.read = { session, screen ->
+            if (session == "read") {
+                assertEquals(PhoneScreen.MAIN, screen)
+                entered.countDown()
+                hold(release, interrupted)
+                Thread.interrupted() // Model a device call that consumes the stop signal.
+            }
         }
-        val result = f.pool.submit<ToolOutput> {
-            f.sessions.run(f.admit("read"), PhoneToolCatalog.CLIPBOARD, mapOf("get" to true))
-        }
+        val result = f.pool.submit<ToolOutput> { f.call("read", false) }
         try {
             waitFor(entered)
             val old = f.task("read")
@@ -269,7 +270,9 @@ class PhoneScreenWorkersTest {
             assertTrue("retired read must be an error even when the device returns success", output.isError)
             assertFalse("retired text must not reach ToolOutput", output.text.contains(marker))
             waitFor(drained)
-            assertFalse(f.call("new").isError)
+            val fresh = f.call("new", false)
+            assertFalse(fresh.text, fresh.isError)
+            assertTrue("the live screen read must expose the fixture text", fresh.text.contains(marker))
         } finally { release.countDown() }
     }
 

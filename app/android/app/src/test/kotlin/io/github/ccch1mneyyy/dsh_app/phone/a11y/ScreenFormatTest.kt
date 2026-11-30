@@ -72,7 +72,9 @@ class ScreenFormatTest {
         val element = screen.elements.single()
         assertTrue(screen.text.contains("⚠"))
         val tasks = PhoneTasks().apply { begin(); waive() }
-        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app")) }, tasks, { null })
+        val gate = SafetyGate({
+            PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app"), confirmMode = ConfirmMode.TASK)
+        }, tasks, { null })
         val target = TargetInfo("s1", element.id, element.role, element.label, "example.app", "Example",
             element.password, element.secret, element.editable, element.viewId)
         val verdict = gate.checkWrite(WriteKind.TAP, target, "example.app", "Example") as SafetyGate.Verdict.Confirm

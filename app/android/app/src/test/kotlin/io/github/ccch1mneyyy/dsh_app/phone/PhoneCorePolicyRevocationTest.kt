@@ -87,7 +87,7 @@ class PhoneCorePolicyRevocationTest {
                              coordinateAdmission: ((() -> Boolean) -> Boolean)?): ActionResult {
             capturedAllowed = allowed
             capturedAdmission = if (action is PhoneAction.TapXY) {
-                coordinateAdmission ?: { claim -> allowed() && claim() }
+                checkNotNull(coordinateAdmission)
             } else null
             beforeDispatch()
             performWithGate?.let { return it(allowed) }
