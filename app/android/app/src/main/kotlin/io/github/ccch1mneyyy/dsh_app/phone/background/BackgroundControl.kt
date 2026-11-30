@@ -524,7 +524,8 @@ class BackgroundControl private constructor(context: Context) {
         if (granted) SecureSettingsGrant.GRANTED else SecureSettingsGrant.path(false, shizuku.status(), adb.status())
 
     /**
-     * Has the engine grant the permission over [via] (`shizuku` / `adb`): 不打扰模式's channel when it
+     * Has the engine grant the permission over [via] (`shizuku` / `sui`; `adb` is refused unless
+     * [PrivilegedPathPolicy.modes] lists it): 不打扰模式's channel when it
      * uses the same starter, else one opened for this and closed after. Blocks (an adb connect can
      * take seconds). Retains this attempt before closing any temporary channel.
      */

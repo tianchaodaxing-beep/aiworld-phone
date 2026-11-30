@@ -13,6 +13,9 @@ class PrivilegedPathPolicyTest {
 
     @Test fun onlySharedModesAndOffAreSelectable() {
         assertEquals(listOf("off", "shizuku", "sui"), PrivilegedPathPolicy.modes)
+        // BackgroundControl's root and self-ADB guards refuse whatever is not listed here.
+        assertFalse(SecureSettingsGrant.ROOT in PrivilegedPathPolicy.modes)
+        assertFalse(SecureSettingsGrant.ADB in PrivilegedPathPolicy.modes)
         assertEquals("shizuku", PrivilegedPathPolicy.legacyMode("sui"))
         assertEquals("off", PrivilegedPathPolicy.legacyMode("root"))
         assertEquals("off", PrivilegedPathPolicy.legacyMode("adb"))
