@@ -11,10 +11,12 @@ class PrivilegedPathPolicyTest {
         PrivilegedPathPolicy.recommended(mode, ready, androidOk, provider, running, granted,
             rootSelected, rootConnected, paired, wireless)
 
-    @Test fun fiveModesAndLegacyProjectionAreExplicit() {
-        assertEquals(listOf("off", "shizuku", "sui", "root", "adb"), PrivilegedPathPolicy.modes)
+    @Test fun onlySharedModesAndOffAreSelectable() {
+        assertEquals(listOf("off", "shizuku", "sui"), PrivilegedPathPolicy.modes)
         assertEquals("shizuku", PrivilegedPathPolicy.legacyMode("sui"))
         assertEquals("off", PrivilegedPathPolicy.legacyMode("root"))
+        assertEquals("off", PrivilegedPathPolicy.legacyMode("adb"))
+        assertFalse(PrivilegedPathPolicy.legacyReady("adb", true))
         assertFalse(PrivilegedPathPolicy.legacyReady("root", true))
         assertFalse(PrivilegedPathPolicy.legacyReady("off", true))
         assertTrue(PrivilegedPathPolicy.legacyReady("sui", true))
@@ -26,7 +28,8 @@ class PrivilegedPathPolicyTest {
         assertEquals("sui", PrivilegedPathPolicy.canonicalMode("shizuku", "sui"))
         assertEquals("shizuku", PrivilegedPathPolicy.canonicalMode("shizuku", "shizuku"))
         assertNull(PrivilegedPathPolicy.canonicalMode("su -c anything", null))
-        assertEquals("root", PrivilegedPathPolicy.canonicalMode("root", "sui"))
+        assertNull(PrivilegedPathPolicy.canonicalMode("root", "sui"))
+        assertNull(PrivilegedPathPolicy.canonicalMode("adb", "sui"))
     }
 
     @Test fun failedRootToolCallsKeepTheirRealReasonInTheLegacyProjection() {
@@ -57,29 +60,32 @@ class PrivilegedPathPolicyTest {
         assertTrue(PrivilegedPathPolicy.sharesGrantChannel("sui", "shizuku"))
         assertTrue(PrivilegedPathPolicy.sharesGrantChannel("sui", "sui"))
         assertTrue(PrivilegedPathPolicy.sharesGrantChannel("shizuku", "sui"))
-        assertTrue(PrivilegedPathPolicy.sharesGrantChannel("adb", "adb"))
+        assertFalse(PrivilegedPathPolicy.sharesGrantChannel("adb", "adb"))
         assertFalse(PrivilegedPathPolicy.sharesGrantChannel("off", "shizuku"))
         assertFalse(PrivilegedPathPolicy.sharesGrantChannel("root", "shizuku"))
         assertFalse(PrivilegedPathPolicy.sharesGrantChannel("sui", "adb"))
         assertFalse(PrivilegedPathPolicy.sharesGrantChannel("future", "future"))
     }
 
-    @Test fun unknownOrDisconnectedRootIsNeverAnAutomaticRecommendation() {
+    @Test fun rootIsNeverAnAutomaticRecommendation() {
         assertEquals("off", recommend())
         assertEquals("off", recommend(rootSelected = true))
         assertEquals("off", recommend(rootConnected = true))
-        assertEquals("root", recommend(rootSelected = true, rootConnected = true))
+        assertEquals("off", recommend(rootSelected = true, rootConnected = true))
+        assertEquals("off", recommend("root", ready = true, rootSelected = true, rootConnected = true))
     }
 
     @Test fun keepReadySelectionThenPreferAnAuthorizedSharedInterface() {
-        assertEquals("adb", recommend("adb", true, provider = "sui", running = true, granted = true))
+        assertEquals("shizuku", recommend("shizuku", true, provider = "sui", running = true, granted = true))
+        assertEquals("sui", recommend("adb", true, provider = "sui", running = true, granted = true))
         assertEquals("sui", recommend(provider = "sui", running = true, granted = true,
             rootSelected = true, rootConnected = true, paired = true))
         assertEquals("shizuku", recommend(provider = "shizuku", running = true, granted = true))
     }
 
-    @Test fun pairedAdbPrecedesANewPermissionPromptUnlessWirelessDebuggingIsOff() {
-        assertEquals("adb", recommend(provider = "sui", running = true, paired = true))
+    @Test fun pairedAdbNeverReplacesTheSharedPermissionPath() {
+        assertEquals("sui", recommend(provider = "sui", running = true, paired = true))
+        assertEquals("off", recommend("adb", ready = true, paired = true, wireless = true))
         assertEquals("sui", recommend(provider = "sui", running = true, paired = true, wireless = false))
         assertEquals("off", recommend(paired = true, wireless = false))
     }
