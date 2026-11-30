@@ -1,4 +1,4 @@
-// About DSH Go: app information, the original author and personal profiles,
+// App information, the project source link and the original author,
 // then the brand mark, slogan and unofficial-app disclaimer.
 
 import 'dart:async';
@@ -54,13 +54,13 @@ class AboutPage extends ConsumerWidget {
                 applicationLegalese: AppInfo.disclaimer,
               ),
             ),
+            _sourceLink(context, ref),
           ],
         ),
         SettingsSection(
           title: l10n.hubAboutAuthor,
           children: [
             const SettingsTile(title: AppInfo.author),
-            _authorLink(context, ref, 'about-source', l10n.hubAboutGithub, AppInfo.name, AppInfo.projectSource),
             SettingsTile(title: l10n.hubAboutForkNotice),
           ],
         ),
@@ -88,25 +88,25 @@ class AboutPage extends ConsumerWidget {
     );
   }
 
-  Widget _authorLink(BuildContext context, WidgetRef ref, String key, String title, String handle, String url) =>
+  Widget _sourceLink(BuildContext context, WidgetRef ref) =>
       Semantics(
         link: true,
         child: SettingsTile(
-          key: ValueKey(key),
-          title: title,
-          subtitle: handle,
+          key: const ValueKey('about-source'),
+          title: context.l10n.hubAboutSourceCode,
+          subtitle: AppInfo.name,
           trailing: Icon(AppIcons.openExternal, size: 18, color: DshColors.of(context).textTertiary),
-          onTap: () => unawaited(_openAuthorLink(context, ref, Uri.parse(url))),
+          onTap: () => unawaited(_openSourceLink(context, ref, Uri.parse(AppInfo.projectSource))),
         ),
       );
 
-  Future<void> _openAuthorLink(BuildContext context, WidgetRef ref, Uri url) async {
+  Future<void> _openSourceLink(BuildContext context, WidgetRef ref, Uri url) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       if (await ref.read(starLinkOpenerProvider)(url)) return;
     } catch (_) {
-      // As with the project's link, fall back to copying when no browser opens.
+      // Fall back to copying when no browser opens.
     }
     var copied = true;
     try {

@@ -754,7 +754,7 @@ void main() {
   });
 
   group('设置 › 关于 AI世界手机端', () {
-    testWidgets('upstream attribution opens GitHub without ending the prompt', (tester) async {
+    testWidgets('project source opens GitHub without ending the prompt', (tester) async {
       usePhoneSurface(tester);
       final bench = _Bench(tester, MemoryStarStore(_due), TestClock());
       await tester.pumpWidget(

@@ -1,8 +1,8 @@
 # 为 GitHub Android 发版配置签名
 
-在自己的电脑上准备 Python 3.11、JDK 17（`keytool` 在 PATH）和 [requirements.txt](requirements.txt) 中的 Python 依赖。从仓库根目录在交互式终端运行：
+在自己的电脑上准备 Windows x64 上的 Python 3.11、JDK 17（`keytool` 在 PATH）和 [requirements.txt](requirements.txt) 中的 Python 依赖。从仓库根目录在交互式终端运行：
 
-    python -m pip install -r tooling/aiworld/requirements.txt
+    python -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
     python tooling/aiworld/create_signing_keys.py "<仓库外私密父目录>/<新目录名>"
 
 选择一个只有自己可访问的父目录。Windows 上应避免共享文件夹或云同步目录。两次密码的输入均不回显。向导离线运行，不会覆盖已有目录。屏幕显示唯一可公开的签名值，即 Ed25519 公钥 Base64。

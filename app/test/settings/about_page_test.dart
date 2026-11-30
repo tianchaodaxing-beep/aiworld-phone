@@ -98,18 +98,24 @@ void main() {
       testWidgets('upstream attribution fits 360dp at 1.3x in $locale $brightness', (tester) async {
         await pump(tester, locale: locale, brightness: brightness, scale: 1.3);
         final english = locale == AppLocale.en;
-        expect(find.text(english ? 'Original author of AI世界手机端' : 'AI世界手机端 原作者'), findsOneWidget);
+        final authorTitle = english ? 'Original author of AI世界手机端' : 'AI世界手机端 原作者';
+        expect(find.text(authorTitle), findsOneWidget);
         expect(find.text('ccch1mneyyy'), findsOneWidget);
         expect(find.text('1.0.2 (42)'), findsOneWidget);
-        expect(find.text(english ? 'Source code' : '项目源码'), findsOneWidget);
+        expect(find.text(english ? 'Source code' : '源代码'), findsOneWidget);
         expect(find.text(lookupL10n(locale).hubAboutForkNotice), findsOneWidget);
 
-        final upstream = find.byKey(const ValueKey(_sourceKey));
-        await tester.ensureVisible(upstream);
+        final source = find.byKey(const ValueKey(_sourceKey));
+        final authorSection = find.byWidgetPredicate(
+          (widget) => widget is SettingsSection && widget.title == authorTitle,
+        );
+        expect(find.descendant(of: authorSection, matching: find.text('ccch1mneyyy')), findsOneWidget);
+        expect(find.descendant(of: authorSection, matching: source), findsNothing);
+        await tester.ensureVisible(source);
         await tester.pumpAndSettle();
-        expect(tester.getSize(upstream).height, greaterThanOrEqualTo(64));
-        expect(tester.widget<SettingsTile>(upstream).onTap, isNotNull);
-        expect(tester.takeException(), isNull, reason: 'No overflow in the upstream row');
+        expect(tester.getSize(source).height, greaterThanOrEqualTo(64));
+        expect(tester.widget<SettingsTile>(source).onTap, isNotNull);
+        expect(tester.takeException(), isNull, reason: 'No overflow in the source row');
         final disclaimer = find.text(
           english ? 'Built on DeepSeek Harness · Unofficial DeepSeek app' : '基于 DeepSeek Harness 构建 · 非 DeepSeek 官方应用',
         );
@@ -139,7 +145,7 @@ void main() {
     expect(store.writes, isEmpty);
   });
 
-  testWidgets('no browser copies the upstream repository URL and reports it', (tester) async {
+  testWidgets('no browser copies the project repository URL and reports it', (tester) async {
     String? clipboard;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
@@ -168,7 +174,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('upstream attribution is announced as an actionable link', (tester) async {
+  testWidgets('source code is announced as an actionable link', (tester) async {
     final semantics = tester.ensureSemantics();
     try {
       await pump(tester, locale: AppLocale.en);

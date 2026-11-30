@@ -19,6 +19,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install locked release dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aiworld-python"
+          "$RUNNER_TEMP/aiworld-python/bin/python" -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
       - name: Validate tag and signing inputs
         env:
           TAG: ${{ github.ref_name }}
@@ -38,8 +42,6 @@ jobs:
               exit 1
             fi
           done
-          python3 -m venv "$RUNNER_TEMP/aiworld-python"
-          "$RUNNER_TEMP/aiworld-python/bin/python" -m pip install -r tooling/aiworld/requirements.txt
           "$RUNNER_TEMP/aiworld-python/bin/python" tooling/aiworld/prepare_ci_signing.py
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:

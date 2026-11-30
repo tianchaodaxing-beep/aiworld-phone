@@ -20280,11 +20280,11 @@ abstract class L10n {
   /// **'X 主页'**
   String get hubAboutX;
 
-  /// No description provided for @hubAboutGithub.
+  /// No description provided for @hubAboutSourceCode.
   ///
   /// In zh, this message translates to:
-  /// **'项目源码'**
-  String get hubAboutGithub;
+  /// **'源代码'**
+  String get hubAboutSourceCode;
 
   /// No description provided for @hubAboutNewVersion.
   ///

@@ -13,6 +13,15 @@
 - `app/test/access/goldens/phone_mode_dark.png`
 - `app/test/access/goldens/phone_mode_light.png`
 
+### 关于页源码链接
+
+本轮在 Windows 更新了 4 张关于页截图。以下截图已在总表登记，需在 Linux 重画并核对源码链接与原作者署名的位置。
+
+- `app/test/settings/goldens/about_dark.png`
+- `app/test/settings/goldens/about_light.png`
+- `app/test/update/goldens/settings_about_update_dark.png`
+- `app/test/update/goldens/settings_about_update_light.png`
+
 ## 在 Windows 上出现像素差异的用例
 
 共 984 个已核对用例。部分用例生成多张截图。按 Flutter JSON 日志逐个核对，混有功能错误的用例保留在测试失败统计里。

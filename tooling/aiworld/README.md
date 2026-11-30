@@ -2,11 +2,16 @@
 
 GitHub 发版的签名配置见 [签名钥匙向导](SIGNING_KEYS.md)。
 
-发布机使用 Python 3.11 和本目录的依赖文件。`publish_update.py` 接收已签名 APK 的路径，
+GitHub Actions 使用 Ubuntu 24.04 x64 的 Python 3.12。本机 Windows x64 使用 Python 3.11。
+在仓库根目录使用对应 Python 环境安装锁定的依赖。
+
+    python -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
+
+`publish_update.py` 接收已签名 APK 的路径，
 以及由发布维护者本人创建的未加密 Ed25519 PKCS#8 PEM 私钥文件路径。私钥在仓库之外单独保管，
 禁止将私钥材料提交到仓库。APK 的安装签名与清单签名是两把独立的钥匙。
 
-    python publish_update.py app.apk /path/to/private.pem --version 1.0.1 --build 2 --flavor arm64 --out release-1.0.1
+    python tooling/aiworld/publish_update.py app.apk /path/to/private.pem --version 1.0.1 --build 2 --flavor arm64 --out release-1.0.1
 
 脚本在新目录写入 update.json、update.json.sig 和 SHA256SUMS。
 发布时将 APK 与三份文件原样放到同一个 HTTPS 目录。清单签名覆盖其原始字节，

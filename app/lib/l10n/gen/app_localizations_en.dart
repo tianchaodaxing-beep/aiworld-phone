@@ -11592,7 +11592,7 @@ class L10nEn extends L10n {
   String get hubAboutX => 'X profile';
 
   @override
-  String get hubAboutGithub => 'Source code';
+  String get hubAboutSourceCode => 'Source code';
 
   @override
   String get hubAboutNewVersion => 'Update available';

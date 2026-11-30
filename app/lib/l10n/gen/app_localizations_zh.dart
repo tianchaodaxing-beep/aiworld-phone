@@ -10948,7 +10948,7 @@ class L10nZh extends L10n {
   String get hubAboutX => 'X 主页';
 
   @override
-  String get hubAboutGithub => '项目源码';
+  String get hubAboutSourceCode => '源代码';
 
   @override
   String get hubAboutNewVersion => '有新版本';
