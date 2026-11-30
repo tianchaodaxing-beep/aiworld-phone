@@ -126,6 +126,7 @@ class UploadTest(unittest.TestCase):
         self.fail_list = None
         self.fail_list_after_write = None
         self.omit_from_readback = None
+        self.remote_public_key = self.values[wizard.UPDATE_PUBLIC_KEY]
         self.gh = self.output / 'bin' / ('gh.exe' if os.name == 'nt' else 'gh')
         self.which = self.enterContext(patch.object(wizard.shutil, 'which', return_value=str(self.gh)))
         self.run = self.enterContext(patch.object(wizard.subprocess, 'run', side_effect=self.fake_gh))
@@ -145,6 +146,11 @@ class UploadTest(unittest.TestCase):
             names = self.names[kind] - {self.omit_from_readback}
             return CompletedProcess(args, self.fail_list == kind,
                                     json.dumps([{'name': n} for n in names]).encode())
+        if (kind, action) == ('variable', 'get'):
+            self.assertEqual(args, [str(self.gh), 'variable', 'get', wizard.UPDATE_PUBLIC_KEY, *REPO_ARGS])
+            self.assertEqual(kwargs['input'], b'')
+            self.assertEqual(kwargs['stdout'], wizard.subprocess.PIPE)
+            return CompletedProcess(args, 0, self.remote_public_key + b'\r\n')
         name = args[3]
         expected_kind = 'variable' if name == 'DSH_UPDATE_PUBLIC_KEY' else 'secret'
         self.assertEqual(args, [str(self.gh), expected_kind, 'set', name, *REPO_ARGS])
@@ -175,16 +181,16 @@ class UploadTest(unittest.TestCase):
             self.assertEqual(wizard.main(), 1)
         self.assertTrue(FIXTURE_PASSWORD not in screen.getvalue())
         self.assertIn('写入 AIWORLD_APK_KEYSTORE_PASSWORD失败', screen.getvalue())
-        self.assertIn('已写入：AIWORLD_APK_KEYSTORE_BASE64\n', screen.getvalue())
+        self.assertIn('已写入：AIWORLD_APK_KEYSTORE_BASE64、DSH_UPDATE_PUBLIC_KEY\n', screen.getvalue())
         self.assertIn('还缺：AIWORLD_APK_KEYSTORE_PASSWORD、AIWORLD_APK_KEY_ALIAS、'
-                      'AIWORLD_APK_KEY_PASSWORD、AIWORLD_UPDATE_SIGNING_KEY_PEM、DSH_UPDATE_PUBLIC_KEY\n',
+                      'AIWORLD_APK_KEY_PASSWORD、AIWORLD_UPDATE_SIGNING_KEY_PEM\n',
                       screen.getvalue())
         self.assertIn(f'签名目录：{self.output}', screen.getvalue())
         self.assertIn('SIGNING_KEYS.md', screen.getvalue())
         self.assertEqual([call.args[0][1:3] for call in self.run.call_args_list[-2:]],
                          [['secret', 'list'], ['variable', 'list']])
         self.assertEqual(self.names['secret'], {'AIWORLD_APK_KEYSTORE_BASE64'})
-        self.assertFalse(self.names['variable'])
+        self.assertEqual(self.names['variable'], {wizard.UPDATE_PUBLIC_KEY})
         self.assertTrue((self.output / 'update.pem').is_file())
 
     def test_preflight_stops_before_prompt_and_generation(self):
@@ -221,7 +227,10 @@ class UploadTest(unittest.TestCase):
         with patch.object(wizard.Path, 'cwd', return_value=self.output), \
              self.assertRaisesRegex(wizard.WizardError, '当前目录'):
             wizard.find_gh()
-        self.which.assert_called_once_with(self.gh.name, path=os.environ.get('PATH', ''))
+        if os.name == 'nt':
+            self.which.assert_not_called()
+        else:
+            self.which.assert_called_once_with(self.gh.name, path=os.environ.get('PATH', ''))
         self.run.assert_not_called()
 
     def test_no_upload_never_invokes_gh(self):
@@ -235,23 +244,65 @@ class UploadTest(unittest.TestCase):
         generate.assert_called_once_with((self.output / 'new').resolve(), FIXTURE_PASSWORD)
         self.run.assert_not_called()
 
+    def resume_fixture(self):
+        original = self.output / 'original'
+        with patch.object(wizard, 'restrict_windows_permissions'):
+            wizard.generate_signing_keys(original, FIXTURE_PASSWORD)
+        self.values = wizard.signing_values(original, FIXTURE_PASSWORD, resume=True)
+        self.remote_public_key = self.values[wizard.UPDATE_PUBLIC_KEY]
+        self.names['variable'].add(wizard.UPDATE_PUBLIC_KEY)
+        self.names['secret'] = set(wizard.SECRET_NAMES) - {wizard.KEY_ALIAS}
+        return original
+
     def test_resume_only_writes_missing_settings(self):
-        self.names['secret'] = set(self.values) - {'AIWORLD_APK_KEY_ALIAS', 'DSH_UPDATE_PUBLIC_KEY'}
+        original = self.resume_fixture()
         with patch.object(wizard.os, 'isatty', return_value=True), \
              patch.object(wizard, 'password', return_value=FIXTURE_PASSWORD) as password, \
              patch.object(wizard, 'generate_signing_keys') as generate, \
-             patch.object(wizard, 'signing_values', return_value=self.values) as values, \
-             patch('sys.argv', ['create_signing_keys.py', '--resume', str(self.output)]), \
+             patch('sys.argv', ['create_signing_keys.py', '--resume', str(original)]), \
              redirect_stdout(io.StringIO()) as screen:
             self.assertEqual(wizard.main(), 0)
         self.assertIn('已加好', screen.getvalue())
         password.assert_called_once_with(resume=True)
-        values.assert_called_once_with(self.output.resolve(), FIXTURE_PASSWORD, resume=True)
         generate.assert_not_called()
         self.assertEqual([call.args[0][1:4] for call in self.run.call_args_list
-                          if call.args[0][2] == 'set'],
-                         [['secret', 'set', 'AIWORLD_APK_KEY_ALIAS'],
-                          ['variable', 'set', 'DSH_UPDATE_PUBLIC_KEY']])
+                          if call.args[0][2] in ('get', 'set')],
+                         [['variable', 'get', wizard.UPDATE_PUBLIC_KEY],
+                          ['variable', 'get', wizard.UPDATE_PUBLIC_KEY],
+                          ['secret', 'set', wizard.KEY_ALIAS]])
+
+    def test_resume_refuses_a_different_repository_public_key_before_prompt_or_write(self):
+        original = self.resume_fixture()
+        self.remote_public_key = base64.b64encode(bytes(32))
+        with patch.object(wizard, 'password') as password, \
+             patch('sys.argv', ['create_signing_keys.py', '--resume', str(original)]), \
+             redirect_stdout(io.StringIO()) as screen:
+            self.assertEqual(wizard.main(), 1)
+        self.assertIn('更新公钥不匹配', screen.getvalue())
+        self.assertTrue(self.remote_public_key.decode() not in screen.getvalue())
+        password.assert_not_called()
+        self.assertEqual([call.args[0][2] for call in self.run.call_args_list],
+                         ['status', 'list', 'list', 'get'])
+
+    def test_resume_refuses_wrong_password_before_write(self):
+        original = self.resume_fixture()
+        wrong_password = 'wrong fixture password'
+        with patch.object(wizard.os, 'isatty', return_value=True), \
+             patch.object(wizard, 'password', return_value=wrong_password), \
+             patch('sys.argv', ['create_signing_keys.py', '--resume', str(original)]), \
+             redirect_stdout(io.StringIO()) as screen:
+            self.assertEqual(wizard.main(), 1)
+        self.assertIn('原签名文件和密码核对失败', screen.getvalue())
+        self.assertTrue(wrong_password not in screen.getvalue())
+        self.assertEqual([call.args[0][2] for call in self.run.call_args_list],
+                         ['status', 'list', 'list', 'get'])
+
+    def test_resume_refuses_partially_written_secrets_without_a_public_key(self):
+        original = self.resume_fixture()
+        self.names['variable'].clear()
+        with self.assertRaisesRegex(wizard.WizardError, '缺少可核对的更新公钥'):
+            wizard.upload_signing_keys(self.gh, original, FIXTURE_PASSWORD, resume=True)
+        self.assertEqual([call.args[0][2] for call in self.run.call_args_list], ['list', 'list'])
 
     def test_settings_added_after_preflight_are_not_overwritten(self):
         self.names['variable'].add('DSH_UPDATE_PUBLIC_KEY')
@@ -271,7 +322,7 @@ class UploadTest(unittest.TestCase):
         self.fail_list_after_write = 'secret'
         with redirect_stdout(io.StringIO()) as screen, self.assertRaisesRegex(wizard.WizardError, '--resume'):
             wizard.upload_signing_keys(self.gh, self.output, FIXTURE_PASSWORD, resume=False)
-        self.assertIn('还缺：DSH_UPDATE_PUBLIC_KEY\n', screen.getvalue())
+        self.assertIn('还缺：暂未确认\n', screen.getvalue())
         self.assertIn('暂未核验：AIWORLD_APK_KEYSTORE_BASE64、', screen.getvalue())
 
 

@@ -38,7 +38,8 @@ KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS, UPDATE_SIGNING_KEY 
     'AIWORLD_APK_KEY_ALIAS',
     'AIWORLD_UPDATE_SIGNING_KEY_PEM',
 )
-SIGNING_NAMES = {'secret': SECRET_NAMES, 'variable': (UPDATE_PUBLIC_KEY,)}
+# Establish the public-key identity before writing any private signing settings.
+SIGNING_NAMES = {'variable': (UPDATE_PUBLIC_KEY,), 'secret': SECRET_NAMES}
 
 
 class WizardError(Exception):
@@ -187,23 +188,26 @@ def generate_signing_keys(output: Path, signing_password: str) -> None:
 
 
 def find_gh() -> Path:
+    cwd = Path.cwd()
+    local_error = '检测到当前目录里的 GitHub CLI（gh）。请使用正式安装的 GitHub CLI。'
+    if os.name == 'nt' and ((cwd / 'gh.exe').exists() or (cwd / 'gh.exe').is_symlink()):
+        raise WizardError(local_error)
     gh = shutil.which('gh.exe' if os.name == 'nt' else 'gh', path=os.environ.get('PATH', ''))
     if not gh:
         raise WizardError('找不到 GitHub CLI（gh）。')
-    cwd = Path.cwd()
-    executable = Path(gh).absolute()
+    executable = cwd / gh
     resolved = executable.resolve()
     if executable.is_relative_to(cwd) or resolved.is_relative_to(cwd.resolve()):
-        raise WizardError('检测到当前目录里的 GitHub CLI（gh）。请使用正式安装的 GitHub CLI。')
+        raise WizardError(local_error)
     return resolved
 
 
 def run_gh(gh: Path, args: list[str], step: str, value: bytes = b'',
-           *, read_names: bool = False) -> bytes:
+           *, capture_stdout: bool = False) -> bytes:
     try:
         result = subprocess.run(
             [str(gh), *args], input=value,
-            stdout=subprocess.PIPE if read_names else subprocess.DEVNULL,
+            stdout=subprocess.PIPE if capture_stdout else subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             env={**os.environ, 'GH_PROMPT_DISABLED': '1', 'GH_DEBUG': ''},
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
@@ -213,12 +217,12 @@ def run_gh(gh: Path, args: list[str], step: str, value: bytes = b'',
         raise WizardError(f'{step}失败或超时。') from None
     if result.returncode:
         raise WizardError(f'{step}失败。')
-    return result.stdout if read_names else b''
+    return result.stdout if capture_stdout else b''
 
 
 def setting_names(gh: Path, kind: str) -> set[str]:
     raw = run_gh(gh, [kind, 'list', '--repo', REPO, '--json', 'name'],
-                 f'读取 GitHub {kind} 名称', read_names=True)
+                 f'读取 GitHub {kind} 名称', capture_stdout=True)
     try:
         settings = json.loads(raw)
         if not isinstance(settings, list):
@@ -239,11 +243,32 @@ def signing_names(gh: Path, *, resume: bool) -> set[str]:
     return present
 
 
+def verify_resume_public_key(gh: Path, output: Path, present: set[str]) -> None:
+    if UPDATE_PUBLIC_KEY not in present:
+        if present:
+            raise WizardError('仓库已有签名设置，但缺少可核对的更新公钥。请先核对原签名备份，详见 SIGNING_KEYS.md。')
+        return
+    remote_public_key = run_gh(
+        gh, ['variable', 'get', UPDATE_PUBLIC_KEY, '--repo', REPO],
+        '读取 GitHub 更新公钥', capture_stdout=True,
+    ).strip()
+    try:
+        update = load_pem_private_key((output / UPDATE_KEY).read_bytes(), password=None)
+        if not isinstance(update, Ed25519PrivateKey):
+            raise ValueError
+        local_public_key = base64.b64encode(update.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw))
+    except (OSError, ValueError, TypeError, UnsupportedAlgorithm):
+        raise WizardError('原签名目录的更新私钥无法核对。') from None
+    if remote_public_key != local_public_key:
+        raise WizardError('原签名目录与 GitHub 的更新公钥不匹配，已停止补传。')
+
+
 def report_upload_progress(gh: Path, output: Path, *, write_failed: bool = False) -> set[str]:
     written = set()
     missing = set()
     unknown = set()
-    for kind, expected in SIGNING_NAMES.items():
+    for kind in ('secret', 'variable'):
+        expected = SIGNING_NAMES[kind]
         try:
             present = setting_names(gh, kind)
         except WizardError:
@@ -290,6 +315,8 @@ def upload_signing_keys(gh: Path, output: Path, signing_password: str, *, resume
     values = signing_values(output, signing_password, resume=resume)
     # Refresh names after local work, before deciding which entries can be written.
     present = signing_names(gh, resume=resume)
+    if resume:
+        verify_resume_public_key(gh, output, present)
     try:
         for kind, expected in SIGNING_NAMES.items():
             for name in expected:
@@ -309,6 +336,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, nargs='?', help='仓库外、尚不存在的私密目录')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--choose-output', action='store_true', help=argparse.SUPPRESS)
     mode.add_argument('--no-upload', action='store_true', help='只生成本机签名文件')
     mode.add_argument('--resume', type=Path, metavar='原签名目录', help='沿用原签名文件，只补传缺少的设置')
     args = parser.parse_args()
@@ -316,11 +344,21 @@ def main() -> int:
         parser.error('--resume 后只需提供原签名目录。')
     resume = args.resume is not None
     try:
+        if args.choose_output:
+            if not os.isatty(0):
+                raise WizardError('请本人在交互式窗口运行。')
+            selected = input('按回车生成新签名，或粘贴原签名目录的完整路径来补传：').strip().strip('"')
+            if selected:
+                args.resume = Path(selected)
+                resume = True
         output = validate_output(args.resume or args.output or default_output(), resume=resume)
         if not args.no_upload:
             gh = find_gh()
             run_gh(gh, ['auth', 'status', '--active', '--hostname', 'github.com'], '核对 GitHub 登录状态')
-            if len(signing_names(gh, resume=resume)) == len(SECRET_NAMES) + 1:
+            present = signing_names(gh, resume=resume)
+            if resume:
+                verify_resume_public_key(gh, output, present)
+            if len(present) == len(SECRET_NAMES) + 1:
                 print('GitHub 已有全部六个签名设置。')
                 return 0
         if not os.isatty(0):

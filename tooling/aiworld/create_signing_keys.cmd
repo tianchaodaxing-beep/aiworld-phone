@@ -1,17 +1,21 @@
 @echo off
 setlocal
-chcp 65001 >nul
+"%SystemRoot%\System32\chcp.com" 65001 >nul
 set "NoDefaultCurrentDirectoryInExePath=1"
-cd /d "%~dp0"
+cd /d "%SystemRoot%\System32"
 if errorlevel 1 goto :setup_failed
 set "SIGNING_VENV=%LOCALAPPDATA%\aiworld-phone-signing-venv"
 if not exist "%SIGNING_VENV%\Scripts\python.exe" (
-    py -3.11 -m venv "%SIGNING_VENV%"
+    py.exe -3.11 -m venv "%SIGNING_VENV%"
     if errorlevel 1 goto :setup_failed
 )
 "%SIGNING_VENV%\Scripts\python.exe" -I -m pip --disable-pip-version-check install --require-hashes --only-binary=:all: -r "%~dp0requirements.txt" >nul 2>&1
 if errorlevel 1 goto :download_failed
-"%SIGNING_VENV%\Scripts\python.exe" -I -X utf8 "%~dp0create_signing_keys.py" %*
+if "%~1"=="" (
+    "%SIGNING_VENV%\Scripts\python.exe" -I -X utf8 "%~dp0create_signing_keys.py" --choose-output
+) else (
+    "%SIGNING_VENV%\Scripts\python.exe" -I -X utf8 "%~dp0create_signing_keys.py" %*
+)
 set "SIGNING_RESULT=%ERRORLEVEL%"
 goto :done
 
