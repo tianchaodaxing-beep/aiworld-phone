@@ -3,8 +3,9 @@ from contextlib import redirect_stdout
 from datetime import timedelta
 import io
 import json
+import os
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import CalledProcessError, CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -42,6 +43,9 @@ class SigningFilesTest(unittest.TestCase):
             public = update.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
             self.assertTrue(base64.b64decode((output / 'update-public-key.base64').read_bytes(),
                                             validate=True) == public)
+            wizard.signing_values(output, FIXTURE_PASSWORD, resume=True)
+            with self.assertRaisesRegex(wizard.WizardError, '密码核对失败'):
+                wizard.signing_values(output, 'incorrect fixture password', resume=True)
 
     def test_refuses_existing_or_git_worktree_directory(self):
         with TemporaryDirectory() as scratch:
@@ -69,11 +73,40 @@ class SigningFilesTest(unittest.TestCase):
                  self.assertRaises(wizard.WizardError):
                 wizard.password()
 
+    def test_custom_output_rejects_common_sync_folders(self):
+        with TemporaryDirectory() as scratch:
+            for name in ('OneDrive', 'Dropbox', 'Google Drive', 'My Drive', 'iCloudDrive'):
+                with self.subTest(name=name):
+                    parent = Path(scratch) / name
+                    parent.mkdir()
+                    with self.assertRaisesRegex(wizard.WizardError, '云盘同步'):
+                        wizard.generate_signing_keys(parent / 'keys', FIXTURE_PASSWORD)
+                    self.assertFalse((parent / 'keys').exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows icacls')
+    def test_icacls_failure_stops_before_generating_keys(self):
+        with TemporaryDirectory() as scratch:
+            output = Path(scratch) / 'keys'
+            identity = CompletedProcess([], 0, b'"fixture-user","S-1-5-21-111-222-333-1001"\r\n')
+            failure = CalledProcessError(5, ['icacls.exe'])
+            with patch.object(wizard.subprocess, 'run', side_effect=[identity, failure]) as run, \
+                 patch.object(wizard.rsa, 'generate_private_key') as rsa_key, \
+                 patch.object(wizard.Ed25519PrivateKey, 'generate') as update_key, \
+                 self.assertRaisesRegex(wizard.WizardError, '无法设置签名目录权限'):
+                wizard.generate_signing_keys(output, FIXTURE_PASSWORD)
+            self.assertEqual(run.call_args.args[0][1:],
+                             [str(output.resolve()), '/inheritance:r', '/grant:r',
+                              '*S-1-5-21-111-222-333-1001:(OI)(CI)F',
+                              '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F'])
+            rsa_key.assert_not_called()
+            update_key.assert_not_called()
+            self.assertEqual(list(output.iterdir()), [])
+
 
 class UploadTest(unittest.TestCase):
     def setUp(self):
         scratch = self.enterContext(TemporaryDirectory())
-        self.output = Path(scratch)
+        self.output = Path(scratch).resolve()
         self.values = {
             'AIWORLD_APK_KEYSTORE_BASE64': base64.b64encode(b'fake keystore fixture'),
             'AIWORLD_APK_KEYSTORE_PASSWORD': FIXTURE_PASSWORD.encode('ascii'),
@@ -90,8 +123,11 @@ class UploadTest(unittest.TestCase):
             (self.output / filename).write_bytes(self.values[name])
         self.names = {'secret': set(), 'variable': set()}
         self.fail_at = None
+        self.fail_list = None
+        self.fail_list_after_write = None
         self.omit_from_readback = None
-        self.enterContext(patch.object(wizard.shutil, 'which', return_value='fake-gh'))
+        self.gh = self.output / 'bin' / ('gh.exe' if os.name == 'nt' else 'gh')
+        self.which = self.enterContext(patch.object(wizard.shutil, 'which', return_value=str(self.gh)))
         self.run = self.enterContext(patch.object(wizard.subprocess, 'run', side_effect=self.fake_gh))
 
     def fake_gh(self, args, **kwargs):
@@ -99,21 +135,23 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(kwargs['stderr'], wizard.subprocess.DEVNULL)
         self.assertEqual(kwargs['env']['GH_PROMPT_DISABLED'], '1')
         if (kind, action) == ('auth', 'status'):
-            self.assertEqual(args, ['fake-gh', 'auth', 'status', '--active', '--hostname', 'github.com'])
+            self.assertEqual(args, [str(self.gh), 'auth', 'status', '--active', '--hostname', 'github.com'])
             self.assertTrue(kwargs['input'] == b'')
             return CompletedProcess(args, self.fail_at == 'auth')
         if action == 'list':
-            self.assertEqual(args, ['fake-gh', kind, 'list', *REPO_ARGS, '--json', 'name'])
+            self.assertEqual(args, [str(self.gh), kind, 'list', *REPO_ARGS, '--json', 'name'])
             self.assertTrue(kwargs['input'] == b'')
             self.assertEqual(kwargs['stdout'], wizard.subprocess.PIPE)
             names = self.names[kind] - {self.omit_from_readback}
-            return CompletedProcess(args, 0, json.dumps([{'name': n} for n in names]).encode())
+            return CompletedProcess(args, self.fail_list == kind,
+                                    json.dumps([{'name': n} for n in names]).encode())
         name = args[3]
         expected_kind = 'variable' if name == 'DSH_UPDATE_PUBLIC_KEY' else 'secret'
-        self.assertEqual(args, ['fake-gh', expected_kind, 'set', name, *REPO_ARGS])
+        self.assertEqual(args, [str(self.gh), expected_kind, 'set', name, *REPO_ARGS])
         self.assertEqual(kwargs['stdout'], wizard.subprocess.DEVNULL)
         self.assertTrue(kwargs['input'] == self.values[name])
         if name == self.fail_at:
+            self.fail_list = self.fail_list_after_write
             return CompletedProcess(args, 1, kwargs['input'], kwargs['input'])
         self.names[kind].add(name)
         return CompletedProcess(args, 0)
@@ -121,7 +159,7 @@ class UploadTest(unittest.TestCase):
     def test_upload_passes_values_only_over_stdin_and_reads_back_names(self):
         output = io.StringIO()
         with redirect_stdout(output):
-            names = wizard.upload_signing_keys(self.output, FIXTURE_PASSWORD)
+            names = wizard.upload_signing_keys(self.gh, self.output, FIXTURE_PASSWORD, resume=False)
         self.assertEqual(set(names), set(self.values))
         self.assertEqual(output.getvalue(), '')
 
@@ -137,22 +175,53 @@ class UploadTest(unittest.TestCase):
             self.assertEqual(wizard.main(), 1)
         self.assertTrue(FIXTURE_PASSWORD not in screen.getvalue())
         self.assertIn('写入 AIWORLD_APK_KEYSTORE_PASSWORD失败', screen.getvalue())
+        self.assertIn('已写入：AIWORLD_APK_KEYSTORE_BASE64\n', screen.getvalue())
+        self.assertIn('还缺：AIWORLD_APK_KEYSTORE_PASSWORD、AIWORLD_APK_KEY_ALIAS、'
+                      'AIWORLD_APK_KEY_PASSWORD、AIWORLD_UPDATE_SIGNING_KEY_PEM、DSH_UPDATE_PUBLIC_KEY\n',
+                      screen.getvalue())
+        self.assertIn(f'签名目录：{self.output}', screen.getvalue())
         self.assertIn('SIGNING_KEYS.md', screen.getvalue())
-        self.assertEqual(self.run.call_args.args[0][3], self.fail_at)
+        self.assertEqual([call.args[0][1:3] for call in self.run.call_args_list[-2:]],
+                         [['secret', 'list'], ['variable', 'list']])
         self.assertEqual(self.names['secret'], {'AIWORLD_APK_KEYSTORE_BASE64'})
         self.assertFalse(self.names['variable'])
         self.assertTrue((self.output / 'update.pem').is_file())
 
-    def test_auth_failure_stops_before_repository_calls(self):
-        self.fail_at = 'auth'
-        with self.assertRaisesRegex(wizard.WizardError, '登录状态'):
-            wizard.upload_signing_keys(self.output, FIXTURE_PASSWORD)
-        self.assertEqual(self.run.call_count, 1)
+    def test_preflight_stops_before_prompt_and_generation(self):
+        for case, expected, calls in [
+            ('missing', '找不到 GitHub CLI', 0),
+            ('auth', '登录状态', 1),
+            ('list', '读取 GitHub variable 名称', 3),
+            ('existing', '仓库已有签名设置：DSH_UPDATE_PUBLIC_KEY', 3),
+        ]:
+            with self.subTest(case=case):
+                self.run.reset_mock()
+                self.which.return_value = None if case == 'missing' else str(self.gh)
+                self.fail_at = 'auth' if case == 'auth' else None
+                self.fail_list = 'variable' if case == 'list' else None
+                self.names['variable'] = {'DSH_UPDATE_PUBLIC_KEY'} if case == 'existing' else set()
+                target = self.output / 'new'
+                with patch.object(wizard, 'password') as password, \
+                     patch.object(wizard, 'generate_signing_keys') as generate, \
+                     patch('sys.argv', ['create_signing_keys.py', str(target)]), \
+                     redirect_stdout(io.StringIO()) as screen:
+                    self.assertEqual(wizard.main(), 1)
+                self.assertIn(expected, screen.getvalue())
+                if case == 'existing':
+                    self.assertIn('--resume', screen.getvalue())
+                self.assertEqual(self.run.call_count, calls)
+                password.assert_not_called()
+                generate.assert_not_called()
+                self.assertFalse(target.exists())
 
-    def test_missing_gh_stops_before_any_command(self):
-        with patch.object(wizard.shutil, 'which', return_value=None), \
-             self.assertRaisesRegex(wizard.WizardError, '找不到 GitHub CLI'):
-            wizard.upload_signing_keys(self.output, FIXTURE_PASSWORD)
+    def test_current_directory_gh_is_rejected_before_any_command(self):
+        executable = self.output / self.gh.name
+        executable.touch()
+        self.which.return_value = executable.name
+        with patch.object(wizard.Path, 'cwd', return_value=self.output), \
+             self.assertRaisesRegex(wizard.WizardError, '当前目录'):
+            wizard.find_gh()
+        self.which.assert_called_once_with(self.gh.name, path=os.environ.get('PATH', ''))
         self.run.assert_not_called()
 
     def test_no_upload_never_invokes_gh(self):
@@ -166,16 +235,44 @@ class UploadTest(unittest.TestCase):
         generate.assert_called_once_with((self.output / 'new').resolve(), FIXTURE_PASSWORD)
         self.run.assert_not_called()
 
-    def test_existing_settings_are_not_overwritten(self):
+    def test_resume_only_writes_missing_settings(self):
+        self.names['secret'] = set(self.values) - {'AIWORLD_APK_KEY_ALIAS', 'DSH_UPDATE_PUBLIC_KEY'}
+        with patch.object(wizard.os, 'isatty', return_value=True), \
+             patch.object(wizard, 'password', return_value=FIXTURE_PASSWORD) as password, \
+             patch.object(wizard, 'generate_signing_keys') as generate, \
+             patch.object(wizard, 'signing_values', return_value=self.values) as values, \
+             patch('sys.argv', ['create_signing_keys.py', '--resume', str(self.output)]), \
+             redirect_stdout(io.StringIO()) as screen:
+            self.assertEqual(wizard.main(), 0)
+        self.assertIn('已加好', screen.getvalue())
+        password.assert_called_once_with(resume=True)
+        values.assert_called_once_with(self.output.resolve(), FIXTURE_PASSWORD, resume=True)
+        generate.assert_not_called()
+        self.assertEqual([call.args[0][1:4] for call in self.run.call_args_list
+                          if call.args[0][2] == 'set'],
+                         [['secret', 'set', 'AIWORLD_APK_KEY_ALIAS'],
+                          ['variable', 'set', 'DSH_UPDATE_PUBLIC_KEY']])
+
+    def test_settings_added_after_preflight_are_not_overwritten(self):
         self.names['variable'].add('DSH_UPDATE_PUBLIC_KEY')
-        with self.assertRaisesRegex(wizard.WizardError, '已有签名设置'):
-            wizard.upload_signing_keys(self.output, FIXTURE_PASSWORD)
+        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(wizard.WizardError, '--resume'):
+            wizard.upload_signing_keys(self.gh, self.output, FIXTURE_PASSWORD, resume=False)
         self.assertFalse(self.names['secret'])
 
     def test_missing_readback_is_a_failure(self):
         self.omit_from_readback = 'DSH_UPDATE_PUBLIC_KEY'
-        with self.assertRaisesRegex(wizard.WizardError, '未核验到.*DSH_UPDATE_PUBLIC_KEY'):
-            wizard.upload_signing_keys(self.output, FIXTURE_PASSWORD)
+        with redirect_stdout(io.StringIO()) as screen, \
+             self.assertRaisesRegex(wizard.WizardError, '未核验到全部'):
+            wizard.upload_signing_keys(self.gh, self.output, FIXTURE_PASSWORD, resume=False)
+        self.assertIn('还缺：DSH_UPDATE_PUBLIC_KEY\n', screen.getvalue())
+
+    def test_failed_readback_is_reported_as_unknown(self):
+        self.fail_at = 'AIWORLD_APK_KEYSTORE_PASSWORD'
+        self.fail_list_after_write = 'secret'
+        with redirect_stdout(io.StringIO()) as screen, self.assertRaisesRegex(wizard.WizardError, '--resume'):
+            wizard.upload_signing_keys(self.gh, self.output, FIXTURE_PASSWORD, resume=False)
+        self.assertIn('还缺：DSH_UPDATE_PUBLIC_KEY\n', screen.getvalue())
+        self.assertIn('暂未核验：AIWORLD_APK_KEYSTORE_BASE64、', screen.getvalue())
 
 
 if __name__ == '__main__':
