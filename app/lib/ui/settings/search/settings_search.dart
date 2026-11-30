@@ -4,6 +4,7 @@
 // there. docs/design/settings-ia.md §4.5.
 
 import '../../../l10n/l10n.dart';
+import '../../../state/product_features.dart';
 import '../../features/feature_catalog.dart' show FeatureItem, FeatureSection;
 import '../index/spots.dart';
 
@@ -146,7 +147,9 @@ class SettingsSearchIndex {
   }) {
     final harmony = !androidFeatures && !ios;
     for (final spot in spots) {
-      if (!SettingsIndex.isSearchable(spot)) continue;
+      if (!ProductFeatures.pluginMarket && spot == Spots.pluginsMarket) continue;
+      if (!ProductFeatures.relay && spot == Spots.remoteCompactHistory) continue;
+      if (!ProductFeatures.pets && (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets)) continue;
       if (!androidFeatures && SettingsIndex.androidOnly(spot) && !(ios && spot.iosToo)) continue;
       if ((androidFeatures || ios) && spot.ohosOnly) continue;
       if (ios && spot.iosLacks) continue;

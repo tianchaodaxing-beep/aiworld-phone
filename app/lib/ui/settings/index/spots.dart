@@ -260,23 +260,14 @@ abstract final class SettingsIndex {
   /// Rows that aren't page entries.
   static final List<SettingSpot> rows = List.unmodifiable(_rows);
 
-  static final List<SettingSpot> _allSpots = [
+  /// Every spot: the rows and each page's entry.
+  static final List<SettingSpot> spots = [
     for (final p in _pages)
       if (p.parent != null) p.entry,
     ..._rows,
   ];
 
-  /// The rows and page entries exposed to search in this product build.
-  static final List<SettingSpot> spots = List.unmodifiable(_allSpots.where(isSearchable));
-
-  static bool isSearchable(SettingSpot spot) {
-    if (!ProductFeatures.pluginMarket && spot == Spots.pluginsMarket) return false;
-    if (!ProductFeatures.relay && spot == Spots.remoteCompactHistory) return false;
-    if (!ProductFeatures.pets && (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets)) return false;
-    return true;
-  }
-
-  static final Map<String, SettingSpot> _byId = {for (final s in _allSpots) s.id: s};
+  static final Map<String, SettingSpot> _byId = {for (final s in spots) s.id: s};
 
   static SettingsPageMeta page(SettingsPageId id) => pages[id]!;
 
@@ -285,7 +276,7 @@ abstract final class SettingsIndex {
   static SettingSpot entry(SettingsPageId id) => pages[id]!.entry;
 
   /// The spots on [page], entries to its child pages included.
-  static Iterable<SettingSpot> on(SettingsPageId page) => _allSpots.where((s) => s.page == page);
+  static Iterable<SettingSpot> on(SettingsPageId page) => spots.where((s) => s.page == page);
 
   /// The page a `dshgo://open/<id>` link names, by its page links.
   static SettingsPageMeta? pageForLink(String id) => _pages.where((p) => p.links.contains(id)).firstOrNull;
@@ -507,10 +498,10 @@ final _pages = <SettingsPageMeta>[
   ),
   SettingsPageMeta(
     SettingsPageId.pets,
-    title: (l) => (ProductFeatures.pets ? l.botsPets : ''),
+    title: (l) => l.botsPets,
     group: _look,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
-    ohosKeywords: (l) => (ProductFeatures.pets ? l.harmonyKwPets : ''),
+    keywords: (l) => l.searchKwPets,
+    ohosKeywords: (l) => l.harmonyKwPets,
     freq: Freq.medium,
   ),
   // 通用
@@ -811,8 +802,8 @@ abstract final class Spots {
   static final pluginsMarket = SettingSpot(
     'plugins-market',
     page: SettingsPageId.plugins,
-    title: (l) => (ProductFeatures.pluginMarket ? l.pluginsMarketTitle : ''),
-    keywords: (l) => (ProductFeatures.pluginMarket ? l.searchKwPluginsMarket : ''),
+    title: (l) => l.pluginsMarketTitle,
+    keywords: (l) => l.searchKwPluginsMarket,
   );
 
   // 联网搜索 (drawn from the engine's schema).
@@ -878,19 +869,19 @@ abstract final class Spots {
     'pet-size',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetSize,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetSize : ''),
+    keywords: (l) => l.searchKwPetSize,
   );
   static final petQuiet = SettingSpot(
     'pet-quiet',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetQuiet,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetQuiet : ''),
+    keywords: (l) => l.searchKwPetQuiet,
   );
   static final petOutsideApp = SettingSpot(
     'pet-outside-app',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOutsideApp,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOutside : ''),
+    keywords: (l) => l.searchKwPetOutside,
     androidOnly: true,
     iosToo: true,
   );
@@ -898,7 +889,7 @@ abstract final class Spots {
     'pet-display-when',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetDisplayWhen,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetDisplayWhen : ''),
+    keywords: (l) => l.searchKwPetDisplayWhen,
     androidOnly: true,
     iosToo: true,
   );
@@ -906,7 +897,7 @@ abstract final class Spots {
     'pet-overlay-shows',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOverlayShows,
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOverlayShows : ''),
+    keywords: (l) => l.searchKwPetOverlayShows,
     androidOnly: true,
   );
   static final petOverlayFraming = SettingSpot(
@@ -919,14 +910,14 @@ abstract final class Spots {
   static final petMake = SettingSpot(
     'pet-make',
     page: SettingsPageId.pets,
-    title: (l) => (ProductFeatures.pets ? l.botsPetMake : ''),
-    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
+    title: (l) => l.botsPetMake,
+    keywords: (l) => l.searchKwPets,
   );
   static final workshop = SettingSpot(
     'workshop',
     page: SettingsPageId.pets,
-    title: (l) => (ProductFeatures.workshop() ? l.workshopTitle : ''),
-    keywords: (l) => (ProductFeatures.workshop() ? l.searchKwWorkshop : ''),
+    title: (l) => l.workshopTitle,
+    keywords: (l) => l.searchKwWorkshop,
     condition: SpotCondition.workshopBuilt,
   );
 
