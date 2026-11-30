@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_fonts.dart';
+import '../support/test_images.dart';
 
 ThemeData tileTheme(Brightness brightness, [AppAccent accent = AppAccent.mist]) {
   final base = brightness == Brightness.dark ? buildDarkTheme(accent: accent) : buildLightTheme(accent: accent);
@@ -41,7 +42,7 @@ void useView(WidgetTester tester, double width, double height) {
 Future<void> decodeImages(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (final element in find.byType(Image).evaluate()) {
-      await precacheImage((element.widget as Image).image, element);
+      await warmTestImage((element.widget as Image).image, createLocalImageConfiguration(element));
     }
   });
   await tester.pump();

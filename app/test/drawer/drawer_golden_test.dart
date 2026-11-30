@@ -93,7 +93,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await _before()(tester);
-    await settleBrandMark(tester);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/en_drawer_g9_folders_light.png'));
   });
 

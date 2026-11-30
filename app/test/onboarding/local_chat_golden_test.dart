@@ -13,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import '../chat/support/sample_chat.dart';
-import '../shell/golden_harness.dart' show settleBrandMark;
 import '../support/english_preview.dart';
 import 'local_optional_support.dart';
 
@@ -34,7 +33,6 @@ void main() {
     usePhoneView(tester);
     await tester.pumpWidget(testApp(inEnglish(const ChatScreen()), overrides: _harness(missingStatus).overrides));
     await pumpFrames(tester);
-    await settleBrandMark(tester);
     await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/en_chat_missing_light.png'));
   });
 
@@ -46,7 +44,6 @@ void main() {
         testApp(const ChatScreen(), brightness: brightness, overrides: _harness(missingStatus).overrides),
       );
       await pumpFrames(tester);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/chat_missing_$suffix.png'));
     });
   }
@@ -86,7 +83,6 @@ void main() {
     await tester.pumpWidget(testApp(const ChatScreen(), overrides: _harness(stoppedStatus).overrides));
     await pumpFrames(tester);
     expect(find.text('启动引擎'), findsOneWidget);
-    await settleBrandMark(tester);
     await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/chat_stopped_light.png'));
   });
 }

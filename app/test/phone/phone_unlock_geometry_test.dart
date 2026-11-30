@@ -10,6 +10,7 @@ import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/phone/hold_to_confirm.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/phone/phone_unlock_page.dart';
+import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -119,7 +120,7 @@ void main() {
     await tester.tap(task);
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(keyFinder).onPressed, isNotNull);
-    expect(find.descendant(of: task, matching: find.byIcon(Icons.check)), findsOneWidget);
+    expect(find.descendant(of: task, matching: find.byIcon(AppIcons.selected)), findsOneWidget);
 
     final card = tester.getRect(cardFinder);
     final key = tester.getRect(keyFinder);

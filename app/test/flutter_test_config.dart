@@ -5,11 +5,15 @@
 
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'support/test_defaults.dart';
 import 'support/test_fonts.dart';
+import 'support/test_images.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await loadTestFonts();
   applyTestDefaults();
+  setUp(warmBundledImages);
   await testMain();
 }

@@ -15,7 +15,6 @@ import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart' show ImageAttachment;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../shell/golden_harness.dart' show settleBrandMark;
 import 'support.dart';
 
 const _cardKey = shareCardKey;
@@ -24,7 +23,6 @@ void main() {
   for (final template in ShareTemplate.values) {
     softShadowTest('reply card (${template.name})', (tester) async {
       await pumpShareCard(tester, ShareCard(content: sampleReplyContent(), template: template));
-      await settleBrandMark(tester);
       await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_reply_${template.name}.png'));
     });
   }
@@ -48,7 +46,6 @@ void main() {
         ),
       ),
     );
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_file_dark.png'));
   });
 
@@ -60,7 +57,6 @@ void main() {
         template: ShareTemplate.card,
       ),
     );
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_plugin_card.png'));
   });
 
@@ -77,7 +73,6 @@ void main() {
       );
       expect(find.byType(QrCodeView), findsNothing);
       expect(find.text('分享自手机'), findsOneWidget);
-      await settleBrandMark(tester);
       await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_plugin_link_${template.name}.png'));
     });
   }
@@ -120,7 +115,6 @@ void main() {
       ),
       overrides: [attachmentsFrom(p)],
     );
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_images_light.png'));
   });
 
@@ -150,7 +144,6 @@ void main() {
       overrides: [attachmentsFrom(p)],
     );
     expect(find.text('+2'), findsOneWidget);
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_images_grid_dark.png'));
   });
 
@@ -186,7 +179,6 @@ void main() {
     for (final word in ['无法显示', '找不到图片', '未连接 DSH', '轻点重试']) {
       expect(find.textContaining(word), findsNothing);
     }
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_images_missing_paper.png'));
   });
 
@@ -229,7 +221,6 @@ void main() {
       ),
       overrides: [attachmentsFrom(p)],
     );
-    await settleBrandMark(tester);
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_rounds_light.png'));
   });
 
@@ -240,7 +231,6 @@ void main() {
         ShareCard(content: sampleReplyContent(), template: template),
         accent: accent,
       );
-      await settleBrandMark(tester);
       await expectLater(
         find.byKey(_cardKey),
         matchesGoldenFile('goldens/card_reply_${template.name}_${accent.id}.png'),

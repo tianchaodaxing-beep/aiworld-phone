@@ -11,7 +11,6 @@ import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../shell/golden_harness.dart' show settleBrandMark;
 import '../support/english_preview.dart';
 import 'support/harness.dart';
 import 'support/sample_chat.dart';
@@ -32,7 +31,6 @@ void main() {
     final harness = ChatHarness();
     await tester.pumpWidget(testApp(inEnglish(const ChatScreen()), overrides: harness.overrides));
     await pumpFrames(tester);
-    await settleBrandMark(tester);
     await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/en_empty_light.png'));
   });
 
@@ -42,7 +40,6 @@ void main() {
     final harness = ChatHarness(session: 's1', states: {'s1': conversationState()});
     await tester.pumpWidget(testApp(inEnglish(const ChatScreen()), overrides: harness.overrides));
     await pumpFrames(tester, 10);
-    await settleBrandMark(tester);
     await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/en_conversation_light.png'));
   });
 
@@ -54,7 +51,6 @@ void main() {
       final harness = ChatHarness();
       await tester.pumpWidget(testApp(const ChatScreen(), brightness: brightness, overrides: harness.overrides));
       await pumpFrames(tester);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/empty_$suffix.png'));
     });
 
@@ -63,7 +59,6 @@ void main() {
       final harness = ChatHarness(session: 's1', states: {'s1': conversationState()});
       await tester.pumpWidget(testApp(const ChatScreen(), brightness: brightness, overrides: harness.overrides));
       await pumpFrames(tester, 10);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/conversation_$suffix.png'));
     });
 
@@ -74,7 +69,6 @@ void main() {
       final harness = ChatHarness(session: 's1', states: {'s1': conversationState()});
       await tester.pumpWidget(testApp(const ChatScreen(), brightness: brightness, overrides: harness.overrides));
       await pumpFrames(tester, 10);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/conversation_full_$suffix.png'));
     });
 
@@ -83,7 +77,6 @@ void main() {
       final harness = ChatHarness(session: 's1', states: {'s1': autoApproveState()});
       await tester.pumpWidget(testApp(const ChatScreen(), brightness: brightness, overrides: harness.overrides));
       await pumpFrames(tester, 10);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/auto_approve_$suffix.png'));
     });
 
@@ -92,7 +85,6 @@ void main() {
       final harness = ChatHarness(session: 's2', states: {'s2': streamingState()});
       await tester.pumpWidget(testApp(const ChatScreen(), brightness: brightness, overrides: harness.overrides));
       await pumpFrames(tester, 10);
-      await settleBrandMark(tester);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/streaming_$suffix.png'));
     });
   }
