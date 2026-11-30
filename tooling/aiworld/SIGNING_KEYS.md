@@ -1,24 +1,24 @@
-# 为 GitHub Android 发版配置签名
+# 首次配置 Android 发版签名
 
-在自己的电脑上准备 Windows x64 上的 Python 3.11、JDK 17（`keytool` 在 PATH）和 [requirements.txt](requirements.txt) 中的 Python 依赖。从仓库根目录在交互式终端运行：
+1. 双击 [tooling/aiworld/create_signing_keys.cmd](create_signing_keys.cmd)。电脑需要装有 Windows x64 版 Python 3.11，并已在 GitHub CLI 登录有仓库设置权限的账号。
+2. 自定一个至少 6 位的密码，用英文字母、数字或英文符号，输入两遍。输入时屏幕上不会显示字符。
+3. 看到「已加好」和六个设置名就成功了。记下「签名文件已保存在」后面的目录，再按任意键关窗口。如果首次上传失败，文件仍保存在原目录，可以按下面的备用步骤补齐。
+4. 把整个签名目录和密码备份到 U 盘或其他离线位置。手机用原来的签名识别新版，所以丢了签名文件或密码，又没有可用备份，就无法再发能覆盖升级的新版。已有发版渠道要继续使用原来那套签名文件和密码。
 
-    python -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
-    python tooling/aiworld/create_signing_keys.py "<仓库外私密父目录>/<新目录名>"
+默认目录是 `%USERPROFILE%\aiworld-phone-signing-<日期时间>`。如果它落在 OneDrive 同步范围内，向导会尝试改用 `%LOCALAPPDATA%`。从终端运行时，可以用 `--no-upload` 只生成文件，也可以指定一个仓库外、尚不存在的新目录。
 
-选择一个只有自己可访问的父目录。Windows 上应避免共享文件夹或云同步目录。两次密码的输入均不回显。向导离线运行，不会覆盖已有目录。屏幕显示唯一可公开的签名值，即 Ed25519 公钥 Base64。
+## 备用步骤
 
-打开本项目仓库的 **Settings → Secrets and variables → Actions**。在 **Secrets** 依次选择 **New repository secret**。
+打开 [目标仓库的 Actions 设置](https://github.com/tianchaodaxing-beep/aiworld-phone/settings/secrets/actions)。在 **Settings → Secrets and variables → Actions → Secrets** 选择 **New repository secret**，依照下表填写缺少的项。若刚才上传中途失败，沿用同一个目录和密码。已有发行渠道请先确认原签名材料。
 
 | Name | Value |
 | --- | --- |
-| `AIWORLD_APK_KEYSTORE_BASE64` | `aiworld-phone.jks.base64` 的全文 |
-| `AIWORLD_APK_KEYSTORE_PASSWORD` | 自己输入的密钥库密码 |
+| `AIWORLD_APK_KEYSTORE_BASE64` | `aiworld-phone.p12.base64` 的全文 |
+| `AIWORLD_APK_KEYSTORE_PASSWORD` | 自己刚才输入的签名密码 |
 | `AIWORLD_APK_KEY_ALIAS` | `aiworld-phone` |
-| `AIWORLD_APK_KEY_PASSWORD` | 自己输入的签名条目密码 |
+| `AIWORLD_APK_KEY_PASSWORD` | 与上面的签名密码相同 |
 | `AIWORLD_UPDATE_SIGNING_KEY_PEM` | `update.pem` 的全文，含首尾标记 |
 
-在仓库外独立备份 `aiworld-phone.jks`、`update.pem` 和两个密码，妥善保管 `.jks.base64` 副本。Android 覆盖升级依赖原 APK 签名证书，已安装版本依赖原清单验证公钥。配置已有发行渠道时，应沿用原密钥。
+在 **Variables** 选择 **New repository variable**，添加 `DSH_UPDATE_PUBLIC_KEY`，值取 `update-public-key.base64` 的全文。保存后，在 Secrets 和 Variables 两个列表中核对这六个名称。
 
-仓库建好后，由负责发布的自动化用 `gh` 将 **Settings → Pages → Build and deployment → Source** 设为 **GitHub Actions**，确认 `github-pages` 环境允许 `v*` 标签部署，并将向导生成的公开 Ed25519 公钥 Base64 写入仓库变量 `DSH_UPDATE_PUBLIC_KEY`。签名维护者负责添加上表的仓库 secrets。
-
-[发布工作流](../../.github/workflows/release.yml) 由 `vX.Y.Z` 标签触发。它签名并验证 arm64 APK 和更新清单。GitHub Pages 每次部署只包含本次构建的 `arm64/update.json`、`arm64/update.json.sig`、APK 和 `arm64/SHA256SUMS`。手机从 `https://tianchaodaxing-beep.github.io/aiworld-phone/arm64/update.json` 检查更新，清单中的 APK 文件名指向同一目录。GitHub Release 同时保留一份供手动下载。
+[发布工作流](../../.github/workflows/release.yml)由 `vX.Y.Z` 标签触发。它签名并验证 arm64 APK 和更新清单。GitHub Pages 发布本次构建的清单、签名、APK 和 SHA256SUMS，GitHub Release 也保留一份供手动下载。

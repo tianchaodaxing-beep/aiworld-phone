@@ -23,6 +23,10 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/aiworld-python"
           "$RUNNER_TEMP/aiworld-python/bin/python" -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Validate tag and signing inputs
         env:
           TAG: ${{ github.ref_name }}
@@ -43,10 +47,8 @@ jobs:
             fi
           done
           "$RUNNER_TEMP/aiworld-python/bin/python" tooling/aiworld/prepare_ci_signing.py
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '17'
+          keytool -list -storetype pkcs12 -keystore "$RUNNER_TEMP/aiworld-signing/app.p12" \
+            -alias "$AIWORLD_APK_KEY_ALIAS" -storepass:env AIWORLD_APK_KEYSTORE_PASSWORD >/dev/null
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.47.7'

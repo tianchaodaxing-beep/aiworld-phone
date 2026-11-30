@@ -64,6 +64,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Check that Java can read the wizard's PKCS#12 format
+        run: |
+          scratch="$(mktemp -d "$RUNNER_TEMP/aiworld-signing-test.XXXXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          python3 -m venv "$scratch/venv"
+          python="$scratch/venv/bin/python"
+          "$python" -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
+          "$python" -m unittest discover -s tooling/aiworld -p 'test_create_signing_keys.py'
+          export AIWORLD_TEST_PASSWORD='test fixture only'
+          "$python" - "$scratch/keys" <<'PY'
+          import os
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "tooling/aiworld")
+          from create_signing_keys import generate_signing_keys
+
+          generate_signing_keys(Path(sys.argv[1]), os.environ["AIWORLD_TEST_PASSWORD"])
+          PY
+          keytool -list -storetype pkcs12 -keystore "$scratch/keys/aiworld-phone.p12" \
+            -alias aiworld-phone -storepass:env AIWORLD_TEST_PASSWORD >/dev/null
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.47.7'

@@ -148,6 +148,7 @@ android {
         if (!keyProps.isEmpty) {
             create("release") {
                 storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
+                storeType = keyProps.getProperty("storeType", "pkcs12")
                 storePassword = keyProps.getProperty("storePassword")
                 keyAlias = keyProps.getProperty("keyAlias")
                 keyPassword = keyProps.getProperty("keyPassword")

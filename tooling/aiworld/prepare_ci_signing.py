@@ -30,6 +30,8 @@ def main() -> None:
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
         raise SystemExit('Missing required signing settings: ' + ', '.join(missing))
+    if os.environ[names['storePassword']] != os.environ[names['keyPassword']]:
+        raise SystemExit('PKCS#12 requires the same store and entry password')
     try:
         keystore = base64.b64decode(os.environ['AIWORLD_APK_KEYSTORE_BASE64'].strip(), validate=True)
         if not keystore:
@@ -50,10 +52,11 @@ def main() -> None:
     os.umask(0o077)
     signing = Path(os.environ['RUNNER_TEMP']) / 'aiworld-signing'
     signing.mkdir(mode=0o700)
-    apk_key = signing / 'app.jks'
+    apk_key = signing / 'app.p12'
     apk_key.write_bytes(keystore)
     (signing / 'update.pem').write_bytes(pem)
-    properties = {'storeFile': str(apk_key), **{prop: os.environ[name] for prop, name in names.items()}}
+    properties = {'storeFile': str(apk_key), 'storeType': 'pkcs12',
+                  **{prop: os.environ[name] for prop, name in names.items()}}
     with Path('app/android/key.properties').open('x', encoding='ascii') as stream:
         for name, value in properties.items():
             stream.write(f'{name}={property_value(value)}\n')

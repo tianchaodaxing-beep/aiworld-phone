@@ -1,0 +1,23 @@
+@echo off
+setlocal
+chcp 65001 >nul
+set "SIGNING_VENV=%LOCALAPPDATA%\aiworld-phone-signing-venv"
+if not exist "%SIGNING_VENV%\Scripts\python.exe" (
+    py -3.11 -m venv "%SIGNING_VENV%"
+    if errorlevel 1 goto :setup_failed
+)
+"%SIGNING_VENV%\Scripts\python.exe" -I -m pip --isolated --disable-pip-version-check install --require-hashes --only-binary=:all: -r "%~dp0requirements.txt"
+if errorlevel 1 goto :setup_failed
+"%SIGNING_VENV%\Scripts\python.exe" -I -X utf8 "%~dp0create_signing_keys.py" %*
+set "SIGNING_RESULT=%ERRORLEVEL%"
+goto :done
+
+:setup_failed
+echo 无法准备签名工具。请确认已安装 Windows x64 版 Python 3.11，且可以连接 Python 软件包源。
+set "SIGNING_RESULT=1"
+
+:done
+echo.
+echo 按任意键关闭窗口。
+pause >nul
+exit /b %SIGNING_RESULT%
