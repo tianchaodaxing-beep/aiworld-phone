@@ -31,7 +31,8 @@ jobs:
           flutter analyze --no-pub
   flutter-tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Every shard compiles all ~1,250 test files; runners took 27 to 45+ minutes.
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
