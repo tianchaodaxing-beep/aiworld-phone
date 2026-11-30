@@ -20,6 +20,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:val_latex_flutter/val_latex_flutter.dart';
 
 import '../chat/support/harness.dart' show loadTestFonts;
 
@@ -129,7 +130,11 @@ Future<void> pumpShareCard(
   Key boundary = shareCardKey,
   bool settle = true,
 }) async {
-  await tester.runAsync(loadTestFonts);
+  await tester.runAsync(() async {
+    await loadTestFonts();
+    // Wait for the math font so the first card also paints glyphs instead of outlines.
+    await MathPainter.preloadFont(MathFont.latinModern);
+  });
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(ShareCard.width * 2, 4800 * 2);
   addTearDown(tester.view.reset);
