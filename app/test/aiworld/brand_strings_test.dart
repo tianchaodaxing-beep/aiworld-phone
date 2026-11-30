@@ -569,6 +569,12 @@ void main() {
   test('public tracked files omit the internal brand', () {
     // Split the search term so the tracked source also passes its own scan.
     const internalBrand = 'pan' 'dao';
+    // Flutter runs these tests from app/, directly below the checkout marker
+    // (a file for a linked worktree, a directory for an ordinary checkout).
+    if (FileSystemEntity.typeSync('${Directory.current.parent.path}/.git') == FileSystemEntityType.notFound) {
+      markTestSkipped('The tracked-file scan requires a Git checkout.');
+      return;
+    }
     final root = Process.runSync('git', ['rev-parse', '--show-toplevel']);
     expect(root.exitCode, 0, reason: root.stderr.toString());
     final result = Process.runSync(

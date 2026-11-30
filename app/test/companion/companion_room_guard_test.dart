@@ -227,7 +227,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('back from the workshop after her pack changed there: a new stage, not the failed screen', (tester) async {
+  testWidgets('phase one hides the workshop; a changed pack can still start a new stage', (tester) async {
     await install(tester);
     CompanionStageEvents? stageEvents;
     var stages = 0;
@@ -249,17 +249,17 @@ void main() {
 
     await tester.tap(find.byIcon(AppIcons.more));
     await settle(tester, rounds: 6);
-    await tester.ensureVisible(find.text('创意工坊'));
-    await tester.tap(find.text('创意工坊'));
+    expect(find.text('创意工坊'), findsNothing);
+    expect(find.byType(WorkshopScreen), findsNothing);
+    Navigator.of(tester.element(find.byIcon(AppIcons.more).last)).pop();
     await settle(tester, rounds: 6);
-    expect(find.byType(WorkshopScreen), findsOneWidget);
 
-    // Installing a companion there retires the stage under the page.
     final before = stages;
     stageEvents!.onFailed(companionStagePackChanged);
     await settle(tester, rounds: 6);
+    expect(find.text('她没能出来'), findsOneWidget);
 
-    Navigator.of(tester.element(find.byType(WorkshopScreen))).pop();
+    await tester.tap(find.text('重试'));
     await settle(tester, until: () => stages > before, rounds: 20);
     await settle(tester, rounds: 6);
     expect(find.byType(WorkshopScreen), findsNothing);

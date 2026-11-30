@@ -5,6 +5,7 @@ import '../../state/phone_state.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../phone/phone_control_screen.dart' show PhoneConfirmModeText;
+import '../theme/app_icons.dart';
 
 const phoneModeChoices = [PhoneConfirmMode.ask, PhoneConfirmMode.task];
 
@@ -41,7 +42,7 @@ class _PhoneModeSheetState extends State<PhoneModeSheet> {
                 subtitle: mode.detail,
                 icon: mode.icon,
                 chevron: false,
-                trailing: mode == _picked ? const Icon(Icons.check) : null,
+                trailing: mode == _picked ? const Icon(AppIcons.selected) : null,
                 onTap: () => setState(() => _picked = mode),
               ),
         ]),

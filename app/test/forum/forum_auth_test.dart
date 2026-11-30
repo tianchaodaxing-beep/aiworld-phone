@@ -350,12 +350,12 @@ void main() {
       expect((await fail()).kind, ForumErrorKind.forbidden);
       status = 502;
       body = '<html>bad gateway</html>';
-      expect((await fail()).message, '论坛暂时出了问题');
+      expect((await fail()).message, '服务暂时不可用，稍后重试');
       final offline = DiscourseClient(
         baseUrl: Uri.parse('https://forum.test'),
         client: MockClient((_) async => throw http.ClientException('no route')),
       );
-      expect(() => offline.site(), throwsA(isA<ForumException>().having((e) => e.message, 'message', '没能连上论坛')));
+      expect(() => offline.site(), throwsA(isA<ForumException>().having((e) => e.message, 'message', '网络连不上')));
     });
   });
 }

@@ -121,11 +121,11 @@ void main() {
       final sheet = find.byType(RemoteNetworkDetailsSheet);
       expect(tester.widget<RemoteNetworkDetailsSheet>(sheet).host, _host);
       expect(find.descendant(of: sheet, matching: find.text(_name)), findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsNothing);
       expect(find.descendant(of: sheet, matching: find.text(path.label)), findsOneWidget);
       expect(find.text('315 毫秒'), findsOneWidget);
       expect(find.text('47 毫秒'), findsOneWidget);
-      if (path == RelayPath.relay) expect(find.text('TURN 连接超时，已使用 Relay 中继'), findsOneWidget);
+      if (path == RelayPath.relay) expect(find.text('直连未能建立，已自动使用可用路径'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

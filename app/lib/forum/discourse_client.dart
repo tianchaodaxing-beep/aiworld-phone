@@ -15,8 +15,8 @@ import 'dart:io' show SocketException, HandshakeException;
 
 import 'package:http/http.dart' as http;
 
-import '../state/product_features.dart';
 import '../l10n/l10n.dart';
+import '../state/product_features.dart';
 import 'forum_models.dart';
 
 /// What went wrong, in the words a person can act on.
@@ -50,13 +50,13 @@ class ForumException implements Exception {
 
   /// One short line for the screen.
   String get message => switch (kind) {
-    ForumErrorKind.network => (ProductFeatures.forum ? appL10n.stateForumUnreachable : ''),
+    ForumErrorKind.network => ProductFeatures.forum ? appL10n.stateForumUnreachable : appL10n.statePluginNetworkFailed,
     ForumErrorKind.unauthorized => appL10n.stateSignInExpired,
     ForumErrorKind.forbidden => detail ?? appL10n.stateForbidden,
     ForumErrorKind.notFound => appL10n.stateForumContentMissing,
     ForumErrorKind.rateLimited => appL10n.stateTooManyActions,
     ForumErrorKind.rejected => detail ?? appL10n.stateForumSendFailed,
-    ForumErrorKind.server => (ProductFeatures.forum ? appL10n.stateForumServerError : ''),
+    ForumErrorKind.server => ProductFeatures.forum ? appL10n.stateForumServerError : appL10n.stateServiceUnavailableRetry,
   };
 
   @override

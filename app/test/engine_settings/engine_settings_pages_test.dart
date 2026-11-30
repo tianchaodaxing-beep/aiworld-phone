@@ -465,7 +465,7 @@ void main() {
     await open(tester, const EngineSettingsHubPage(), fake: FakeSettingsHost()..bundles = recordedBundles());
     expect(find.text('1 层'), findsOneWidget);
     expect(find.text('10 个'), findsOneWidget);
-    expect(find.text('插件市场索引'), findsOneWidget);
+    expect(find.text('插件来源索引'), findsOneWidget);
     expect(find.text('思考过程翻译'), findsWidgets);
     expect(find.text('网页版外观'), findsNothing);
     await tester.tap(find.text('命令执行'));

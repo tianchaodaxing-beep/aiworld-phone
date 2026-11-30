@@ -264,7 +264,7 @@ void main() {
         net: net,
         fs: fs,
       );
-      expect(plan.changes.firstWhere((c) => c.id == 'plugin:dsh-writer').blocked, '这个引擎不能安装市场插件');
+      expect(plan.changes.firstWhere((c) => c.id == 'plugin:dsh-writer').blocked, '当前引擎无法安装插件');
     });
 
     test('a changed package or a host that cannot install blocks the plugin rows', () async {

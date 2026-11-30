@@ -260,14 +260,23 @@ abstract final class SettingsIndex {
   /// Rows that aren't page entries.
   static final List<SettingSpot> rows = List.unmodifiable(_rows);
 
-  /// Every spot: the rows and each page's entry.
-  static final List<SettingSpot> spots = [
+  static final List<SettingSpot> _allSpots = [
     for (final p in _pages)
       if (p.parent != null) p.entry,
     ..._rows,
   ];
 
-  static final Map<String, SettingSpot> _byId = {for (final s in spots) s.id: s};
+  /// The rows and page entries exposed to search in this product build.
+  static final List<SettingSpot> spots = List.unmodifiable(_allSpots.where(isSearchable));
+
+  static bool isSearchable(SettingSpot spot) {
+    if (!ProductFeatures.pluginMarket && spot == Spots.pluginsMarket) return false;
+    if (!ProductFeatures.relay && spot == Spots.remoteCompactHistory) return false;
+    if (!ProductFeatures.pets && (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets)) return false;
+    return true;
+  }
+
+  static final Map<String, SettingSpot> _byId = {for (final s in _allSpots) s.id: s};
 
   static SettingsPageMeta page(SettingsPageId id) => pages[id]!;
 
@@ -276,7 +285,7 @@ abstract final class SettingsIndex {
   static SettingSpot entry(SettingsPageId id) => pages[id]!.entry;
 
   /// The spots on [page], entries to its child pages included.
-  static Iterable<SettingSpot> on(SettingsPageId page) => spots.where((s) => s.page == page);
+  static Iterable<SettingSpot> on(SettingsPageId page) => _allSpots.where((s) => s.page == page);
 
   /// The page a `dshgo://open/<id>` link names, by its page links.
   static SettingsPageMeta? pageForLink(String id) => _pages.where((p) => p.links.contains(id)).firstOrNull;

@@ -807,7 +807,7 @@ void main() {
       await _settle(tester);
     });
 
-    testWidgets('back from a phone task asked in her room: what covers it closes, the same room stays', (tester) async {
+    testWidgets('phase one ignores room-launch requests and preserves existing drafts', (tester) async {
       CompanionStageEvents? stageEvents;
       await tester.pumpWidget(_app(const Scaffold(body: SystemEntryHost())));
       final home = tester.element(find.byType(SystemEntryHost));
@@ -840,6 +840,10 @@ void main() {
 
       ProviderScope.containerOf(home).read(launcherBridgeProvider).add(const OpenCompanionEntry(room: true));
       await _settle(tester);
+      expect(find.text('她的任务'), findsOneWidget);
+      expect(tester.state(find.byType(CompanionPage, skipOffstage: false)), same(room));
+      Navigator.of(tester.element(find.text('她的任务'))).pop();
+      await _settle(tester);
       expect(find.text('她的任务'), findsNothing);
       expect(tester.state(find.byType(CompanionPage)), same(room));
       expect(ModalRoute.of(tester.element(find.byType(CompanionPage)))!.isCurrent, isTrue);
@@ -867,13 +871,23 @@ void main() {
             },
             stageController: CompanionStageController(sink: (type, args) => commands.add((type, args))),
           ),
+          extra: [
+            companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) {
+              final memory = CompanionMemoryOwner(
+                CompanionMemoryStore(sqlite3.openInMemory(), nowMilliseconds: () => DateTime.now().millisecondsSinceEpoch),
+                CompanionLocal.at(root),
+              );
+              ref.onDispose(memory.dispose);
+              return memory;
+            }),
+          ],
         ),
       );
       await _stageUp(tester, () => stageEvents);
       expect(find.text('她正在游过来…'), findsOneWidget);
 
       stageEvents!.onReady();
-      // Her greeting waits on the real memory and keeper reads: wait for it.
+      // Wait for the keeper and in-memory store before checking the exact first greeting.
       await _until2(tester, () => find.text('你好呀，我是鲸鱼娘。以后就住在这里了，请多指教。').evaluate().length == 1);
       expect(find.text('鲸鱼娘'), findsOneWidget);
       expect(find.text('你好呀，我是鲸鱼娘。以后就住在这里了，请多指教。'), findsOneWidget);
@@ -889,7 +903,7 @@ void main() {
       expect(find.text('睡着了'), findsOneWidget);
 
       // Leave cleanly: timers cancelled with the page.
-      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));
     });
 
@@ -918,7 +932,7 @@ void main() {
           ),
           extra: [
             companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) {
-              database = sqlite3.open('${root.path}/memory.sqlite');
+              database = sqlite3.openInMemory();
               final memory = CompanionMemoryOwner(
                 CompanionMemoryStore(database, nowMilliseconds: () => DateTime.now().millisecondsSinceEpoch),
                 CompanionLocal.at(root),
@@ -979,7 +993,10 @@ void main() {
       openAssistant();
       await _settle(tester);
       expect(find.byType(CompanionPage, skipOffstage: false), findsOneWidget);
-      expect(find.text('已附当前页面文字'), findsOneWidget);
+      expect(find.text('已附当前页面文字'), findsNothing);
+      expect(find.text('她的声音'), findsOneWidget);
+      await tester.tap(find.text('小屋'));
+      await _until2(tester, () => find.text('和鲸鱼娘说点什么').evaluate().isNotEmpty);
       expect(find.text('和鲸鱼娘说点什么'), findsOneWidget);
 
       // The keyboard moves her room, and anything of hers (each update of a

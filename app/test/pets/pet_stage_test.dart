@@ -415,13 +415,13 @@ void main() {
       expect(petLayer(tester).playing!.name, 'idle', reason: 'no thinking state: idle is the fallback');
     });
 
-    testWidgets('long press: 换宠物 · 藏起来 1 小时 · 宠物设置; hiding it hides it', (tester) async {
+    testWidgets('long press only offers 藏起来 1 小时; hiding it hides it', (tester) async {
       await pumpPet(tester);
       await tester.longPressAt(hitBox(tester, deepy).center);
       await tester.pumpAndSettle();
-      expect(find.text('换宠物'), findsOneWidget);
+      expect(find.text('换宠物'), findsNothing);
       expect(find.text('藏起来 1 小时'), findsOneWidget);
-      expect(find.text('宠物设置'), findsOneWidget);
+      expect(find.text('宠物设置'), findsNothing);
       await tester.tap(find.text('藏起来 1 小时'));
       await tester.pumpAndSettle();
       expect(container.read(petPrefsProvider).hiddenUntil, clock.now.add(const Duration(hours: 1)));

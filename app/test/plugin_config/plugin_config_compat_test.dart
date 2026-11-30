@@ -125,13 +125,13 @@ void main() {
         overrides: engineOverrides(DshClient.withCarrier(host())),
         height: 1100,
       );
-      expect(_hubPlugins(tester), ['思考过程翻译', '插件市场索引']);
+      expect(_hubPlugins(tester), ['思考过程翻译', '插件来源索引']);
       expect(find.text('由配置文件固定'), findsNothing);
       expect(find.text('只读'), findsNothing);
-      await tester.tap(find.text('插件市场索引'));
+      await tester.tap(find.text('插件来源索引'));
       await flush(tester);
       expect(find.byType(PluginConfigPage), findsOneWidget);
-      expect(find.text('插件市场索引'), findsWidgets);
+      expect(find.text('插件来源索引'), findsWidgets);
     });
 
     testWidgets('the bundle\'s sheet: 设置, the page under the bundle\'s name', (tester) async {

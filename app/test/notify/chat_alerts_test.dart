@@ -17,14 +17,13 @@ class _Recorder {
 void main() {
   late FakeAlertSource source;
   late _Recorder out;
-  late HostAlertTracker tracker;
 
   HostAlertTracker start({
     Duration announce = Duration.zero,
     Duration reconcile = const Duration(milliseconds: 30),
     bool Function(String)? skipApproval,
   }) {
-    tracker = HostAlertTracker(
+    final tracker = HostAlertTracker(
       host: HostRef.local,
       source: source,
       onAlert: out.alerts.add,
@@ -34,6 +33,7 @@ void main() {
       announceDelay: announce,
       reconcileDelay: reconcile,
     )..start();
+    addTearDown(tracker.dispose);
     return tracker;
   }
 
@@ -46,8 +46,6 @@ void main() {
       ];
     out = _Recorder();
   });
-
-  tearDown(() => tracker.dispose());
 
   group('requests', () {
     test('an approval alerts once, with the card verb and reason', () async {

@@ -93,7 +93,7 @@ void main() {
     testWidgets('a forum that is down shows one line and a retry', (tester) async {
       final api = FakeForumApi()..failWith = const ForumException(ForumErrorKind.network);
       await pumpPage(tester, const ForumHomePage(), forumOverrides(api));
-      expect(find.text('没能连上论坛'), findsOneWidget);
+      expect(find.text('网络连不上'), findsOneWidget);
       api.failWith = null;
       await tester.tap(find.text('重试'));
       await settle(tester);

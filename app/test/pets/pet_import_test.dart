@@ -219,7 +219,7 @@ void main() {
           body: Builder(
             builder: (context) => Center(
               child: TextButton(
-                onPressed: () => showPetMenu(context, pack: girl),
+                onPressed: () => showPetPicker(context),
                 child: const Text('打开'),
               ),
             ),
@@ -235,8 +235,7 @@ void main() {
     );
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('换宠物'));
-    await tester.pumpAndSettle();
+    expect(find.text('换宠物'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'no overflow');
     final grid = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable));
     await tester.scrollUntilVisible(find.text('不显示'), 200, scrollable: grid.first);

@@ -442,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
       expect(find.text('版本校验不一致'), findsWidgets);
-      expect(find.textContaining('npm 上的 0.2.0 和插件市场检查过的不是同一个包'), findsOneWidget);
+      expect(find.text('npm 上的 0.2.0 与审核记录不一致，安装已取消。'), findsOneWidget);
     });
 
     testWidgets('npm not answering: installation stops with a retryable explanation', (tester) async {
@@ -510,7 +510,7 @@ void main() {
         await tester.tap(tile('dsh-approval-gate'));
         await tester.pumpAndSettle();
         expect(find.text('这个版本已下架'), findsOneWidget);
-        expect(find.text('已安装的 0.3.0 已从插件市场下架，建议卸载'), findsOneWidget);
+        expect(find.text('已安装的 0.3.0 已撤下，建议卸载。'), findsOneWidget);
         expect(find.widgetWithText(OutlinedButton, '卸载'), findsOneWidget);
         await tester.tap(
           find.descendant(of: find.byType(BundleSheet), matching: find.widgetWithText(ListPageRow, '有更新')),
