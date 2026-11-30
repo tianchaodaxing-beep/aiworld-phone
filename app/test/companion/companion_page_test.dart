@@ -737,7 +737,18 @@ void main() {
     late Directory root;
 
     setUp(() => root = Directory.systemTemp.createTempSync('companion-page'));
-    tearDown(() => root.deleteSync(recursive: true));
+    tearDown(() async {
+      for (var attempt = 0; ; attempt++) {
+        try {
+          await root.delete(recursive: true);
+          return;
+        } on PathAccessException catch (error) {
+          // The native store can still be closing a temporary file on Windows.
+          if (!Platform.isWindows || error.osError?.errorCode != 32 || attempt == 19) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+    });
 
     CompanionPackStore installedStore() {
       Directory('${root.path}/pack/runtime').createSync(recursive: true);
@@ -1028,6 +1039,8 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));
+      // Flush real close operations before removing the fixture directory.
+      await _settle(tester);
     });
 
     testWidgets('a key builds the composer, not her stage; the gate still hears the room is busy', (tester) async {
