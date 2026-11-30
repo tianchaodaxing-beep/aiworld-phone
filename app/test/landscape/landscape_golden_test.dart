@@ -27,7 +27,7 @@ import '../chat/support/harness.dart' hide fakeConnection;
 import '../search/support.dart';
 import '../share/support.dart' show firstReply, shareChatState;
 import '../shell/adaptive/support.dart' hide useWindow;
-import '../shell/golden_harness.dart' show FakeCurrentSession, FakeRuntime, FakeSettings, goldenApp, runningStatus;
+import '../shell/golden_harness.dart' show FakeCurrentSession, FakeRuntime, FakeSettings, goldenApp, runningStatus, settleBrandMark;
 import '../terminal/support.dart';
 import 'support.dart';
 
@@ -53,6 +53,7 @@ void _golden(
       await tester.pumpWidget(build(brightness));
       await pumpFrames(tester, 8);
       if (before != null) await before(tester);
+      await settleBrandMark(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${name}_$mode.png'));
     });
   }

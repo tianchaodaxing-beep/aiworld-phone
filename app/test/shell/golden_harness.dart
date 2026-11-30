@@ -9,6 +9,7 @@ import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
+import 'package:dsh_app/ui/shell/brand_mark.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,17 @@ import '../support/test_fonts.dart';
 /// Real fonts (see `test/support/test_fonts.dart`); `flutter_test_config.dart`
 /// has already loaded them, so this returns at once.
 Future<void> loadGoldenFonts() => loadTestFonts();
+
+/// Waits for the actual image provider used by the mounted brand mark.
+Future<void> settleBrandMark(WidgetTester tester) async {
+  final marks = find.descendant(of: find.byType(BrandMark), matching: find.byType(Image));
+  if (marks.evaluate().isEmpty) return;
+  final mark = marks.first;
+  final provider = tester.widget<Image>(mark).image;
+  final context = tester.element(mark);
+  await tester.runAsync(() => precacheImage(provider, context));
+  await tester.pump();
+}
 
 // ── Fakes ────────────────────────────────────────────────────────────────────
 
@@ -246,6 +258,7 @@ void goldenBoth(
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       if (before != null) await before(tester);
+      await settleBrandMark(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${name}_$mode.png'));
     });
   }
