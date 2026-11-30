@@ -91,14 +91,21 @@ class PhoneVisualPermissionTest {
         override fun close() { core.worker.shutdown() }
     }
 
-    @Test fun firstTwoQuestionsAreIndependentAndSecondImageReusesBothPermissions() {
+    @Test fun askModeRequiresFreshConsentForEveryImage() {
         Fixture().use { f ->
-            f.read(); assertFalse(f.tap().isError)
-            assertEquals(2, f.asks.size)
-            assertTrue(f.asks[0].firstInApp); assertNull(f.asks[0].visualScope)
-            assertNotNull(f.asks[1].visualScope); assertFalse(f.asks[1].allowRound)
-            f.read(); assertFalse(f.tap().isError)
-            assertEquals(2, f.asks.size); assertEquals(2, f.actions)
+            f.decision = { Decision.ALLOW_ONCE }
+            repeat(2) {
+                assertFalse(f.read().isError)
+                assertFalse(f.tap().isError)
+            }
+            assertEquals(4, f.asks.size)
+            assertTrue(f.asks.all { it.visualScope == null && !it.allowRound })
+            assertFalse(f.tasks.isApproved("example.app"))
+            assertFalse(f.tasks.hasVisualGrant(f.tasks.activeOwner()!!, f.scope!!))
+            f.decision = { Decision.DENY }
+            assertFalse(f.read().isError)
+            assertTrue(f.tap().isError)
+            assertEquals(2, f.actions)
         }
     }
     @Test fun alreadyGrantedTaskSkipsVisualConfirmationWithoutRecordingNewGrants() {
@@ -188,24 +195,45 @@ class PhoneVisualPermissionTest {
             assertTrue(f.tap().isError); assertEquals(1, f.actions)
         }
     }
-    @Test fun unknownAndLongTapAskInAskModeButEveryWriteHonorsWaiver() {
+    @Test fun unknownLongAndEveryWriteCoordinatesRequireOnceEvenWithTaskWaiver() {
         Fixture().use { f ->
-            f.read(); f.tap(); f.asks.clear(); f.decision = { Decision.ALLOW_ONCE }
-            f.knownTarget = false; f.read(); f.tap()
-            f.knownTarget = true; f.read(); f.tap("long")
+            f.decision = { Decision.ALLOW_ONCE }
+            f.knownTarget = false
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            f.knownTarget = true
+            assertFalse(f.read().isError); assertFalse(f.tap("long").isError)
             f.policy = policyFor(confirmMode = ConfirmMode.TASK, confirmEveryWritePackages = listOf("example.app"))
-            f.read(); f.tap()
-            assertEquals(2, f.asks.size); assertTrue(f.asks.all { it.visualScope == null })
+            f.tasks.waive()
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            assertEquals(3, f.asks.size)
+            assertEquals(3, f.actions)
+            assertTrue(f.asks.all { it.visualScope == null && !it.allowRound })
         }
     }
     @Test fun scopeTransitionsViaScreensWithoutCoordinatesRevokeBeforeReturningToA() {
         Fixture().use { f ->
-            f.read(); f.tap(); val a = f.scope
-            f.scope = VisualScope.Background("display-b", PhoneAppIdentity("example.app", 1010123), Any()); f.image = null; f.read()
-            f.scope = a; f.image = byteArrayOf(1); f.read(); f.tap()
-            assertEquals(3, f.asks.size)
-            f.scope = null; f.read(); f.scope = a; f.read(); f.tap()
-            assertEquals(4, f.asks.size)
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK)
+            f.decision = { if (it.visualScope != null) Decision.ALLOW_VISUAL_FOR_TASK else Decision.ALLOW_ONCE }
+            val a = f.scope!!
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            val owner = f.tasks.activeOwner()!!
+            assertTrue(f.tasks.hasVisualGrant(owner, a))
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            assertEquals(listOf(a), f.asks.mapNotNull { it.visualScope })
+            f.scope = VisualScope.Background("display-b", PhoneAppIdentity("example.app", 1010123), Any())
+            f.image = null
+            assertFalse(f.read().isError)
+            assertFalse(f.tasks.hasVisualGrant(owner, a))
+            f.scope = a; f.image = byteArrayOf(1)
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            assertEquals(listOf(a, a), f.asks.mapNotNull { it.visualScope })
+            f.scope = null
+            assertFalse(f.read().isError)
+            assertFalse(f.tasks.hasVisualGrant(owner, a))
+            f.scope = a
+            assertFalse(f.read().isError); assertFalse(f.tap().isError)
+            assertEquals(listOf(a, a, a), f.asks.mapNotNull { it.visualScope })
+            assertEquals(4, f.actions)
         }
     }
     @Test fun filteredImageStillRefusesAndWaiverSkipsConfirmationCallback() {
@@ -234,6 +262,7 @@ class PhoneVisualPermissionTest {
         Fixture().use { f ->
             f.policy = PhonePolicies.fromMap(mapOf("alwaysAllowEnabled" to true,
                 "alwaysAllowPackages" to listOf("example.app")), policyFor(ConfirmMode.TASK))
+            f.decision = { if (it.visualScope != null) Decision.ALLOW_VISUAL_FOR_TASK else Decision.ALLOW_ONCE }
             f.read(); assertFalse(f.tap().isError)
             assertEquals(2, f.asks.size)
             assertNull(f.asks.first().visualScope)
@@ -250,9 +279,8 @@ class PhoneVisualPermissionTest {
                     confirmEveryWritePackages = listOf("example.app"))
             }
             f.read(); assertFalse(f.tap().isError)
-            assertEquals(1, f.asks.size)
-            assertTrue(f.asks.all { it.visualScope == null })
-            assertTrue(f.asks.last().allowRound)
+            assertEquals(2, f.asks.size)
+            assertTrue(f.asks.all { it.visualScope == null && !it.allowRound })
             assertEquals(1, f.actions)
             val owner = f.tasks.activeOwner()!!
             assertFalse(f.tasks.hasVisualGrant(owner, f.scope!!))

@@ -48,7 +48,7 @@ class PhoneCorePromptOwnerTest {
         confirmEveryWritePackages: List<String> = emptyList(),
         confirmMode: ConfirmMode = ConfirmMode.ASK,
     ) = PhonePolicies(denyPackages, confirmEveryWritePackages,
-        listOf("example.app", "other.app", "cover.app", "new.handler", "blocked.handler", NavUris.AMAP), confirmMode)
+        listOf("example.app", "other.app", "another.app", "cover.app", "new.handler", "blocked.handler", NavUris.AMAP), confirmMode)
 
     private var policies = fixturePolicy()
     private var policyRead: (() -> PhonePolicies)? = null
@@ -259,9 +259,15 @@ class PhoneCorePromptOwnerTest {
     private fun shareIntent() = core.call(PhoneToolCatalog.INTENT,
         mapOf("kind" to "share", "app" to "example.app", "text" to "example"))
 
+
+    private fun timerIntent() = core.call(PhoneToolCatalog.INTENT, mapOf("kind" to "timer", "seconds" to 60))
+    private fun calendarIntent() = core.call(PhoneToolCatalog.INTENT, mapOf(
+        "kind" to "calendar", "title" to "Fixture", "begin" to "2030-01-02T10:00:00Z",
+        "end" to "2030-01-02T11:00:00Z"))
+
     @Test fun everySystemEntryUsesOneManualReviewAndNeverRepeatsTheLaunch() {
         reviewRequired = true
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             val before = launches + urls + intents
             val beforeRead = main.reads
             handoff = {
@@ -493,11 +499,11 @@ class PhoneCorePromptOwnerTest {
         assertFalse(tasks.isStopped())
     }
 
-    @Test fun aStopDuringAppLookupPreventsTheIntentDispatch() {
+    @Test fun aStopDuringAppLookupPreventsTheAppDispatch() {
         lookup = { tasks.stop("stop") }
-        val result = shareIntent()
+        val result = openApp()
         assertTrue(result.text, result.isError)
-        assertEquals(0, intents)
+        assertEquals(0, launches)
         assertTrue(tasks.isStopped())
     }
 
@@ -528,7 +534,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun successfulSystemActionsPublishControlStatusBeforeTheirObservation() {
         main.observing = { assertTrue("Control status must be published before post-launch observation", statuses.any { !it.isNullOrBlank() }) }
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             statuses.clear()
             assertFalse(call().isError)
             assertEquals(1, statuses.size)
@@ -582,11 +588,11 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun currentSystemLaunchesStillDispatchExactlyOnce() {
         assertFalse(openApp().isError)
-        assertFalse(openUrl().isError)
-        assertFalse(shareIntent().isError)
+        assertFalse(timerIntent().isError)
+        assertFalse(calendarIntent().isError)
         assertEquals(1, launches)
-        assertEquals(1, urls)
-        assertEquals(1, intents)
+        assertEquals(0, urls)
+        assertEquals(2, intents)
     }
 
     @Test fun currentHandoffContinuesAndReadsTheCurrentScreen() {
@@ -810,7 +816,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun everySystemEntrySubmitsTheExactPreparedObject() {
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             assertFalse(call().isError)
             assertNotNull(preparedPlan)
             assertSame(preparedPlan, startedPlan)
@@ -834,95 +840,86 @@ class PhoneCorePromptOwnerTest {
         assertNull(startedPlan)
     }
 
-    @Test fun settingsSubjectIsNotUsedAsTheHandlerAndChooserHasNoInventedApp() {
-        policies = fixturePolicy(denyPackages = listOf("example.app"))
-        preparedTarget = SystemTarget.Known(AppEntry("Settings handler", PhoneAppIdentity("vendor.settings", 1000)))
-        assertFalse(core.call(PhoneToolCatalog.INTENT,
-            mapOf("kind" to "settings", "page" to "app_notifications", "app" to "example.app")).isError)
-        assertEquals(1, intents)
-        assertEquals("Settings handler", tasks.snapshot().app)
-        replace() // A chooser cannot invent a handler for this new task.
+    @Test fun settingsAndIntentsWithoutAKnownHandlerCannotDispatch() {
+        preparedTarget = SystemTarget.Known(AppEntry("Example", PhoneAppIdentity("example.app", 10123)))
+        val settings = core.call(PhoneToolCatalog.INTENT,
+            mapOf("kind" to "settings", "page" to "app_notifications", "app" to "example.app"))
+        assertTrue(settings.text, settings.isError)
+        assertTrue(settings.text.contains("一期仅支持"))
+        assertNull(preparedPlan)
         preparedTarget = SystemTarget.UserChoice
-        assertFalse(openUrl().isError)
+        val chooser = timerIntent()
+        assertTrue(chooser.text, chooser.isError)
+        assertTrue(chooser.text.contains("没有可确认的日历或时钟处理应用"))
+        assertEquals(0, launches + urls + intents)
+        assertEquals(0, asked)
+        assertNull(startedPlan)
         assertNull(tasks.snapshot().app)
-        assertSame(SystemTarget.UserChoice, startedPlan!!.target)
     }
 
-    @Test fun unknownSystemTargetsHonorGlobalWaiverWithoutRecordingRoundGrants() {
+    @Test fun unknownClockAndUrlTargetsStayRefusedWithTaskWaiver() {
         policies = fixturePolicy(confirmMode = ConfirmMode.TASK)
-        freshTarget = Either.Right(SystemTarget.Unknown)
         preparedTarget = SystemTarget.Unknown
-        // 始终免确认也覆盖「未知处理应用」，无需调用确认卡。
-        confirm = { Decision.ALLOW_ONCE }
-        repeat(2) {
-            assertFalse(openUrl().isError)
-            assertEquals(0, asked)
-            assertSame(SystemTarget.Unknown, startedPlan!!.target)
-            assertTrue(focusRequests.isEmpty())
-        }
-        // 无论确认回调预设什么答案，免确认都不调用它或记录本轮授权。
-        confirm = { Decision.ALLOW_APP_FOR_TASK }
-        assertFalse(openUrl().isError)
+        assertTrue(timerIntent().isError)
+        tasks.waive()
+        assertTrue(timerIntent().isError)
+        assertTrue(openUrl().isError)
         assertEquals(0, asked)
-        assertFalse(openUrl().isError)
-        assertEquals(0, asked)
-        // 下一轮也继承始终免确认。
-        replace()
-        assertFalse(openUrl().isError)
-        assertEquals(0, asked)
-        assertFalse(tasks.isWaived)
+        assertEquals(0, launches + urls + intents)
         assertFalse(tasks.isApproved("example.app"))
+        assertNull(startedPlan)
     }
 
-    @Test fun unknownHandlerStillChecksTheExplicitIntentPackage() {
+    @Test fun navigationWithAnExplicitPackageIsStillRefused() {
         preparedTarget = SystemTarget.Unknown
         preparedPackage = NavUris.AMAP
-        policies = fixturePolicy(denyPackages = listOf(NavUris.AMAP))
         val result = core.call(PhoneToolCatalog.INTENT,
             mapOf("kind" to "navigate", "map" to "amap", "destination" to "station"))
         assertTrue(result.text, result.isError)
-        assertEquals("refused:deny-list", core.log.last()!!.decision)
+        assertTrue(result.text.contains("一期仅支持"))
+        assertNull(preparedPlan)
+        assertNull(startedPlan)
         assertEquals(0, asked)
         assertEquals(0, intents)
     }
 
     @Test fun deniedUnknownRequestDoesNotBlockTheNextRequest() {
-        preparedTarget = SystemTarget.Unknown
+        freshTarget = Either.Right(SystemTarget.Unknown)
         confirm = { Decision.DENY }
-        assertTrue(openUrl().isError)
+        assertTrue(openApp().isError)
         assertEquals("denied", core.log.last()!!.decision)
-        assertEquals(0, urls)
+        assertEquals(0, launches)
         assertTrue(tasks.isActive)
         confirm = { Decision.ALLOW_ONCE }
-        val next = core.call(PhoneToolCatalog.OPEN, mapOf("url" to "https://example.org/next"))
+        val next = openApp()
         assertFalse(next.text, next.isError)
         assertEquals(2, asked)
-        assertEquals(1, urls)
+        assertEquals(1, launches)
     }
 
     @Test fun lockingDuringUnknownConfirmationPreventsDispatchAndCanRecover() {
-        preparedTarget = SystemTarget.Unknown
+        freshTarget = Either.Right(SystemTarget.Unknown)
         confirm = { locked = true; Decision.ALLOW_ONCE }
-        assertTrue(openUrl().isError)
+        assertTrue(openApp().isError)
         assertEquals("refused:locked", core.log.last()!!.decision)
-        assertEquals(0, urls)
+        assertEquals(0, launches)
         locked = false
         confirm = { Decision.ALLOW_ONCE }
-        assertFalse(openUrl().isError)
+        assertFalse(openApp().isError)
         assertEquals(2, asked)
-        assertEquals(1, urls)
+        assertEquals(1, launches)
     }
 
     @Test fun refreshedMainHandlerIsCheckedBeforeDispatch() {
         val owner = (tasks.begin() as PhoneTasks.Begin.Go).owner
         val prepared = (core.prepareCall(PhoneToolCatalog.OPEN,
-            mapOf("url" to "https://example.com"), owner) as Either.Right).value
-        preparedTarget = SystemTarget.Known(AppEntry("New handler", PhoneAppIdentity("new.handler", 20234)))
+            mapOf("app" to "example.app"), owner) as Either.Right).value
+        freshTarget = Either.Right(SystemTarget.Known(AppEntry("New handler", PhoneAppIdentity("new.handler", 20234))))
         policies = fixturePolicy(denyPackages = listOf("new.handler"))
         val result = core.call(prepared, core.worker)
         assertTrue(result.text, result.isError)
         assertEquals("refused:deny-list", core.log.last()!!.decision)
-        assertEquals(0, urls)
+        assertEquals(0, launches)
         assertNull(startedPlan)
     }
 
@@ -940,7 +937,7 @@ class PhoneCorePromptOwnerTest {
 
 
     @Test fun lateHandlerDenyBeforeSystemCommitBlocksEveryEntryWithoutStoppingItsOwner() {
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             policies = fixturePolicy()
             prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val result = call()
@@ -954,21 +951,21 @@ class PhoneCorePromptOwnerTest {
         }
     }
 
-    @Test fun lateShareSubjectDenyStillBlocksWhenItsHandlerIsDifferent() {
-        preparedTarget = SystemTarget.Known(AppEntry("Other handler", PhoneAppIdentity("other.handler", 20234)))
-        prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
+    @Test fun shareIsRefusedEvenWithAnAllowlistedHandler() {
+        preparedTarget = SystemTarget.Known(AppEntry("Allowed handler", PhoneAppIdentity("other.app", 20234)))
         val result = shareIntent()
         assertTrue(result.text, result.isError)
+        assertTrue(result.text.contains("一期仅支持"))
         assertEquals(0, intents)
+        assertEquals(0, asked)
+        assertNull(preparedPlan)
         assertNull(startedPlan)
         assertTrue(tasks.isActive)
         assertFalse(tasks.isStopped())
-        assertFalse(result.text.startsWith(PhoneTasks.STOPPED_MESSAGE))
-        assertNotEquals("stopped", core.log.last()!!.decision)
     }
 
     @Test fun lateSystemDenyNamesTheFollowingHandoffWithoutChangingFailedDispatchFacts() {
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             policies = fixturePolicy()
             prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val result = call()
@@ -985,22 +982,20 @@ class PhoneCorePromptOwnerTest {
         assertEquals(3, handoffCauses.size)
     }
 
-    @Test fun anUnclassifiedLateSystemRefusalClearsTheSameOwnersEarlierCause() {
+    @Test fun unsupportedUrlPreservesTheSameOwnersEarlierHandoffCause() {
         policies = fixturePolicy(denyPackages = listOf("example.app"))
         assertTrue(openApp().isError)
         assertEquals("refused:deny-list", core.log.last()!!.decision)
         val owner = checkNotNull(tasks.activeOwner())
         policies = fixturePolicy()
-        preparedTarget = SystemTarget.Known(AppEntry("Other", PhoneAppIdentity("other.app", 10123)))
-        prepareSystem = { policies = fixturePolicy(denyPackages = listOf("other.app")) }
         val result = openUrl()
         assertTrue(result.text, result.isError)
-        assertEquals("failed", core.log.last()!!.decision)
+        assertTrue(result.text.contains("一期仅能打开已允许的应用"))
         assertTrue(tasks.isCurrent(owner))
         assertEquals(0, launches + urls + intents)
         assertNull(startedPlan)
         assertFalse(handoffCall().isError)
-        assertEquals(listOf<HandoffCause?>(null), handoffCauses)
+        assertEquals(listOf(HandoffCause.DENY_LIST), handoffCauses)
     }
 
     @Test fun aLateRefusalFromAnOldOwnerCannotClearTheSuccessorsOwnCause() {
@@ -1027,7 +1022,7 @@ class PhoneCorePromptOwnerTest {
                     assertEquals("refused:deny-list", core.log.last()!!.decision)
                 } finally { tasks.callEnded(successor) }
             }
-            assertTrue(openUrl().isError)
+            assertTrue(timerIntent().isError)
             assertEquals("stopped", core.log.last()!!.decision)
             assertEquals(0, launches + urls + intents)
             assertNull(startedPlan)
@@ -1040,7 +1035,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun unrelatedLateDenyDoesNotCancelAnySystemEntry() {
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             policies = fixturePolicy()
             prepareSystem = { policies = fixturePolicy(denyPackages = listOf("unrelated.app")) }
             val before = launches + urls + intents
@@ -1052,12 +1047,12 @@ class PhoneCorePromptOwnerTest {
             assertFalse(tasks.isStopped())
         }
         assertEquals(1, launches)
-        assertEquals(1, urls)
-        assertEquals(1, intents)
+        assertEquals(0, urls)
+        assertEquals(2, intents)
     }
 
     @Test fun policyTighteningAfterSystemStartPreservesAttemptWithoutRedispatch() {
-        for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
+        for (call in listOf(::openApp, ::timerIntent, ::calendarIntent)) {
             policies = fixturePolicy()
             afterStart = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val before = launches + urls + intents
@@ -1071,8 +1066,8 @@ class PhoneCorePromptOwnerTest {
             assertFalse(tasks.isStopped())
         }
         assertEquals(1, launches)
-        assertEquals(1, urls)
-        assertEquals(1, intents)
+        assertEquals(0, urls)
+        assertEquals(2, intents)
     }
 
     @Test fun lateCollectTargetDenialDiscardsItemsAndOptionalScreenWithoutStoppingOwner() {

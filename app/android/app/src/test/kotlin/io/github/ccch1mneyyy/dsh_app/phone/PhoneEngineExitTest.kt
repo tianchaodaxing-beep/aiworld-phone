@@ -21,7 +21,7 @@ class PhoneEngineExitTest {
     private val scrolling = CountDownLatch(1)
     private val core = PhoneCore(object : PhoneEnv {
         override fun enabled() = true
-        override fun policies() = PhonePolicies()
+        override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
         override fun isLocked() = false
         override fun gate() = object : UserGate {
             override fun confirm(request: ConfirmRequest) = Decision.ALLOW_ONCE

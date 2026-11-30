@@ -30,8 +30,9 @@ class PhoneCoordinateImageCommitTest {
             override fun acceptVisualObservation(screenId: String) { acceptCalls++; image.accept(screenId) }
             override fun target(screenId: String, elementId: Int): TargetInfo? = null
             override fun perform(action: PhoneAction): ActionResult {
-                performed++
-                return ActionResult(image.take(action.screenId) != null, "synthetic action")
+                val claimed = image.take(action.screenId) != null
+                if (claimed) performed++
+                return ActionResult(claimed, "synthetic action")
             }
             override fun foregroundPackage() = next.packageName
             override fun collect(screenId: String, listElementId: Int, maxPages: Int, until: String?) = error("unused")
@@ -72,8 +73,9 @@ class PhoneCoordinateImageCommitTest {
             assertEquals(1, f.acceptCalls)
             assertFalse(f.tap().isError)
             assertEquals(1, f.confirmations)
-            assertTrue(f.tap().isError) // Same image cannot authorize a second action.
-            assertEquals(1, f.confirmations)
+            assertTrue(f.tap().isError) // Even fresh confirmation cannot authorize a consumed image.
+            assertEquals(2, f.confirmations)
+            assertEquals(1, f.performed)
         }
     }
 

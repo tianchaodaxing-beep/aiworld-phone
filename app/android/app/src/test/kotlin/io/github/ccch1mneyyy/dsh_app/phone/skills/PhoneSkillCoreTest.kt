@@ -18,6 +18,8 @@ class PhoneSkillCoreTest {
         var failRead = false
         var writes = 0
         var opens = 0
+        var platformLaunches = 0
+        var clipboardCalls = 0
         val driver = object : PhoneDriver {
             override val screen = PhoneScreen.BACKGROUND
             override fun availability() = Availability(true)
@@ -41,12 +43,19 @@ class PhoneSkillCoreTest {
                 Either.Right(TestSystemLaunch(SystemTarget.UserChoice, "intent", spec))
             override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult {
                 check(dispatch.commitStart())
+                platformLaunches++
                 if ((plan as TestSystemLaunch).kind == "app") opens++
                 return SysResult(true, "PRIVATE_RESULT", plan.target)
             }
             override fun notify(title: String, text: String) = SysResult(true, "PRIVATE_RESULT")
-            override fun clipboardSet(text: String) = SysResult(true, "PRIVATE_RESULT")
-            override fun clipboardGet() = SysResult(true, "PRIVATE_CLIPBOARD")
+            override fun clipboardSet(text: String): SysResult {
+                clipboardCalls++
+                return SysResult(true, "PRIVATE_RESULT")
+            }
+            override fun clipboardGet(): SysResult {
+                clipboardCalls++
+                return SysResult(true, "PRIVATE_CLIPBOARD")
+            }
         }
         val core = PhoneCore(object : PhoneEnv {
             override fun enabled() = true
@@ -113,18 +122,31 @@ class PhoneSkillCoreTest {
         Fixture().use { f ->
             f.core.call(PhoneToolCatalog.APPS, emptyMap())
             f.core.call(PhoneToolCatalog.SCREEN, mapOf("background" to true))
-            f.core.call(PhoneToolCatalog.CLIPBOARD, mapOf("get" to true))
+            assertTrue(f.core.call(PhoneToolCatalog.CLIPBOARD, mapOf("get" to true)).isError)
+            assertEquals(0, f.clipboardCalls)
             f.tap(); assertNull(f.snapshot().gap)
             f.core.call(PhoneToolCatalog.COLLECT, mapOf("screen" to "b1", "list" to 1))
             assertEquals(PhoneTaskTrace.Gap.UNSUPPORTED_EFFECT, f.snapshot().gap)
         }
-        for ((tool, args) in listOf(
-            PhoneToolCatalog.NOTIFY to mapOf("title" to "PRIVATE_TITLE", "text" to "PRIVATE_BODY"),
-            PhoneToolCatalog.CLIPBOARD to mapOf("set" to "PRIVATE_CLIPBOARD"),
-            PhoneToolCatalog.OPEN to mapOf("url" to "https://example.com/PRIVATE_URL"))) Fixture().use { f ->
-            f.core.call(tool, args)
+        Fixture().use { f ->
+            val notice = f.core.call(PhoneToolCatalog.NOTIFY, mapOf("title" to "PRIVATE_TITLE", "text" to "PRIVATE_BODY"))
+            assertFalse(notice.text, notice.isError)
             assertEquals(PhoneTaskTrace.Gap.UNSUPPORTED_EFFECT, f.snapshot().gap)
             assertFalse(f.snapshot().toString().contains("PRIVATE_"))
+        }
+        for ((tool, args) in listOf(
+            PhoneToolCatalog.CLIPBOARD to mapOf("set" to "PRIVATE_CLIPBOARD"),
+            PhoneToolCatalog.OPEN to mapOf("url" to "https://example.com/PRIVATE_URL"))) Fixture().use { f ->
+            f.tap()
+            val before = f.snapshot()
+            val refused = f.core.call(tool, args)
+            assertTrue(refused.text, refused.isError)
+            assertTrue(refused.text.contains("一期"))
+            assertEquals(before.gap, f.snapshot().gap)
+            assertEquals(before.steps, f.snapshot().steps)
+            assertFalse(f.snapshot().toString().contains("PRIVATE_"))
+            assertEquals(0, f.platformLaunches)
+            assertEquals(0, f.clipboardCalls)
         }
     }
 

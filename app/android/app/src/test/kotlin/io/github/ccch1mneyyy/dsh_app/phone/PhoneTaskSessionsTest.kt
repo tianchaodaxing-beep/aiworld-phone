@@ -48,7 +48,8 @@ class PhoneTaskSessionsTest {
     @Volatile private var beforeRecoveryRead: () -> Unit = {}
     private val env = object : PhoneEnv {
         override fun enabled() = enabled
-        override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
+        override fun policies() = PhonePolicies(builtInPackages =
+            listOf("example.app", "first.app", "second.app", "same.app") + (1..17).map { "pkg$it.app" })
         override fun isLocked() = locked
         override fun gate() = object : UserGate {
             override fun confirm(request: ConfirmRequest) = this@PhoneTaskSessionsTest.confirm(request)
@@ -1958,7 +1959,7 @@ class PhoneTaskSessionsTest {
         } finally { bodyExit.countDown(); cleanupExit.countDown() }
     }
 
-    @Test fun chooserHasNoInventedKnownIdentityAndIsNotConfirmedAgain() {
+    @Test fun unsupportedUrlChooserCannotDispatchOrInventAKnownIdentity() {
         assertFalse(invoke("holder", tool = PhoneToolCatalog.SCREEN).isError)
         val chooser = TestSystemLaunch(SystemTarget.UserChoice, "url")
         val prepared = AtomicLong(); val started = AtomicLong(); val waiting = CountDownLatch(1)
@@ -1974,8 +1975,10 @@ class PhoneTaskSessionsTest {
         assertTrue(waiting.await(5, TimeUnit.SECONDS))
         assertEquals(mapOf("kind" to "unknown"), sessions.snapshot().single { it["sessionId"] == "B" }["waitingForApp"])
         end("holder")
-        assertTrue(b.get(5, TimeUnit.SECONDS).text.contains("chooser attempted"))
-        assertEquals(2L, prepared.get()); assertEquals(0L, confirmations.get()); assertEquals(1L, started.get())
+        val refused = b.get(5, TimeUnit.SECONDS)
+        assertTrue(refused.text, refused.isError)
+        assertTrue(refused.text.contains("一期仅能打开已允许的应用"))
+        assertEquals(2L, prepared.get()); assertEquals(0L, confirmations.get()); assertEquals(0L, started.get())
         assertTrue(task("B").holdsUnknownApp); assertTrue(task("B").heldApps.isEmpty())
     }
 

@@ -61,7 +61,7 @@ class ImageReadSourcesTest {
 
     @Test fun actualMappingFeedsTheOriginalSafetyGateWithoutChangingTextSources() {
         val capture = cap(listOf(CapturedImageWindow(1, app, "example.a"), CapturedImageWindow(2, app, "example.b")))
-        val gate = SafetyGate({ PhonePolicies(denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
         fun result(shot: Shot) = ScreenSnapshot("s1", "合法正文", "A", "example.a", image = shot.bytes,
             imageMime = shot.mime, readPackages = setOf("example.a"),
             imageReadPackages = ImageReadSources.knownPackages(capture, shot, own))

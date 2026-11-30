@@ -86,10 +86,12 @@ class PhoneCorePolicyRevocationTest {
         override fun perform(action: PhoneAction, allowed: () -> Boolean,
                              coordinateAdmission: ((() -> Boolean) -> Boolean)?): ActionResult {
             capturedAllowed = allowed
-            capturedAdmission = coordinateAdmission
+            capturedAdmission = if (action is PhoneAction.TapXY) {
+                coordinateAdmission ?: { claim -> allowed() && claim() }
+            } else null
             beforeDispatch()
             performWithGate?.let { return it(allowed) }
-            val admitted = if (action is PhoneAction.TapXY) checkNotNull(coordinateAdmission).invoke { true }
+            val admitted = if (action is PhoneAction.TapXY) checkNotNull(capturedAdmission).invoke { true }
                 else allowed()
             return if (admitted) perform(action) else ActionResult(false, "not admitted")
         }
@@ -178,11 +180,12 @@ class PhoneCorePolicyRevocationTest {
         policies = PhonePolicies(builtInPackages = listOf("example.app"), confirmMode = ConfirmMode.TASK)
         main.scope = VisualScope.Main(Any(), Any(), 1, "example.app")
         observe()
-        confirm = { Decision.ALLOW_VISUAL_FOR_TASK }
+        confirm = { if (it.visualScope != null) Decision.ALLOW_VISUAL_FOR_TASK else Decision.ALLOW_ONCE }
         main.beforeDispatch = { policies = policies.copy(denyPackages = listOf("example.app")) }
         assertTrue(coordinate().isError)
         var claimed = 0
         assertFalse(checkNotNull(main.capturedAdmission).invoke { claimed++; true })
+        assertEquals(2, asked)
         assertEquals(0, claimed); assertEquals(0, main.writes)
     }
 

@@ -33,10 +33,10 @@ class PhoneScreenWorkersTest {
             val drivers = PhoneScreen.entries.associateWith { which -> object : PhoneDriver {
                 override val screen = which
                 override fun availability() = Availability(true)
-                override fun foregroundPackage(): String? = null
+                override fun foregroundPackage() = "fixture.screen"
                 override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot {
                     read(session, which)
-                    return ScreenSnapshot("${which.prefix}1", "local fixture", null, null)
+                    return ScreenSnapshot("${which.prefix}1", "local fixture", "Fixture", "fixture.screen")
                 }
                 override fun open(target: PhoneAppIdentity) = ActionResult(true, "opened", backgroundOpenConfirmed = true)
                 override fun target(screenId: String, elementId: Int): TargetInfo? = null
@@ -45,7 +45,7 @@ class PhoneScreenWorkersTest {
             } }
             return PhoneCore(object : PhoneEnv {
                 override fun enabled() = true
-                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("example.app"))
+                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("fixture.screen"))
                 override fun isLocked() = false
                 override fun driver(screen: PhoneScreen) = drivers.getValue(screen)
                 override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner) = ledger.bind(drivers.getValue(screen), owner)

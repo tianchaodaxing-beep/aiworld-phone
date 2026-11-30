@@ -67,15 +67,19 @@ class SafetyGateImageSourcesTest {
         assertSame(legacy, gate.filterScreen(legacy, PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b"))))
     }
 
-    @Test fun ownAppImageSourceRequiresItsExistingUnlockAndMaskingStillDropsImages() {
-        val gate = SafetyGate({ PhonePolicies() }, PhoneTasks(), { null })
+    @Test fun ownAppImageSourceIgnoresLegacyUnlockAndMaskingStillDropsImages() {
+        val policy = PhonePolicies(builtInPackages = listOf("example.a", SafetyRules.OWN_PACKAGE))
+        val gate = SafetyGate({ policy }, PhoneTasks(), { null })
         val own = screen().copy(imageReadPackages = setOf(SafetyRules.OWN_PACKAGE))
         val locked = gate.filterScreen(own)
         assertTrue(locked.text.startsWith("合法正文\n"))
         assertNull(locked.image)
-        val legacy = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to true)))
-        assertNull(gate.filterScreen(own, legacy).image)
-        assertFalse(gate.filterScreen(own, legacy).text.contains(own.text))
+        val legacy = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to true)), policy)
+        assertFalse(legacy.unlocks.ownApp)
+        assertEquals(locked, gate.filterScreen(own, legacy))
+        val ownForeground = own.copy(packageName = SafetyRules.OWN_PACKAGE)
+        assertFalse(gate.filterScreen(ownForeground, legacy).text.contains(ownForeground.text))
+        assertNull(gate.filterScreen(ownForeground, legacy).image)
         val masked = screen().copy(text = "«银行卡 ****»", imageReadPackages = emptySet())
         val result = gate.filterScreen(masked)
         assertTrue(result.text.startsWith(masked.text))

@@ -8,6 +8,7 @@ import org.junit.Test
 
 /** Actual Core parsing/gating; only Android device operations are recorded by fixtures. */
 class PhoneToolSchemaTest {
+    private val preparedIntents = mutableListOf<IntentSpec>()
     private val intents = mutableListOf<IntentSpec>()
     private val actions = mutableListOf<PhoneAction>()
     private val pages = mutableListOf<Int>()
@@ -29,7 +30,7 @@ class PhoneToolSchemaTest {
     }
     private val core = PhoneCore(object : PhoneEnv {
         override fun enabled() = true
-        override fun policies() = PhonePolicies()
+        override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
         override fun isLocked() = false
         override fun a11yState() = A11yState.CONNECTED
         override fun backgroundUnavailable() = "unavailable"
@@ -47,8 +48,11 @@ class PhoneToolSchemaTest {
             override fun isInstalled(pkg: String) = false
             override fun prepareLaunch(app: AppEntry): Either<String, SystemLaunch> = Either.Right(TestSystemLaunch(SystemTarget.Known(app)))
             override fun prepareUrl(url: String): Either<String, SystemLaunch> = error("unexpected URL")
-            override fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Either<String, SystemLaunch> =
-                Either.Right(TestSystemLaunch(SystemTarget.UserChoice, "intent", spec))
+            override fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Either<String, SystemLaunch> {
+                preparedIntents += spec
+                val handler = AppEntry("Example", PhoneAppIdentity("example.app", 10123))
+                return Either.Right(TestSystemLaunch(SystemTarget.Known(handler), "intent", spec))
+            }
             override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult {
                 check(dispatch.commitStart())
                 intents += (plan as TestSystemLaunch).spec!!
@@ -198,7 +202,7 @@ class PhoneToolSchemaTest {
         assertEquals(4, confirmations)
     }
 
-    @Test fun allFixedIntentKindsUseThePreparedLaunchConsumer() {
+    @Test fun onlySupportedFixedIntentsReachThePreparedLaunchConsumer() {
         val calls = listOf(
             mapOf("kind" to "alarm", "hour" to 9, "minute" to 30),
             mapOf("kind" to "timer", "seconds" to 60),
@@ -209,14 +213,19 @@ class PhoneToolSchemaTest {
             mapOf("kind" to "navigate", "destination" to "Synthetic"),
             mapOf("kind" to "settings", "page" to "wifi"),
         )
-        for (args in calls) {
+        for (args in calls.take(3)) {
             val out = core.call(PhoneToolCatalog.INTENT, args)
             assertFalse(out.text, out.isError)
         }
-        assertEquals(8, intents.size)
-        assertEquals(listOf(IntentSpec.Alarm::class, IntentSpec.Timer::class, IntentSpec.Calendar::class,
-            IntentSpec.Dial::class, IntentSpec.SmsDraft::class, IntentSpec.Share::class,
-            IntentSpec.Navigate::class, IntentSpec.Settings::class), intents.map { it::class })
+        for (args in calls.drop(3)) {
+            val out = core.call(PhoneToolCatalog.INTENT, args)
+            assertTrue(out.text, out.isError)
+            assertTrue(out.text.contains("一期仅支持日历、闹钟和计时器"))
+        }
+        assertEquals(listOf(IntentSpec.Alarm::class, IntentSpec.Timer::class, IntentSpec.Calendar::class),
+            intents.map { it::class })
+        assertEquals(intents, preparedIntents)
+        assertEquals(0, confirmations)
     }
 
 }

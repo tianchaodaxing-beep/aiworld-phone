@@ -33,8 +33,8 @@ class PhoneBackgroundCapacityTest {
             val drivers = PhoneScreen.entries.associateWith { screen -> object : PhoneDriver {
                 override val screen = screen
                 override fun availability() = Availability(true)
-                override fun foregroundPackage(): String? = null
-                override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot { read(screen); return ScreenSnapshot("${screen.prefix}1", "synthetic", null, null) }
+                override fun foregroundPackage() = "example.app"
+                override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot { read(screen); return ScreenSnapshot("${screen.prefix}1", "synthetic", "Fixture", "example.app") }
                 override fun open(target: PhoneAppIdentity) = this@Fixture.open(target)
                 override fun target(screenId: String, elementId: Int): TargetInfo? = null
                 override fun perform(action: PhoneAction) = error("unused")
@@ -42,7 +42,7 @@ class PhoneBackgroundCapacityTest {
             } }
             return PhoneCore(object : PhoneEnv {
                 override fun enabled() = true
-                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("example.app"))
+                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("example.app", a.packageName, b.packageName, c.packageName, d.packageName, "alias.app"))
                 override fun isLocked() = false
                 override fun driver(screen: PhoneScreen) = drivers.getValue(screen)
                 override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver { onDriver(screen); return ledger.bind(drivers.getValue(screen), owner) }

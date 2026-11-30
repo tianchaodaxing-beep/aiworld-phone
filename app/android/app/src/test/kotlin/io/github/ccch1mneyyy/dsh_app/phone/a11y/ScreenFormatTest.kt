@@ -40,8 +40,8 @@ class ScreenFormatTest {
     }
 
     @Test fun sameButtonLabelCanRequireANewConfirmationBecauseOfItsViewId() {
-        val tasks = PhoneTasks().apply { begin(); approve("example.app") }
-        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app")) }, tasks, { null })
+        val tasks = PhoneTasks().apply { begin(); waive() }
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app"), confirmMode = ConfirmMode.TASK) }, tasks, { null })
         fun verdict(viewId: String?): SafetyGate.Verdict {
             val el = buttonElement(viewId)
             val target = TargetInfo("s1", el.id, el.role, el.label, "example.app", "Example",
@@ -71,7 +71,7 @@ class ScreenFormatTest {
             bounds = Box(0, 100, 300, 150), clickable = true))
         val element = screen.elements.single()
         assertTrue(screen.text.contains("⚠"))
-        val tasks = PhoneTasks().apply { begin(); approve("example.app") }
+        val tasks = PhoneTasks().apply { begin(); waive() }
         val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app")) }, tasks, { null })
         val target = TargetInfo("s1", element.id, element.role, element.label, "example.app", "Example",
             element.password, element.secret, element.editable, element.viewId)
