@@ -69,7 +69,7 @@ enum class ConfirmMode(val wire: String) {
  * the model, not this code). Public so the screen reader can mark `⚠` with the same word list.
  */
 object SafetyRules {
-    const val OWN_PACKAGE = "com.pandao.aiworld.phone"
+    const val OWN_PACKAGE = "io.github.tianchaodaxing_beep.aiworld_phone"
 
     /**
      * The word that makes tapping [label] sensitive, or null. Delegates to [SensitiveWords] (shared

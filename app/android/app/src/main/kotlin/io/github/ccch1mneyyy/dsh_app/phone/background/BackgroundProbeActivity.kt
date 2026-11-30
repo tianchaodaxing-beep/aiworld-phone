@@ -140,7 +140,7 @@ class BackgroundProbeActivity : Activity() {
 
 /** Private Binder messages, never marshalled into the adb/root byte stream. */
 internal object ProbeActivityContract {
-    const val PACKAGE = "com.pandao.aiworld.phone"
+    const val PACKAGE = "io.github.tianchaodaxing_beep.aiworld_phone"
     const val ACTIVITY = "io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundProbeActivity"
     const val RECEIVER = "receiver"
     const val NONCE = "nonce"

@@ -566,6 +566,19 @@ void main() {
     });
   }
 
+  test('public tracked files omit the internal brand', () {
+    // Split the search term so the tracked source also passes its own scan.
+    const internalBrand = 'pan' 'dao';
+    final root = Process.runSync('git', ['rev-parse', '--show-toplevel']);
+    expect(root.exitCode, 0, reason: root.stderr.toString());
+    final result = Process.runSync(
+      'git',
+      ['grep', '-a', '-i', '-F', '-l', internalBrand, '--', '.'],
+      workingDirectory: root.stdout.toString().trim(),
+    );
+    expect(result.exitCode, 1, reason: '${result.stdout}${result.stderr}');
+  });
+
   test('shipped Android text contains no unapproved upstream brand', () {
     _expectNoHits(brandHits);
   });

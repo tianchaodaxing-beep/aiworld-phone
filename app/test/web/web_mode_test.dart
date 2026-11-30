@@ -409,7 +409,7 @@ void main() {
     });
 
     test('the launcher parser rejects legacy pet screenshots', () {
-      const path = '/data/user/0/com.pandao.aiworld.phone/cache/screenshot.png';
+      const path = '/data/user/0/io.github.tianchaodaxing_beep.aiworld_phone/cache/screenshot.png';
       final entry = LauncherEntry.parse({'kind': 'screenshot', 'path': path});
 
       expect(entry, isNull);

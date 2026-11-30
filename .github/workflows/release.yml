@@ -92,6 +92,12 @@ jobs:
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -x "$apksigner"
           "$apksigner" verify "$apk"
+          aapt2="$(dirname "$apksigner")/aapt2"
+          package="$("$aapt2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          if [[ "$package" != "io.github.tianchaodaxing_beep.aiworld_phone" ]]; then
+            echo "Unexpected Android application ID: $package" >&2
+            exit 1
+          fi
           name="aiworld-phone-$version-$flavor.apk"
           cp "$apk" "$RUNNER_TEMP/$name"
           "$RUNNER_TEMP/aiworld-python/bin/python" tooling/aiworld/publish_update.py "$RUNNER_TEMP/$name" "$RUNNER_TEMP/aiworld-signing/update.pem" \

@@ -36,13 +36,13 @@ abstract class SideShortcuts : DefaultTask() {
 
     @TaskAction
     fun write() {
-        val main = "android:targetPackage=\"com.pandao.aiworld.phone\""
+        val main = "android:targetPackage=\"io.github.tianchaodaxing_beep.aiworld_phone\""
         val text = source.get().asFile.readText()
         check(main in text) { "shortcuts.xml no longer names the package as $main" }
         val out = outputDir.get().asFile.resolve("xml")
         out.mkdirs()
         out.resolve("shortcuts.xml").writeText(
-            text.replace(main, "android:targetPackage=\"com.pandao.aiworld.phone${suffix.get()}\""))
+            text.replace(main, "android:targetPackage=\"io.github.tianchaodaxing_beep.aiworld_phone${suffix.get()}\""))
     }
 }
 
@@ -76,7 +76,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.pandao.aiworld.phone"
+        applicationId = "io.github.tianchaodaxing_beep.aiworld_phone"
         if (sideBuild) applicationIdSuffix = sideSuffix
         manifestPlaceholders["appLabel"] = if (sideBuild) "AI世界手机端 测试" else "AI世界手机端"
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
