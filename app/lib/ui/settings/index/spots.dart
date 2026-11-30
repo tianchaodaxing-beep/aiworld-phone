@@ -267,6 +267,14 @@ abstract final class SettingsIndex {
     ..._rows,
   ];
 
+  /// Whether the product exposes this spot in search, before platform filtering.
+  static bool isSearchable(SettingSpot spot) {
+    if (!ProductFeatures.pluginMarket && spot == Spots.pluginsMarket) return false;
+    if (!ProductFeatures.relay && spot == Spots.remoteCompactHistory) return false;
+    if (!ProductFeatures.pets && (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets)) return false;
+    return true;
+  }
+
   static final Map<String, SettingSpot> _byId = {for (final s in spots) s.id: s};
 
   static SettingsPageMeta page(SettingsPageId id) => pages[id]!;
@@ -498,10 +506,10 @@ final _pages = <SettingsPageMeta>[
   ),
   SettingsPageMeta(
     SettingsPageId.pets,
-    title: (l) => l.botsPets,
+    title: (l) => (ProductFeatures.pets ? l.botsPets : ''),
     group: _look,
-    keywords: (l) => l.searchKwPets,
-    ohosKeywords: (l) => l.harmonyKwPets,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
+    ohosKeywords: (l) => (ProductFeatures.pets ? l.harmonyKwPets : ''),
     freq: Freq.medium,
   ),
   // 通用
@@ -802,8 +810,8 @@ abstract final class Spots {
   static final pluginsMarket = SettingSpot(
     'plugins-market',
     page: SettingsPageId.plugins,
-    title: (l) => l.pluginsMarketTitle,
-    keywords: (l) => l.searchKwPluginsMarket,
+    title: (l) => (ProductFeatures.pluginMarket ? l.pluginsMarketTitle : ''),
+    keywords: (l) => (ProductFeatures.pluginMarket ? l.searchKwPluginsMarket : ''),
   );
 
   // 联网搜索 (drawn from the engine's schema).
@@ -869,19 +877,19 @@ abstract final class Spots {
     'pet-size',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetSize,
-    keywords: (l) => l.searchKwPetSize,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetSize : ''),
   );
   static final petQuiet = SettingSpot(
     'pet-quiet',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetQuiet,
-    keywords: (l) => l.searchKwPetQuiet,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetQuiet : ''),
   );
   static final petOutsideApp = SettingSpot(
     'pet-outside-app',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOutsideApp,
-    keywords: (l) => l.searchKwPetOutside,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOutside : ''),
     androidOnly: true,
     iosToo: true,
   );
@@ -889,7 +897,7 @@ abstract final class Spots {
     'pet-display-when',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetDisplayWhen,
-    keywords: (l) => l.searchKwPetDisplayWhen,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetDisplayWhen : ''),
     androidOnly: true,
     iosToo: true,
   );
@@ -897,7 +905,7 @@ abstract final class Spots {
     'pet-overlay-shows',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOverlayShows,
-    keywords: (l) => l.searchKwPetOverlayShows,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOverlayShows : ''),
     androidOnly: true,
   );
   static final petOverlayFraming = SettingSpot(
@@ -910,14 +918,14 @@ abstract final class Spots {
   static final petMake = SettingSpot(
     'pet-make',
     page: SettingsPageId.pets,
-    title: (l) => l.botsPetMake,
-    keywords: (l) => l.searchKwPets,
+    title: (l) => (ProductFeatures.pets ? l.botsPetMake : ''),
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
   );
   static final workshop = SettingSpot(
     'workshop',
     page: SettingsPageId.pets,
-    title: (l) => l.workshopTitle,
-    keywords: (l) => l.searchKwWorkshop,
+    title: (l) => (ProductFeatures.workshop() ? l.workshopTitle : ''),
+    keywords: (l) => (ProductFeatures.workshop() ? l.searchKwWorkshop : ''),
     condition: SpotCondition.workshopBuilt,
   );
 

@@ -58,7 +58,7 @@ void main() {
   });
 
   test('every searchable entry has synonyms in Chinese and English', () {
-    for (final spot in SettingsIndex.spots) {
+    for (final spot in SettingsIndex.spots.where(SettingsIndex.isSearchable)) {
       if (spot.opens == SettingsPageId.hub) continue;
       expect(spot.keywords, isNotNull, reason: spot.id);
       for (final l10n in [zh, en]) {
