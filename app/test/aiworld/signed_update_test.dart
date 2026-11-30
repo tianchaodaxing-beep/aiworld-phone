@@ -53,6 +53,15 @@ void main() {
     expect(sources.allows(Uri.parse('https://arbitrary.example.invalid/phone.apk')), isFalse);
   });
 
+  test('the Pages feed allows its APK and rejects the GitHub Release asset origin', () {
+    const feed = 'https://tianchaodaxing-beep.github.io/aiworld-phone/arm64/update.json';
+    final sources = buildUpdateSources(feed: feed);
+    const apk = 'aiworld-phone-1.2.3-arm64.apk';
+
+    expect(sources.allows(Uri.parse(feed).resolve(apk)), isTrue);
+    expect(sources.allows(Uri.parse('https://release-assets.githubusercontent.com/$apk')), isFalse);
+  });
+
   test('signature matches exact bytes, and missing or wrong signatures fail closed', () async {
     final algorithm = Ed25519();
     final key = await algorithm.newKeyPair();

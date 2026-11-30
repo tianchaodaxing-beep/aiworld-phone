@@ -10,6 +10,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/product_features.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
@@ -17,7 +18,6 @@ import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
 import 'package:dsh_app/ui/engine_settings/subagent_settings_page.dart';
 import 'package:dsh_app/ui/engine_settings/web_search_page.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
-import 'package:dsh_app/ui/pets/pet_settings_page.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/phone/phone_widgets.dart';
@@ -33,6 +33,7 @@ import 'package:dsh_app/ui/settings/personalization_page.dart';
 import 'package:dsh_app/ui/settings/privacy_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/state/app_info.dart';
+import 'package:dsh_app/ui/settings/index/settings_pages.dart' show settingsPage;
 import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -219,7 +220,7 @@ void main() {
         ],
       ),
       // HarmonyOS's own pages: 系统操作 stands in for 手机操控, Linux 环境 is extra.
-      absent: {'page:systemActions', 'page:linuxEnvironment', 'page:pets'},
+      absent: {'page:systemActions', 'page:linuxEnvironment', if (!ProductFeatures.pets) 'page:pets'},
     );
   });
 
@@ -245,9 +246,17 @@ void main() {
     await _check(
       tester,
       SettingsPageId.pets,
-      () => _app(tester, const PetSettingsPage(), _running()),
-      // Phase one hides the overlay entry and its dependent controls.
-      absent: {'pet-outside-app', 'pet-display-when', 'pet-overlay-shows', 'pet-overlay-framing'},
+      () => _app(tester, settingsPage(SettingsPageId.pets), _running()),
+      absent: {
+        if (ProductFeatures.pets) ...{
+          // The overlay entry and its dependent controls are unavailable here.
+          'pet-outside-app',
+          'pet-display-when',
+          'pet-overlay-shows',
+          'pet-overlay-framing',
+        } else
+          for (final spot in SettingsIndex.on(SettingsPageId.pets)) spot.id,
+      },
     );
   });
 
@@ -339,7 +348,11 @@ void main() {
       SettingsPageId.remote,
       () => _app(tester, const RemoteScreen(), _running()),
       // Once there is a host to come back to; 直连优先 once signed in to DSH Remote.
-      absent: {'remote-auto-connect', 'remote-direct'},
+      absent: {
+        'remote-auto-connect',
+        'remote-direct',
+        if (!ProductFeatures.relay) 'remote-compact-history',
+      },
     );
   });
 

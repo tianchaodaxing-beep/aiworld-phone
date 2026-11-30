@@ -74,30 +74,35 @@ jobs:
       - name: Build and verify the signed APK and update manifest
         env:
           TAG: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
           DSH_UPDATE_PUBLIC_KEY: ${{ vars.DSH_UPDATE_PUBLIC_KEY }}
           DSH_REQUIRE_RELEASE_SIGNING: '1'
         run: |
           version="${TAG#v}"
           build="$(python3 tooling/build_number.py)"
-          feed="https://github.com/$REPOSITORY/releases/latest/download/update.json"
-          bash tooling/build-apk.sh --release --keep-daemon -f arm64 --build-name "$version" --build-number "$build" -- \
+          flavor=arm64
+          feed="https://tianchaodaxing-beep.github.io/aiworld-phone/$flavor/update.json"
+          stage="$RUNNER_TEMP/pages/$flavor"
+          bash tooling/build-apk.sh --release --keep-daemon -f "$flavor" --build-name "$version" --build-number "$build" -- \
             "--dart-define=DSH_UPDATE_FEED=$feed" "--dart-define=DSH_UPDATE_PUBLIC_KEY=$DSH_UPDATE_PUBLIC_KEY"
-          apk="app/build/app/outputs/flutter-apk/app-arm64-release.apk"
+          apk="app/build/app/outputs/flutter-apk/app-$flavor-release.apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -x "$apksigner"
           "$apksigner" verify "$apk"
-          name="aiworld-phone-$version-arm64.apk"
+          name="aiworld-phone-$version-$flavor.apk"
           cp "$apk" "$RUNNER_TEMP/$name"
           "$RUNNER_TEMP/aiworld-python/bin/python" tooling/aiworld/publish_update.py "$RUNNER_TEMP/$name" "$RUNNER_TEMP/aiworld-signing/update.pem" \
-            --out "$RUNNER_TEMP/release" --version "$version" --build "$build" --flavor arm64
-          mv "$RUNNER_TEMP/$name" "$RUNNER_TEMP/release/"
+            --out "$stage" --version "$version" --build "$build" --flavor "$flavor"
+          mv "$RUNNER_TEMP/$name" "$stage/"
       - name: Upload verified release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release
-          path: ${{ runner.temp }}/release
+          path: ${{ runner.temp }}/pages/arm64
           if-no-files-found: error
+      - name: Upload the GitHub Pages site
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: ${{ runner.temp }}/pages
   publish:
     needs: build
     runs-on: ubuntu-24.04
@@ -117,3 +122,17 @@ jobs:
         run: |
           gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes \
             release/*.apk release/update.json release/update.json.sig release/SHA256SUMS
+  deploy-pages:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the GitHub Pages site
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
