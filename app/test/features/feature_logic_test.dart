@@ -123,7 +123,7 @@ void main() {
       expect(pageForId('agent-loop', null), isA<AgentLoopSettingsPage>());
     });
 
-    test('official surfaces named in the parity table are all present', () {
+    test('active surfaces named in the parity table remain available', () {
       // In 全部功能, or (settings) in 设置 by the same link id.
       final ids = {...items.map((i) => i.id), ...SettingsIndex.linkIds};
       expect(
@@ -152,11 +152,10 @@ void main() {
           'cot-translation',
           'voice-input',
           'account',
-          'community',
-          'ds-bot',
           'share-profile',
         ]),
       );
+      expect(ids.intersection({'community', 'ds-bot', 'forum'}), isEmpty);
     });
 
     test('only the web itself is web-only now', () {

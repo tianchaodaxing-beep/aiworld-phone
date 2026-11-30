@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/linux_guest_directory.dart';
 import 'support.dart';
 
 const _ssh = HostRef.ssh('pc');
@@ -266,7 +267,7 @@ void main() {
     expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', '@a/b'), SeatOverride.web);
   });
 
-  test('the real local wiring follows a file in the rootfs', () async {
+  test('the real local wiring follows a file in the rootfs', () => withLinuxGuestWatch(() async {
     final root = tempRootfs();
     addTearDown(() => root.deleteSync(recursive: true));
     final c = ProviderContainer(
@@ -290,5 +291,5 @@ void main() {
     file.deleteSync();
     await until(() => c.read(uiConfigProvider(HostRef.local)).load == null);
     await until(() => !File('${file.parent.path}/ui.status.json').existsSync());
-  });
+  }));
 }

@@ -64,7 +64,7 @@ void main() {
     });
 
     test('rendering unchanged keeps the Host text', () {
-      expect(standard.render(enabled: standard.enabled), _fixture('standard').trimRight());
+      expect(standard.render(enabled: standard.enabled), _fixture('standard').replaceAll('\r\n', '\n').trimRight());
     });
 
     test('switches and the prompt', () {

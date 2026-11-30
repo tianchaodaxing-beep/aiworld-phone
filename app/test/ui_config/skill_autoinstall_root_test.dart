@@ -100,7 +100,7 @@ void main() {
     await installUiSkill(root, plugin);
     final mine = skillMd(pluginSkillName)
         .readAsStringSync()
-        .replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), '');
+        .replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), '');
     skillMd(pluginSkillName).writeAsStringSync('$mine\n我的补充\n');
 
     await pumpRoot(tester, RuntimePhase.running);

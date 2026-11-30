@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/product_features.dart';
 import '../../l10n/l10n.dart';
 import '../../pets/pet_pack.dart';
 import '../../pets/pet_prefs.dart';
@@ -24,9 +25,9 @@ enum PetMenuAction {
   settings;
 
   String get label => switch (this) {
-    swap => appL10n.botsPetChange,
+    swap => (ProductFeatures.pets ? appL10n.botsPetChange : ''),
     hide => appL10n.botsPetHideHour,
-    settings => appL10n.botsPetSettings,
+    settings => (ProductFeatures.pets ? appL10n.botsPetSettings : ''),
   };
 
   IconData get icon => switch (this) {

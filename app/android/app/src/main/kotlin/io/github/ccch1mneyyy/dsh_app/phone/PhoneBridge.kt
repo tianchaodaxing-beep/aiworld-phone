@@ -7,12 +7,8 @@ import android.system.Os
 import android.system.OsConstants
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
-import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Collections
@@ -30,11 +26,7 @@ import kotlin.concurrent.thread
  * carrying this launch's token; then it is MCP over newline-delimited JSON-RPC, served by
  * [McpServer]. A per-launch random socket name keeps other apps from squatting it.
  *
- * Fallback: loopback TCP + token, opened only when asked (see [PhoneControl]); the
- * peer uid is checked through /proc/net/tcp when readable. Any app can reach loopback, so this
- * is weaker and used only on devices where the abstract socket turns out unreachable.
- *
- * Same-uid code (anything in the rootfs) gets past both checks by design: the real gate is the
+ * Same-uid code (anything in the rootfs) gets past transport checks by design: the real gate is the
  * person's tap on the confirmation.
  */
 class PhoneBridge(
@@ -49,7 +41,6 @@ class PhoneBridge(
     class EndWork(val reply: String, val finish: () -> Unit)
     @Volatile private var running = false
     private var local: LocalServerSocket? = null
-    private var tcp: ServerSocket? = null
     private val open = Collections.synchronizedSet(HashSet<Closeable>())
     private val calls = Executors.newCachedThreadPool { r -> Thread(r, "dsh-phone-call").apply { isDaemon = true } }
     private val slots = Semaphore(MAX_CONNECTIONS)
@@ -62,9 +53,9 @@ class PhoneBridge(
     /** Connections that passed uid + token since [start] (DSH's probe plus the serving relay). */
     val authenticatedConnections: Int get() = authed.get()
 
-    /** Binds a fresh abstract socket (and TCP when [withTcp]); returns what the relay needs. */
+    /** Binds a fresh abstract socket and returns what the relay needs. */
     @Synchronized
-    fun start(withTcp: Boolean): PhoneGuest.Endpoint {
+    fun start(): PhoneGuest.Endpoint {
         stop()
         val token = hex(32)
         var name: String? = null
@@ -79,39 +70,19 @@ class PhoneBridge(
                 lastError = e
             }
         }
-        if (name == null) log("[dsh-app] phone bridge: abstract socket failed (${lastError?.message}); TCP only")
-        var port: Int? = null
-        if (withTcp || name == null) {
-            tcp = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).also { port = it.localPort }
-        }
+        val socketName = name ?: throw java.io.IOException("Phone abstract socket unavailable", lastError)
         running = true
         authed.set(0)
-        val ep = PhoneGuest.Endpoint(name, port, token)
+        val ep = PhoneGuest.Endpoint(socketName, token)
         endpoint = ep
         local?.let { s -> thread(name = "dsh-phone-accept", isDaemon = true) { acceptLocal(s, token) } }
-        tcp?.let { s -> thread(name = "dsh-phone-accept-tcp", isDaemon = true) { acceptTcp(s, token) } }
-        log("[dsh-app] phone bridge listening" + (name?.let { " on @$it" } ?: "") + (port?.let { " and 127.0.0.1:$it" } ?: ""))
+        log("[dsh-app] phone bridge listening on @$socketName")
         return ep
-    }
-
-    /** Adds the loopback TCP listener to a running bridge (abstract socket unreachable from the guest). */
-    @Synchronized
-    fun addTcp(): PhoneGuest.Endpoint? {
-        val ep = endpoint ?: return null
-        if (!running) return null
-        if (ep.tcpPort != null) return ep
-        val s = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
-        tcp = s
-        val next = ep.copy(tcpPort = s.localPort)
-        endpoint = next
-        thread(name = "dsh-phone-accept-tcp", isDaemon = true) { acceptTcp(s, ep.token) }
-        log("[dsh-app] phone bridge: added loopback fallback on 127.0.0.1:${s.localPort}")
-        return next
     }
 
     @Synchronized
     fun stop() {
-        if (!running && local == null && tcp == null) return
+        if (!running && local == null) return
         running = false
         endpoint = null
         local?.let { s ->
@@ -120,8 +91,6 @@ class PhoneBridge(
             runCatching { s.close() }
         }
         local = null
-        tcp?.let { runCatching { it.close() } }
-        tcp = null
         synchronized(open) {
             open.forEach { runCatching { it.close() } }
             open.clear()
@@ -153,28 +122,6 @@ class PhoneBridge(
                 continue
             }
             serve(sock, sock.inputStream, sock.outputStream, token) { ms -> runCatching { sock.soTimeout = ms } }
-        }
-    }
-
-    private fun acceptTcp(s: ServerSocket, token: String) {
-        while (current(token)) {
-            val sock: Socket = try {
-                s.accept()
-            } catch (e: Exception) {
-                if (current(token)) log("[dsh-app] phone bridge: tcp accept failed: ${e.message}")
-                return
-            }
-            if (!current(token)) {
-                runCatching { sock.close() }
-                return
-            }
-            val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && uid != Process.myUid()) {
-                log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
-                runCatching { sock.close() }
-                continue
-            }
-            serve(sock, sock.getInputStream(), sock.getOutputStream(), token) { ms -> runCatching { sock.soTimeout = ms } }
         }
     }
 
@@ -287,31 +234,6 @@ class PhoneBridge(
                 if (buf.size() >= max) throw java.io.IOException("line too long")
                 buf.write(b)
             }
-        }
-
-        /** The uid owning the client end of a loopback connection, from /proc/net/tcp{,6}; null if unknown. */
-        fun loopbackPeerUid(clientPort: Int, serverPort: Int): Int? {
-            for (path in listOf("/proc/net/tcp", "/proc/net/tcp6")) {
-                val lines = try {
-                    File(path).readLines()
-                } catch (_: Exception) {
-                    continue
-                }
-                uidFromProcNet(lines, clientPort, serverPort)?.let { return it }
-            }
-            return null
-        }
-
-        /** Parses `/proc/net/tcp` rows: the row whose local port is [clientPort] and remote port [serverPort]. */
-        fun uidFromProcNet(lines: List<String>, clientPort: Int, serverPort: Int): Int? {
-            for (line in lines.drop(1)) {
-                val f = line.trim().split(Regex("\\s+"))
-                if (f.size < 8) continue
-                val local = f[1].substringAfterLast(':').toIntOrNull(16) ?: continue
-                val remote = f[2].substringAfterLast(':').toIntOrNull(16) ?: continue
-                if (local == clientPort && remote == serverPort) return f[7].toIntOrNull()
-            }
-            return null
         }
     }
 }

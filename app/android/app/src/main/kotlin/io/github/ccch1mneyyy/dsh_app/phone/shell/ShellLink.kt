@@ -1,8 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.phone.shell
 
 import android.os.Bundle
-import io.github.ccch1mneyyy.dsh_app.phone.background.Bundles
-import io.github.muntashirakon.adb.AdbStream
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -59,18 +57,5 @@ internal class ShellLink(
         if (!closed.compareAndSet(false, true)) return
         worker.shutdownNow()
         Thread({ runCatching { retire() } }, "dsh-shell-retire").apply { isDaemon = true; start() }
-    }
-
-    companion object {
-        fun adb(stream: AdbStream): ShellLink {
-            var synced = false
-            val input = stream.openInputStream()
-            val output = stream.openOutputStream()
-            return ShellLink("adb", { request ->
-                if (!synced) { ShellWire.sync(input); synced = true }
-                ShellWire.write(output, Bundles.marshal(request))
-                Bundles.unmarshal(ShellWire.read(input) ?: throw IOException("transportLost"))
-            }, { !stream.isClosed }, { stream.close() })
-        }
     }
 }

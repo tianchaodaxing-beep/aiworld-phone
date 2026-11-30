@@ -987,9 +987,7 @@ def bridge_shared_rows():
     source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge", "dsh-go-bridge", "cordis.patch.yml")
     with open(source, encoding="utf-8") as patch:
         rows = patch.read().split("    # --- shared rows ---\n", 1)[1]
-    # Local runtimes load the bridge by path; it is not a profile dependency.
-    return rows.replace("name: dsh-go-bridge/companion/full-context",
-                        "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE)
+    return rows
 
 
 def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridge=False):
@@ -1078,6 +1076,10 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
                       "    fallbackRegistries:\n"
                       "      - %s\n"
                       "      - %s\n" % (NPMMIRROR, NPMJS))
+        patch += ("# AIWorld: keep DeepSeek session log upload off for the local runtime.\n"
+                  "- id: session-log-deepseek\n"
+                  "  config:\n"
+                  "    enabled: false\n")
         if with_bridge:
             patch += ("#\n"
                       "# dsh-go-bridge: plugin inventory for the app (GET /dsh-go/v1/inventory), loaded by path.\n"

@@ -34,7 +34,6 @@ import '../../../state/session_modes.dart';
 import '../../../state/system_actions_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/list_page_row.dart';
-import '../../common/risk_notice.dart';
 import '../../common/sheet_navigator.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../features/feature_format.dart';
@@ -509,10 +508,6 @@ class _ConfirmModePage extends ConsumerWidget {
     final sheet = SheetNavigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final failed = context.l10n.phoneConfirmSaveFailed;
-    if (next == PhoneConfirmMode.always) {
-      final ok = await confirmRisk(context, RiskNotices.phoneConfirmAlways);
-      if (!ok || !context.mounted) return;
-    }
     final done = await ref.read(phoneProvider.notifier).setConfirmMode(next);
     if (!done) {
       messenger?.showSnackBar(SnackBar(content: Text(failed)));

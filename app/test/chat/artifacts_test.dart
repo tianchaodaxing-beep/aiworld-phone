@@ -178,7 +178,7 @@ void main() {
       expect(a('/w/s.xlsx').typeLabel, '表格 · XLSX');
       expect(a('/w/x.bin').typeLabel, 'BIN');
       expect(a('$phoneOutputDir/r.pdf').inPhoneDownloads, isTrue);
-      expect(a('/sdcard/Download/DSH/r.pdf').inPhoneDownloads, isTrue);
+      expect(a('/sdcard/Download/Other/r.pdf').inPhoneDownloads, isTrue);
       expect(a('/root/workspace/r.pdf').inPhoneDownloads, isFalse);
     });
 
@@ -206,13 +206,13 @@ void main() {
       const reply =
           '见 [报告](<out/Q3 report.pdf>) 和 ![图](chart%20v2.png "趋势")、'
           '[年报](https://example.com/a.pdf)、[锚点](#top)、[行](<src/a.py#L3-L9>)、'
-          '[绝对](/sdcard/Download/DSH/x.xlsx)、[再提一次](<out/Q3 report.pdf>)、'
-          '[手机](/sdcard/Download/DSH-Go/y.pdf)。';
+          '[绝对](/sdcard/Download/Other/x.xlsx)、[再提一次](<out/Q3 report.pdf>)、'
+          '[手机](/sdcard/Download/AIWorld-Phone/y.pdf)。';
       expect(linkedPaths(reply, cwd: _ws), [
         '$_ws/out/Q3 report.pdf',
         '$_ws/chart v2.png',
         '$_ws/src/a.py',
-        '/sdcard/Download/DSH/x.xlsx',
+        '/sdcard/Download/Other/x.xlsx',
         '$phoneOutputDir/y.pdf',
       ]);
     });

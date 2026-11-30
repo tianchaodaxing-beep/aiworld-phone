@@ -36,7 +36,13 @@ void main() {
   }) async {
     usePhoneView(tester);
     await tester.pumpWidget(
-      testApp(PluginsScreen(initialTab: tab), overrides: pluginOverrides(connected ? host ?? fakeHost(client) : null)),
+      testApp(
+        tab == PluginsTab.market ? const MarketComponentFixture() : const PluginsScreen(),
+        overrides: [
+          ...pluginOverrides(connected ? host ?? fakeHost(client) : null),
+          if (tab == PluginsTab.market) ...marketFixtureProviders,
+        ],
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -78,17 +84,14 @@ void main() {
     });
   }
 
-  testWidgets('market and installed columns align', (tester) async {
+  testWidgets('the installed list keeps its inset and has no market tab', (tester) async {
     await pumpScreen(tester);
     final installed = tester.getRect(find.byType(PluginAvatar).first);
     expect(installed.left, closeTo(32, 0.01));
-    expect(tester.getRect(find.text('已安装').last).left, closeTo(24, 0.01));
-    await tester.tap(find.text('插件市场'));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(find.byType(PluginAvatar).first).left, closeTo(installed.left, 0.01));
-    expect(tester.getRect(find.textContaining('个插件 · 来自 dshfind')).left, closeTo(24, 0.01));
-    final switchText = find.textContaining('个网页版插件');
-    expect(tester.getRect(switchText).right, closeTo(tester.getSize(find.byType(MaterialApp)).width - 24, 0.01));
+    expect(find.text('插件市场'), findsNothing);
+    expect(find.byType(InstalledPluginsSliver), findsOneWidget);
+    expect(find.byType(MarketSliver), findsNothing);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 
   group('已安装', () {
@@ -379,7 +382,7 @@ void main() {
         tab: PluginsTab.market,
         host: fakeHost(relayClient, kind: HostKind.relay, label: '家里的 Mac · 远程'),
       );
-      expect(find.text('家里的 Mac · 远程 · 经中转只能开关，安装请在那台电脑上进行'), findsOneWidget);
+      expect(find.byType(PluginsScreen), findsNothing);
       await openSheet(tester, 'novel-writer');
       await tester.tap(find.text('获取安装命令'));
       await tester.pumpAndSettle();
@@ -392,8 +395,9 @@ void main() {
       var attempts = 0;
       await tester.pumpWidget(
         testApp(
-          const PluginsScreen(initialTab: PluginsTab.market),
+          const MarketComponentFixture(),
           overrides: [
+            ...marketFixtureProviders,
             activeConnectionProvider.overrideWithValue(AsyncData(fakeHost(client))),
             localSafeModeProvider.overrideWithValue(false),
             marketIndexFetcherProvider.overrideWithValue((url) async {

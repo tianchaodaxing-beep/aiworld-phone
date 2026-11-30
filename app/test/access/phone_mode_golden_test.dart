@@ -1,12 +1,15 @@
-// Goldens for first run's 确认方式 sheet over 「想让 DSH Go 帮你做哪些事」:
-// nothing chosen yet, and 全程自动 chosen with what stays with the person.
+// Goldens for the first-run phase-one confirmation sheet,
+// unselected and with task-only confirmation selected.
 //
 //   flutter test --update-goldens test/access/phone_mode_golden_test.dart
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/access/phone_mode_sheet.dart';
+import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +30,7 @@ Future<void> _frames(WidgetTester tester, [int n = 8]) async {
 void main() {
   for (final brightness in Brightness.values) {
     final mode = brightness == Brightness.dark ? 'dark' : 'light';
-    for (final (name, auto, english) in [
+    for (final (name, taskChosen, english) in [
       ('phone_mode', false, false),
       ('phone_mode_auto', true, false),
       ('en_phone_mode_auto', true, true),
@@ -58,10 +61,14 @@ void main() {
         await _frames(tester);
         await tester.tap(find.byKey(const ValueKey('access-feature-phone')));
         await tester.pumpAndSettle();
-        if (auto) {
-          await tester.tap(find.byKey(const ValueKey('phone-mode-always')));
+        final sheet = find.byType(PhoneModeSheet);
+        expect(find.descendant(of: sheet, matching: find.byType(ListPageRow)), findsNWidgets(2));
+        if (taskChosen) {
+          await tester.tap(find.descendant(of: sheet, matching: find.text(appL10n.phoneConfirmTask)));
           await tester.pumpAndSettle();
         }
+        final confirm = find.descendant(of: sheet, matching: find.byType(FilledButton));
+        expect(tester.widget<FilledButton>(confirm).onPressed != null, taskChosen);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${name}_$mode.png'));
       });
     }

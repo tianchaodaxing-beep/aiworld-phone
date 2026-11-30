@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 // The activity pill above the composer (light + dark): every state it can be
 // in, the four whale-tail speed levels, and its behaviour (long-press stats,
 // copy rotation, level changes waiting for the loop, reduced motion, the
@@ -11,6 +14,7 @@ import 'package:dsh_app/ui/chat/run_info.dart';
 import 'package:dsh_app/ui/chat/widgets/activity_strip.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
+import 'package:flutter/services.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -102,10 +106,32 @@ Future<void> pumpSheet(
   await pumpFrames(tester, 4);
 }
 
+class _IndicatorFixture extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == WhaleSprites.manifest) {
+      final manifest = jsonEncode({
+        'frameWidth': 2, 'frameHeight': 2, 'columns': 6,
+        'levels': [
+          for (final level in [1, 2, 3, 4])
+            {'level': level, 'image': 'indicator.png', 'frames': level == 1 ? 1 : 24, 'frameMs': level == 1 ? 0 : 53},
+        ],
+      });
+      return ByteData.sublistView(utf8.encode(manifest));
+    }
+    if (key == 'assets/whale/indicator.png') {
+      return ByteData.sublistView(await File('test/pets/fixtures/renderer/indicator.png').readAsBytes());
+    }
+    throw StateError('Unknown test asset: $key');
+  }
+}
+
 void main() {
   setUpAll(() async {
     await loadTestFonts();
-    await WhaleSprites.load();
+    await WhaleSprites.load(_IndicatorFixture());
+    addTearDown(WhaleSprites.reset);
+
   });
 
   setUp(() => runClock = () => now);
@@ -128,11 +154,13 @@ void main() {
       }
     });
 
-    testWidgets('the tail paints in its own layer inside the glass', (tester) async {
+    testWidgets('the progress indicator paints inside the glass with no whale sprite', (tester) async {
       final a = act(ActivityKind.thinking, '思考中', ago: Duration.zero);
       await pumpSheet(tester, [ActivityStrip(activity: a, speedLevel: 2)]);
-      final boundary = find.ancestor(of: find.byType(WhaleTail), matching: find.byType(RepaintBoundary)).first;
-      expect(tester.widget<RepaintBoundary>(boundary).child, isA<WhaleTail>());
+      final progress = find.byType(CircularProgressIndicator);
+      expect(progress, findsOneWidget);
+      expect(find.ancestor(of: progress, matching: find.byType(RepaintBoundary)), findsWidgets);
+      expect(find.byType(WhaleTail), findsNothing);
     });
 
     testWidgets('the copy holds for its window, then moves on', (tester) async {
@@ -290,7 +318,8 @@ void main() {
       );
       await pumpFrames(tester, 3);
       expect(find.text('跑'), findsOneWidget);
-      expect(tester.widget<WhaleTail>(find.byType(WhaleTail)).level, 1);
+      expect(tester.widget<ActivityStrip>(find.byType(ActivityStrip)).speedLevel, 1);
+      expect(find.byType(WhaleTail), findsNothing);
 
       pulse.observe(UnknownEvent(70, runInfoTestDispatched, 'compaction/start', const {}));
       await pumpFrames(tester, 3);

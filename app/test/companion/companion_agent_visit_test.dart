@@ -536,6 +536,20 @@ class _Visit {
     final visit = _Visit(root, database, memory, replies, roomUi: roomUi);
     addTearDown(visit.close);
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    if (notices != null) {
+      // The phase-one bundle excludes companion prompts. Supply the source
+      // prompt only to these direct tests of the retained notice classifier.
+      const prompt = 'assets/companion/notice_triage.md';
+      messenger.setMockMessageHandler('flutter/assets', (message) async {
+        if (const StringCodec().decodeMessage(message) != prompt) return null;
+        return ByteData.sublistView(await File(prompt).readAsBytes());
+      });
+      rootBundle.evict(prompt);
+      addTearDown(() {
+        rootBundle.evict(prompt);
+        messenger.setMockMessageHandler('flutter/assets', null);
+      });
+    }
     messenger.setMockMethodCallHandler(_reminders, (call) async {
       visit.native.add(call);
       if (call.method == 'clock') return {'utcMs': visit.clockAt, 'zoneId': 'Asia/Shanghai', 'offsetSeconds': 28800};
@@ -741,13 +755,19 @@ Future<_Visit> _shownOffer(List<http.Response> replies) async {
     roomUi: room,
     clock: () => CompanionInitiativeClock(wallMs: _now + advance, monoMs: advance, offsetMinutes: 480),
   );
-  await inbox.firstJudged.future.timeout(const Duration(seconds: 5));
+  await inbox.firstJudged.future.timeout(
+    const Duration(seconds: 5),
+    onTimeout: () => fail('notice classification timed out: ${visit.agent.noticeFailure}'),
+  );
   await Future<void>.delayed(Duration.zero);
   room.visible = true;
   visit.attachment.observe(room.initiativeView);
   advance += 46000;
   visit.attachment.observe(room.initiativeView);
-  await inbox.firstSaid.future.timeout(const Duration(seconds: 5));
+  await inbox.firstSaid.future.timeout(
+    const Duration(seconds: 5),
+    onTimeout: () => fail('notice presentation timed out: ${visit.agent.noticeFailure}'),
+  );
   expect(room.lines, [_offer]);
   return visit;
 }
@@ -946,12 +966,18 @@ void main() {
         }
       },
     );
-    await inbox.firstJudged.future.timeout(const Duration(seconds: 5));
+    await inbox.firstJudged.future.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => fail('notice classification timed out: ${visit.agent.noticeFailure}'),
+    );
     await Future<void>.delayed(Duration.zero);
     final row = visit.memory.store.noticeMemories().single;
     expect(row['text'], '周五有包裹要领。');
     inbox.post('a', 'c' * 64, DateTime.fromMillisecondsSinceEpoch(_now - 30000), '小石 · 周末安排定了吗');
-    await held.future.timeout(const Duration(seconds: 5));
+    await held.future.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => fail('second notice request timed out: ${visit.agent.noticeFailure}'),
+    );
     inbox.lock();
     release.complete();
     await returned.future;

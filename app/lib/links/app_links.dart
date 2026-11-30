@@ -48,6 +48,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/product_features.dart';
 import '../state/sessions_state.dart' show currentSessionProvider;
 import '../ui/share_hosted/hosted_link_host.dart' show registerHostedLinks;
 import 'page_links.dart' show pageLinkResolverProvider, registerPageLinks;
@@ -368,9 +369,10 @@ class _LinkHostState extends ConsumerState<LinkHost> {
     super.initState();
     _router = ref.read(linkRouterProvider);
     // Hosted conversation links: no feature page owns them, the replay opens.
-    _offHosted = registerHostedLinks(_router);
+    // Phase one ships no hosted sharing or plugin market: their links stay unrouted.
+    _offHosted = ProductFeatures.hostedSharing ? registerHostedLinks(_router) : () {};
     // A plugin's page in the official market: its detail sheet.
-    _offPlugins = registerPluginLinks(_router);
+    _offPlugins = ProductFeatures.pluginMarket ? registerPluginLinks(_router) : () {};
     // `dshgo://open/<page>`: the guide's links to the app's own pages.
     _offPages = registerPageLinks(
       _router,

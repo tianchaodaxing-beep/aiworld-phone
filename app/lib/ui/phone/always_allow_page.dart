@@ -222,7 +222,7 @@ class _AddAppDialogState extends State<_AddAppDialog> {
         autocorrect: false,
         decoration: InputDecoration(
           labelText: l10n.phoneAppRulesPackage,
-          hintText: 'com.taobao.taobao',
+          hintText: 'com.example.app',
           helperText: l10n.phoneAppRulesPackageHint,
         ),
         onChanged: (_) => setState(() {}),

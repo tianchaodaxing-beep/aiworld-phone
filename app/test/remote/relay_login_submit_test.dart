@@ -5,7 +5,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/relay_login_sheet.dart';
-import 'package:dsh_app/ui/remote/remote_screen.dart';
+import 'support/relay_login_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +53,7 @@ void main() {
       usePhoneSurface(tester);
       await tester.pumpWidget(
         goldenApp(
-          home: const RemoteScreen(),
+          home: const RelayLoginFixture(),
           brightness: Brightness.light,
           overrides: [
             secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -71,7 +71,7 @@ void main() {
       final c = ProviderScope.containerOf(
         tester.element(find.byType(MaterialApp)),
       );
-      await tester.tap(find.text('自建服务器 · 邮箱登录'));
+      await tester.tap(find.byKey(RelayLoginFixture.emailKey));
       await _frames(tester);
       await _fill(tester, 'a.example.com', 'a@example.com', 'password-a');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -90,7 +90,7 @@ void main() {
       // Closing a busy sheet is allowed; a different State may submit normally.
       Navigator.of(tester.element(find.byType(SelfHostedLoginSheet))).pop();
       await _frames(tester);
-      await tester.tap(find.text('自建服务器 · 邮箱登录'));
+      await tester.tap(find.byKey(RelayLoginFixture.emailKey));
       await _frames(tester);
       await _fill(tester, 'c.example.com', 'c@example.com', 'password-c');
       await tester.testTextInput.receiveAction(TextInputAction.done);

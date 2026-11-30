@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../state/product_features.dart';
 import '../../account/account_page.dart';
 import '../../engine/engine_screen.dart';
 import '../../engine_settings/engine_settings_hub.dart';
@@ -14,19 +15,15 @@ import '../../features/agent_presets_page.dart';
 import '../../features/all_features_page.dart';
 import '../../features/permission_page.dart';
 import '../../pets/pet_settings_page.dart';
-import '../../phone/always_allow_page.dart';
-import '../../phone/android_shell_page.dart';
 import '../../phone/app_rules_page.dart';
 import '../../phone/dnd_mode_page.dart';
 import '../../phone/phone_control_screen.dart';
 import '../../phone/phone_skills_page.dart';
-import '../../phone/phone_unlock_page.dart';
 import '../../phone/system_actions_page.dart';
 import '../../plugins/plugin_inventory_page.dart';
 import '../../plugins/plugins_screen.dart';
 import '../../providers/providers_page.dart';
 import '../../remote/remote_screen.dart';
-import '../../share_hosted/hosted_links_page.dart';
 import '../about_page.dart';
 import '../appearance/appearance_page.dart';
 import '../background_guide_page.dart';
@@ -53,20 +50,16 @@ export 'spots.dart';
 Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
   SettingsPageId.hub => const SettingsScreen(),
   SettingsPageId.appearance => const AppearancePage(),
-  SettingsPageId.pets => const PetSettingsPage(),
+  SettingsPageId.pets => ProductFeatures.pets ? const PetSettingsPage() : const SizedBox.shrink(),
   SettingsPageId.performance => const PerformancePage(),
   SettingsPageId.voice => const VoiceSettingsPage(),
   SettingsPageId.voiceReading => const CompanionVoicePage(shared: true),
   SettingsPageId.notifications => const NotificationSettingsPage(),
   SettingsPageId.replyPrefs => const ReplyPrefsPage(),
-  SettingsPageId.sharedLinks => const HostedLinksPage(),
   SettingsPageId.phone => const PhoneControlScreen(),
   SettingsPageId.phoneAppRules => const PhoneAppRulesPage(),
-  SettingsPageId.phoneAlwaysAllow => const PhoneAlwaysAllowPage(),
-  SettingsPageId.phoneAndroidShell => const AndroidShellPage(),
   SettingsPageId.phoneDnd => const PhoneDndPage(),
   SettingsPageId.phoneSkills => const PhoneSkillsPage(),
-  SettingsPageId.phoneUnlocks => const PhoneUnlockPage(),
   SettingsPageId.systemActions => const SystemActionsPage(),
   SettingsPageId.linuxEnvironment => const LinuxEnvironmentPage(),
   SettingsPageId.engine => const EngineScreen(),
@@ -97,7 +90,12 @@ Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
 /// page a row is on. Null for ids the index doesn't know.
 Widget? settingsPageForLink(String id, {String? sessionId}) {
   if (SettingsIndex.pageForLink(id) case final page?) return settingsPage(page.id, sessionId: sessionId);
-  if (SettingsIndex.spotForLink(id) case final spot?) return spotPage(spot, sessionId: sessionId);
+  if (SettingsIndex.spotForLink(id) case final spot?) {
+    if (!ProductFeatures.pluginMarket && spot == Spots.pluginsMarket) return null;
+    if (!ProductFeatures.relay && spot == Spots.remoteCompactHistory) return null;
+    if (!ProductFeatures.pets && (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets)) return null;
+    return spotPage(spot, sessionId: sessionId);
+  }
   return null;
 }
 

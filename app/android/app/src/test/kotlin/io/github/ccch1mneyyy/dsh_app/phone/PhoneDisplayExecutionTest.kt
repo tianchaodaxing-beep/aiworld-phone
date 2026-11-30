@@ -31,7 +31,7 @@ class PhoneDisplayExecutionTest {
     private fun core(task: PhoneTasks): PhoneCore {
         val env = object : PhoneEnv {
             override fun enabled() = true
-            override fun policies() = PhonePolicies()
+            override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
             override fun isLocked() = false
             override fun gate() = object : UserGate {
                 override fun confirm(request: ConfirmRequest) = Decision.DENY

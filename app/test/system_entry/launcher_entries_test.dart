@@ -60,18 +60,12 @@ void main() {
       expect((LauncherEntry.parse({'kind': 'chat', 'sessionId': 's2'}) as OpenChatEntry).host, HostRef.local);
     });
 
-    test("a companion phone task's way back is her room or the app as it was, never a chat", () {
-      final room = LauncherEntry.parse({'kind': 'chat', 'sessionId': 'companion:room:t1:r1', 'host': HostRef.local.encode()});
-      expect(room, isA<OpenCompanionEntry>().having((e) => e.room, 'room', isTrue));
-      final floating = LauncherEntry.parse({'kind': 'chat', 'sessionId': 'companion:floating:t1:r1'});
-      expect(floating, isA<OpenCompanionEntry>().having((e) => e.room, 'room', isFalse));
-    });
-
-    test("her full-mode session's way back is her room too; other chats stay chats", () {
+    test('a shortcut for a stored companion session opens as its chat: the room is closed in phase one', () {
       bool hers(HostRef host, String id) => host == HostRef.local && id == 's-hers';
       const local = HostRef.local;
       final back = LauncherEntry.parse({'kind': 'chat', 'sessionId': 's-hers'})!.forCompanion(hers, active: local);
-      expect(back, isA<OpenCompanionEntry>().having((e) => e.room, 'room', isTrue));
+      expect(back, isNot(isA<OpenCompanionEntry>()));
+      expect(back, isA<OpenChatEntry>().having((e) => e.sessionId, 'sessionId', 's-hers'));
       final other = LauncherEntry.parse({'kind': 'chat', 'sessionId': 's-other'})!.forCompanion(hers, active: local);
       expect(other, isA<OpenChatEntry>().having((e) => e.sessionId, 'sessionId', 's-other'));
       final elsewhere = LauncherEntry.parse({
@@ -91,34 +85,34 @@ void main() {
         entry.forCompanion(hers, active: HostRef.local),
         isA<OpenChatEntry>().having((e) => e.host, 'host', box),
       );
-      expect(entry.forCompanion(hers, active: box), isA<OpenCompanionEntry>());
+      // On its own active host too: phase one has no room, so it stays a chat.
+      expect(entry.forCompanion(hers, active: box), isA<OpenChatEntry>().having((e) => e.host, 'host', box));
     });
 
-    test('a pet screenshot carries only its private cache path', () {
+    test('a pet screenshot event is rejected even with a private cache path', () {
       final entry = LauncherEntry.parse({'kind': 'screenshot', 'path': '/cache/pet-screenshots/slot/screen.png'});
-      expect(entry, isA<ScreenshotEntry>());
-      expect((entry as ScreenshotEntry).path, '/cache/pet-screenshots/slot/screen.png');
+      expect(entry, isNull);
     });
 
-    test('the system assistant opens the room even when Android shares no page', () {
-      final plain = LauncherEntry.parse({'kind': 'companion_assistant', 'page': null}) as CompanionAssistantEntry;
-      expect(plain.page, isNull);
-      expect(plain.returnToApp, isFalse);
-      final entry = LauncherEntry.parse({
-        'kind': 'companion_assistant',
-        'page': 'Train arrives at 9:30',
-        'returnToApp': true,
-      }) as CompanionAssistantEntry;
-      expect(entry.page, 'Train arrives at 9:30');
-      expect(entry.returnToApp, isTrue);
+    test('stale companion launcher events are rejected', () {
+      for (final event in [
+        {'kind': 'companion_assistant'},
+        {'kind': 'companion_assistant', 'page': 'Train arrives at 9:30', 'returnToApp': true},
+        {'kind': 'companion_task', 'taskId': 'task-one', 'taskRev': 2},
+        {'kind': 'chat', 'sessionId': 'companion:room:t1:r1'},
+        {'kind': 'chat', 'sessionId': 'companion:floating:t1:r1'},
+        {'kind': 'chat', 'sessionId': 'companion:legacy'},
+      ]) {
+        expect(LauncherEntry.parse(event), isNull, reason: '$event');
+      }
     });
 
-    test('a reminder notification retains its task and the revision that was opened', () {
-      final entry = LauncherEntry.parse({'kind': 'companion_task', 'taskId': 'task-one', 'taskRev': 2});
-      expect(entry, isA<OpenCompanionTaskEntry>());
-      entry as OpenCompanionTaskEntry;
-      expect(entry.taskId, 'task-one');
-      expect(entry.taskRev, 2);
+    test('a stale relay shortcut is rejected', () {
+      const host = HostRef.relay('old-relay');
+      expect(LauncherEntry.parse({'kind': 'chat', 'sessionId': 's1', 'host': host.encode()}), isNull);
+    });
+
+    test('malformed reminder notifications are dropped', () {
       for (final invalid in [
         {'taskId': '', 'taskRev': 1},
         {'taskId': 'bad\u0000id', 'taskRev': 1},

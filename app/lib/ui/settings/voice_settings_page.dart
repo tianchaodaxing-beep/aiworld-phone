@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_voice_source.dart';
 import '../../l10n/l10n.dart';
+import '../../state/product_features.dart';
 import '../../speech/speech_audio.dart';
 import '../../speech/speech_settings.dart';
 import '../../state/android_features.dart';
@@ -138,7 +139,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
       children: [
         SettingsSection(
           title: l10n.speechReadSection,
-          footer: Text(l10n.speechReadFooter),
+          footer: Text(ProductFeatures.companion ? l10n.speechReadFooterWithCompanion : l10n.speechReadFooter),
           children: [
             SettingsTile(
               key: const ValueKey('speech-voice'),
@@ -212,7 +213,8 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               value: Text(switch (call.backdrop) {
                 CallBackdrop.sea => l10n.speechBackdropSea,
                 CallBackdrop.image => l10n.speechBackdropImage,
-                CallBackdrop.companion => l10n.speechBackdropCompanion,
+                CallBackdrop.companion =>
+                  ProductFeatures.companion ? l10n.speechBackdropCompanion : l10n.speechBackdropSea,
               }),
               onTap: () => unawaited(showCallBackdropSheet(context)),
             ),

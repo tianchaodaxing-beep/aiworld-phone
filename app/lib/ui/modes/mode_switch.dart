@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/app_mode_state.dart';
+import '../../state/product_features.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../companion/companion_page.dart';
@@ -24,7 +25,7 @@ import '../theme/theme.dart';
 
 /// The page of a mode other than 工作.
 Widget appModePage(AppMode mode) => switch (mode) {
-  AppMode.companion => const CompanionPage(sections: true),
+  AppMode.companion => ProductFeatures.companion ? const CompanionPage(sections: true) : const SizedBox.shrink(),
   AppMode.tavern => const TavernHomePage(),
   AppMode.work => throw ArgumentError.value(mode, 'mode', '工作 is the home, not a page'),
 };
@@ -37,7 +38,7 @@ void openAppMode(BuildContext context, AppMode mode) {
   final navigator = Navigator.of(context);
   final closing = navigator.canPop();
   navigator.popUntil((route) => route.isFirst);
-  if (mode == AppMode.work) return;
+  if (mode == AppMode.work || (mode == AppMode.companion && !ProductFeatures.companion)) return;
   // The wave pictures the page under it as it starts: let the sheet and any page leave first.
   final settle = closing ? AppMotion.of(context, AppMotion.emphasized) : Duration.zero;
   unawaited(
@@ -59,7 +60,7 @@ void openAppMode(BuildContext context, AppMode mode) {
 
 String appModeLabel(L10n l10n, AppMode mode) => switch (mode) {
   AppMode.work => l10n.modeWork,
-  AppMode.companion => l10n.companionTitle,
+  AppMode.companion => ProductFeatures.companion ? l10n.companionTitle : l10n.modeWork,
   AppMode.tavern => l10n.tavernTitle,
 };
 
@@ -89,9 +90,10 @@ class ModeSheet extends ConsumerWidget {
     final startup = ref.watch(appModeProvider.select((s) => s.startup));
     String subtitle(AppMode mode) => switch (mode) {
       AppMode.work => l10n.modeWorkSubtitle,
-      AppMode.companion => l10n.companionEntrySubtitle,
+      AppMode.companion => ProductFeatures.companion ? l10n.companionEntrySubtitle : l10n.modeWorkSubtitle,
       AppMode.tavern => l10n.modeTavernSubtitle,
     };
+    final modes = [AppMode.work, if (ProductFeatures.companion) AppMode.companion, AppMode.tavern];
     return SafeArea(
       top: false,
       child: Column(
@@ -102,7 +104,7 @@ class ModeSheet extends ConsumerWidget {
           SheetGroup(
             margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
             children: [
-              for (final mode in AppMode.values)
+              for (final mode in modes)
                 Semantics(
                   key: ValueKey('mode-row-${mode.name}'),
                   selected: mode == current,
@@ -127,7 +129,7 @@ class ModeSheet extends ConsumerWidget {
                 key: const ValueKey('mode-startup'),
                 title: l10n.modeStartup,
                 tinted: false,
-                segments: [for (final mode in AppMode.values) PillSegment(mode, appModeShortLabel(l10n, mode))],
+                segments: [for (final mode in modes) PillSegment(mode, appModeShortLabel(l10n, mode))],
                 selected: startup,
                 onChanged: (mode) => unawaited(ref.read(appModeProvider.notifier).setStartup(mode)),
               ),
@@ -143,7 +145,7 @@ class ModeSheet extends ConsumerWidget {
 /// One word per mode, for the startup switch.
 String appModeShortLabel(L10n l10n, AppMode mode) => switch (mode) {
   AppMode.work => l10n.modeWork,
-  AppMode.companion => l10n.modeCompanionShort,
+  AppMode.companion => ProductFeatures.companion ? l10n.modeCompanionShort : l10n.modeWork,
   AppMode.tavern => l10n.tavernTitle,
 };
 

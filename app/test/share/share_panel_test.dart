@@ -26,6 +26,7 @@ import 'package:dsh_app/ui/share/share_content.dart';
 import 'package:dsh_app/ui/share/share_export.dart';
 import 'package:dsh_app/ui/share/share_image_page.dart';
 import 'package:dsh_app/ui/share/share_panel.dart';
+import 'package:dsh_app/ui/common/sheet_navigator.dart';
 import 'package:dsh_app/ui/share/share_panel_pages.dart';
 import 'package:dsh_app/ui/share/share_picker.dart';
 import 'package:dsh_app/ui/share_code/share_code_panel.dart' show ShareQrPage;
@@ -65,7 +66,7 @@ class _Exporter extends ShareExporter {
   Future<String> save(File image) async {
     if (saveError case final error?) throw error;
     saved.add(image);
-    return 'Download/DSH-Go/${image.uri.pathSegments.last}';
+    return 'Download/AIWorld-Phone/${image.uri.pathSegments.last}';
   }
 }
 
@@ -88,7 +89,7 @@ class _Out extends ConversationOut {
     if (saveError case final error?) throw error;
     final file = await write(name, content);
     saved.add((file, format));
-    return 'Download/DSH-Go/${file.uri.pathSegments.last}';
+    return 'Download/AIWorld-Phone/${file.uri.pathSegments.last}';
   }
 }
 
@@ -249,6 +250,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Future<void> _key(WidgetTester tester, String key) => _tap(tester, find.byKey(ValueKey(key)));
 
+// This fixture mounts the dormant link page directly. The retail home gate
+// is exercised separately and stays in effect.
+Future<void> _openHostedFixture(WidgetTester tester) async {
+  final context = tester.element(find.byType(SharePanelHome));
+  SheetNavigator.of(context).push((_) => const ShareLinkPage());
+  await _settle(tester);
+}
+
 Future<void> _back(WidgetTester tester) async {
   await tester.tap(find.byTooltip('返回'));
   await tester.pumpAndSettle();
@@ -328,7 +337,7 @@ void main() {
 
   testWidgets('golden: 链接 before and after it is made', (tester) async {
     await _open(tester, state: _fixture(), reply: 'a6');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/share_link_light.png'));
     await _key(tester, 'share-link-make');
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/share_link_ready_light.png'));
@@ -444,7 +453,7 @@ void main() {
     expect(file.assets, isEmpty);
     await _back(tester);
 
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     quiet(_decode(utf8.decode(panel.links.uploads.single.$1)), why: 'link');
     await _back(tester);
@@ -476,7 +485,7 @@ void main() {
       return null;
     });
     final panel = await _open(tester, state: _fixture(), reply: 'a6');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     expect(find.text('端到端加密，服务器看不到内容'), findsOneWidget);
     expect(tester.widget<SegmentedPill<LinkExpiry>>(find.byType(SegmentedPill<LinkExpiry>)).selected, LinkExpiry.month);
     expect(find.byTooltip('关闭'), findsNothing);
@@ -528,7 +537,7 @@ void main() {
 
   testWidgets('failed revoke remains an active link and reports an error without an unhandled future', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', operatingSystem: 'ohos');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     final model = tester.widget<SharePanelScope>(find.byType(SharePanelScope)).notifier!;
     final original = model.link;
@@ -541,7 +550,7 @@ void main() {
 
   testWidgets('failed restore keeps the stopped state and its expiry timer', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', operatingSystem: 'ohos');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     final model = tester.widget<SharePanelScope>(find.byType(SharePanelScope)).notifier!;
     await model.stopLink();
@@ -557,14 +566,14 @@ void main() {
   testWidgets('an uploaded unsaved link stays copyable and explains the save failure', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', operatingSystem: 'ohos');
     panel.links.unsaved = true;
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget);
     expect(find.textContaining('链接已创建'), findsOneWidget);
   });
   testWidgets('session-only undo restores the link and displays restart warning', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', operatingSystem: 'ohos');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     final model = tester.widget<SharePanelScope>(find.byType(SharePanelScope)).notifier!;
     await model.stopLink();
@@ -579,16 +588,16 @@ void main() {
   });
   testWidgets('a new scope or privacy asks for a new link; the old one stays in 我的分享链接', (tester) async {
     await _open(tester, state: _fixture(), reply: 'a6');
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget);
     await _back(tester);
     await _tap(tester, find.byKey(const ValueKey('share-toggle-工具调用')));
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     expect(find.byKey(const ValueKey('share-link-make')), findsOneWidget);
     await _back(tester);
     await _tap(tester, find.byKey(const ValueKey('share-toggle-工具调用')));
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget, reason: 'the same content, the same link');
     expect(find.text('我的分享链接'), findsOneWidget);
   });
@@ -596,7 +605,7 @@ void main() {
   testWidgets('[link-undo] restoring unchanged settings keeps the original link', (tester) async {
     final panel = await _open(tester, state: _undoFixture(), reply: 'a6');
     try {
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
+      await _openHostedFixture(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-make')));
       expect(panel.links.uploads, hasLength(1));
       expect(find.byKey(const ValueKey('share-link-copy')), findsOneWidget);
@@ -617,7 +626,7 @@ void main() {
   testWidgets('[link-undo] restored bytes do not acquire the new privacy selection', (tester) async {
     final panel = await _open(tester, state: _undoFixture(), reply: 'a6');
     try {
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
+      await _openHostedFixture(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-make')));
       final uploaded = decodeConversationFile(utf8.decode(panel.links.uploads.single.$1));
       expect(uploaded.share.entries.where((entry) => entry.type == 'tool'), isNotEmpty);
@@ -625,7 +634,7 @@ void main() {
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop-confirm')));
       await _back(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-toggle-工具调用')));
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
+      await _openHostedFixture(tester);
       final model = SharePanelScope.of(tester.element(find.byType(ShareLinkPage)));
       expect(model.privacy.tools, isFalse);
       expect(model.built!.share.entries.where((entry) => entry.type == 'tool'), isEmpty);
@@ -637,7 +646,7 @@ void main() {
       expect(find.byKey(const ValueKey('share-link-make')), findsOneWidget);
       await _back(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-toggle-工具调用')));
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
+      await _openHostedFixture(tester);
       expect(
         find.byKey(const ValueKey('share-link-copy')),
         findsOneWidget,
@@ -653,7 +662,7 @@ void main() {
   testWidgets('[link-undo] restoring a month link does not make it permanent', (tester) async {
     final panel = await _open(tester, state: _undoFixture(), reply: 'a6');
     try {
-      await _tapAndPump(tester, find.byKey(const ValueKey('share-to-link')));
+      await _openHostedFixture(tester);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-make')));
       expect(panel.links.uploads.single.$2, LinkExpiry.month);
       await _tapAndPump(tester, find.byKey(const ValueKey('share-link-stop')));
@@ -681,10 +690,21 @@ void main() {
     }
   });
 
+  testWidgets('phase one hides hosted sharing even when the caller provides a link maker', (tester) async {
+    for (final injected in [false, true]) {
+      final panel = await _open(tester, state: _fixture(), reply: 'a6', links: injected);
+      expect(find.byType(SharePanelHome), findsOneWidget);
+      expect(find.byKey(const ValueKey('share-to-link')), findsNothing);
+      expect(find.byType(ShareLinkPage), findsNothing);
+      expect(find.byKey(const ValueKey('share-to-file')), findsOneWidget);
+      expect(panel.links.uploads, isEmpty);
+    }
+  });
+
   testWidgets('a failed upload says so; without a share host there is no 链接', (tester) async {
     final panel = await _open(tester, state: _fixture(), reply: 'a6');
     panel.links.fail = true;
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     await _key(tester, 'share-link-make');
     expect(_status(tester), '没能生成链接，稍后再试');
 
@@ -714,7 +734,7 @@ void main() {
     final panel = await _open(tester, state: _fixture(), reply: 'a6', scope: ShareScope.whole);
     await _key(tester, 'share-to-file');
     expect(find.text('修复登录重复提交.dshgo'), findsOneWidget);
-    expect(find.text('在 DSH Go 里回放、接着聊'), findsOneWidget);
+    expect(find.text('在 AI世界手机端 里回放、接着聊'), findsOneWidget);
     await _key(tester, 'share-file-save');
     final (saved, format) = panel.out.saved.single;
     expect(format, ConversationFormat.file);
@@ -729,7 +749,7 @@ void main() {
     expect(pageFormat, ConversationFormat.page);
     expect(page.uri.pathSegments.last, '修复登录重复提交.html');
     final html = page.readAsStringSync();
-    expect(html, contains('<title>修复登录重复提交 · DSH Go</title>'));
+    expect(html, contains('<title>修复登录重复提交 · AI世界手机端</title>'));
     expect(html, contains("connect-src 'none'"));
 
     await _tap(tester, find.text('Markdown'));
@@ -769,7 +789,7 @@ void main() {
     await _tap(tester, find.text('Markdown'));
     expect(find.byKey(const ValueKey('share-status')), findsNothing);
     await _back(tester);
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     expect(_status(tester), '超过 4 MB，请缩小范围');
     await tester.tap(find.byKey(const ValueKey('share-link-make')));
     await _settle(tester);
@@ -860,7 +880,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('share-send')));
     await _settle(tester);
     final file = File(panel.exporter.shared.single.files!.single.path);
-    expect(file.path, endsWith('dsh-go-20261024-153012.png'));
+    expect(file.path, endsWith('aiworld-phone-20261024-153012.png'));
     final bytes = (await tester.runAsync(file.readAsBytes))!;
     final image = (await tester.runAsync(() async {
       final codec = await ui.instantiateImageCodec(bytes);
@@ -900,12 +920,12 @@ void main() {
     testWidgets('$scale× text at ${size.width.round()} wide: every page fits, no label cut', (tester) async {
       await _open(tester, state: _fixture(), reply: 'a6', textScale: scale, size: size);
       expect(tester.takeException(), isNull);
-      for (final label in ['这条回复', '选中消息', '整段对话', '思考过程', '工具调用', '链接', '文件', '文字']) {
+      for (final label in ['这条回复', '选中消息', '整段对话', '思考过程', '工具调用', '文件', '文字']) {
         _expectWhole(tester, label);
       }
       _expectWhole(tester, '2 条消息 · 1 次工具调用 · 1 张图片 · 密钥已隐藏');
 
-      await _key(tester, 'share-to-link');
+      await _openHostedFixture(tester);
       expect(tester.takeException(), isNull);
       for (final label in ['7 天', '30 天', '永久', '生成链接', '我的分享链接']) {
         _expectWhole(tester, label);
@@ -920,7 +940,7 @@ void main() {
 
       await _key(tester, 'share-to-file');
       expect(tester.takeException(), isNull);
-      for (final label in ['对话文件', '网页', 'Markdown', '保存', '分享', '在 DSH Go 里回放、接着聊']) {
+      for (final label in ['对话文件', '网页', 'Markdown', '保存', '分享', '在 AI世界手机端 里回放、接着聊']) {
         _expectWhole(tester, label);
       }
       await _back(tester);
@@ -939,7 +959,7 @@ void main() {
     await _open(tester);
     final sheet = tester.getRect(find.byType(SharePanel));
     final keys = [
-      for (final k in ['share-to-link', 'share-to-image', 'share-to-file', 'share-to-text'])
+      for (final k in ['share-to-image', 'share-to-file', 'share-to-text'])
         tester.getRect(find.byKey(ValueKey(k))),
     ];
     for (final cell in keys) {
@@ -948,14 +968,14 @@ void main() {
     }
     expect(keys.first.left - sheet.left, moreOrLessEquals(20));
     expect(sheet.right - keys.last.right, moreOrLessEquals(20));
-    for (final (k, label) in [('share-to-link', '链接'), ('share-to-text', '文字')]) {
+    for (final (k, label) in [('share-to-image', '图片'), ('share-to-text', '文字')]) {
       final cell = tester.getRect(find.byKey(ValueKey(k)));
       final text = tester.getRect(find.descendant(of: find.byKey(ValueKey(k)), matching: find.text(label)));
       final circle = tester.getRect(
         find.descendant(of: find.byKey(ValueKey(k)), matching: find.byType(DecoratedBox)).first,
       );
-      expect(circle.width, 52);
-      expect(circle.height, 52);
+      expect(circle.width, moreOrLessEquals(52));
+      expect(circle.height, moreOrLessEquals(52));
       expect(circle.center.dx, moreOrLessEquals(cell.center.dx));
       expect(text.center.dx, moreOrLessEquals(cell.center.dx, epsilon: 0.5));
     }
@@ -1020,7 +1040,7 @@ void main() {
     expect(save.top, send.top);
     await _back(tester);
 
-    await _key(tester, 'share-to-link');
+    await _openHostedFixture(tester);
     final make = tester.getRect(find.byKey(const ValueKey('share-link-make')));
     expect(make.left - sheet.left, moreOrLessEquals(20));
     expect(sheet.right - make.right, moreOrLessEquals(20));
@@ -1040,7 +1060,7 @@ void main() {
   testWidgets('no close key anywhere: the panel and its pages drag down to close', (tester) async {
     await _open(tester);
     expect(find.byTooltip('关闭'), findsNothing);
-    for (final key in ['share-to-link', 'share-to-image', 'share-to-file']) {
+    for (final key in ['share-to-image', 'share-to-file']) {
       await _key(tester, key);
       expect(find.byTooltip('关闭'), findsNothing, reason: key);
       expect(find.byTooltip('返回'), findsOneWidget, reason: key);

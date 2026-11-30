@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/workshop_catalog_state.dart';
+import '../../state/product_features.dart';
 import '../../state/workshop_dependencies.dart';
 import '../../state/workshop_installed_state.dart';
 import '../../workshop/workshop_models.dart';
@@ -78,6 +79,7 @@ class _WorkshopScreenState extends ConsumerState<WorkshopScreen> {
   }
 
   Future<void> _publish() async {
+    if (!ProductFeatures.workshop(ref.read(workshopOriginProvider))) return;
     final openMine = await WorkshopPublishPage.open(context);
     if (mounted && openMine == true) setState(() => _tab = WorkshopTab.mine);
   }

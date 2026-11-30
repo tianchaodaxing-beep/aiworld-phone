@@ -8,6 +8,7 @@
 //
 //   flutter test --update-goldens test/phone/dnd_mode_golden_test.dart
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/phone/a11y_restore_sheet.dart';
 import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,7 @@ void dndGolden(
 }
 
 Future<void> Function(WidgetTester) tapText(String text) => (tester) async {
-  if (text == 'Root' || text == 'Sui' || text == '自连 ADB') {
+  if (text == 'Root' || text == 'Sui') {
     await openPhoneChannel(tester, text);
   } else {
     await tester.ensureVisible(find.text(text));
@@ -147,30 +148,36 @@ void main() {
     () => privilegedStatus(mode: 'root', reason: '正在等待 root 授权', root: {'checked': true, 'starting': true}),
   );
 
-  // Root unfolded before anything ran, then the notice its button opens.
-  dndGolden('dnd_root_open', firstVisit, before: tapText('Root'));
+  // A first visit cannot start Root or reach its risk notice in phase one.
+  dndGolden('dnd_root_open', firstVisit, before: (tester) async {
+    expect(find.text('Root'), findsNothing);
+  });
   dndGolden(
     'dnd_root_notice',
     firstVisit,
     before: (tester) async {
-      await tapText('Root')(tester);
-      await tapText('用 Root 开启')(tester);
+      expect(find.text('Root'), findsNothing);
+      expect(find.text('用 Root 开启'), findsNothing);
     },
   );
 
-  // Self-paired ADB with wireless debugging on, not paired yet.
+  // Wireless debugging is on, but the old self-pairing route is absent.
   dndGolden(
     'dnd_adb_pairing',
     () => privilegedStatus(wirelessDebugging: true),
     size: const Size(390, 1500),
-    before: tapText('自连 ADB'),
+    before: (tester) async {
+      expect(find.text('自连 ADB'), findsNothing);
+    },
   );
   dndGolden(
     'dnd_adb_pairing',
     () => privilegedStatus(wirelessDebugging: true),
     size: const Size(390, 1500),
     narrow: true,
-    before: tapText('自连 ADB'),
+    before: (tester) async {
+      expect(find.text('自连 ADB'), findsNothing);
+    },
   );
 
   // 保持 on: root connected and unfolded, then two channels still reconnecting.
@@ -193,6 +200,33 @@ void main() {
       paired: true,
     ),
   );
+
+  test('the English phase-one notices use the app name', () {
+    useEnglish();
+    final l10n = appL10n;
+    for (final notice in [
+      l10n.a11yRestoreNotice,
+      l10n.phoneRestrictedBackOverlay,
+      l10n.remotePairNeedsDeepSeekBody,
+      l10n.usageUpgradeNotice,
+    ]) {
+      expect(notice, contains('AI世界手机端'));
+      expect(notice, isNot(contains('DSH Go')));
+    }
+  });
+
+  test('the other English controls use the app name too', () {
+    useEnglish();
+    final l10n = appL10n;
+    for (final notice in [
+      l10n.harmonyNotificationSettingsFailed,
+      l10n.iconShortcutNote,
+      l10n.systemActionsOnScreenBody,
+    ]) {
+      expect(notice, contains('AI世界手机端'));
+      expect(notice, isNot(contains('DSH Go')));
+    }
+  });
 
   // 自动恢复无障碍 through root (pm grant), and offering root with nothing else set up.
   const sheet = Scaffold(body: A11yRestoreSheet());

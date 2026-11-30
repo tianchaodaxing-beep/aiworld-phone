@@ -1,4 +1,4 @@
-// First run's 「想让 DSH Go 帮你做哪些事」 end to end with a fake phone: the
+// First run's 「想让 AI世界手机端 帮你做哪些事」 end to end with a fake phone: the
 // pick (and what picking asks first), the walk (dialogs answer at once,
 // pages on coming back, a maker's switch on the person's word, the
 // restricted-settings steps), the summary, a walk resumed after the app was
@@ -68,11 +68,12 @@ void main() {
     testWidgets('nothing picked to begin with; 跳过 goes on and writes nothing', (tester) async {
       var done = 0;
       await _pump(tester, AccessStepPage(onDone: () => done++), FakeAccessDriver(offPhone));
-      expect(find.text('想让 DSH Go 帮你做哪些事'), findsOneWidget);
-      for (final name in ['读写手机里的文件', '桌宠与悬浮窗', '手机操控', '后台持续运行', '语音输入']) {
+      expect(find.text('想让 AI世界手机端 帮你做哪些事'), findsOneWidget);
+      for (final name in ['读写手机里的文件', '手机操控', '后台持续运行', '语音输入']) {
         expect(find.text(name), findsOneWidget);
         expect(tester.getSemantics(find.text(name)), isSemantics(isChecked: false, hasCheckedState: true));
       }
+      expect(find.text('桌宠与悬浮窗'), findsNothing);
       expect(tester.widget<FilledButton>(find.byKey(_primary)).onPressed, isNull);
 
       await _tapText(tester, '跳过');
@@ -106,8 +107,8 @@ void main() {
       await _tapText(tester, '手机操控');
       await _tapText(tester, '同意并开启');
       // Then how it confirms (test/access/phone_mode_test.dart).
-      await _tapText(tester, '关键步骤先问我');
-      await _tapText(tester, '继续');
+      await _tapText(tester, '每次都询问');
+      await _tapText(tester, '确认');
       expect(tester.getSemantics(find.text('手机操控')), isSemantics(isChecked: true, hasCheckedState: true));
       expect(c.read(phoneProvider).disclosureAccepted, isTrue);
       // Accepted once: unpicking and picking again doesn't show it again.
@@ -237,7 +238,7 @@ void main() {
 
       expect(find.text('打开无障碍'), findsOneWidget);
       expect(find.text('先允许受限制的设置'), findsOneWidget);
-      expect(find.text('在无障碍里点一下「DSH 手机操控」，出现「受限制的设置」时点确定'), findsOneWidget);
+      expect(find.text('在无障碍里点一下「AI世界手机端 手机操控」，出现「受限制的设置」时点确定'), findsOneWidget);
       expect(find.text('在应用信息里点右上角的三个点，选「允许受限制的设置」'), findsOneWidget);
       expect(find.text('看图示'), findsOneWidget);
       expect(_primaryLabel(tester), '去无障碍');
@@ -415,7 +416,6 @@ void main() {
       }
       for (final (feature, title) in [
         (AccessFeature.files, '读写手机里的文件'),
-        (AccessFeature.pet, '桌宠与悬浮窗'),
         (AccessFeature.phone, '手机操控'),
         (AccessFeature.background, '后台持续运行'),
         (AccessFeature.voice, '语音输入'),
@@ -445,6 +445,8 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('access-item-autostart')), matching: find.text('已去设置')),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('access-section-pet')), findsNothing);
+      expect(find.byKey(const ValueKey('access-item-overlay')), findsNothing);
       expect(
         find.descendant(of: find.byKey(const ValueKey('access-item-popup')), matching: find.text('去设置')),
         findsOneWidget,

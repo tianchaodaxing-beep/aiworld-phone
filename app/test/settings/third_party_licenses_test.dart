@@ -1,6 +1,7 @@
 // The open-source licences page: every bundled third-party notice is registered once,
 // with the copyright line and licence THIRD_PARTY_NOTICES.md gives it.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -50,6 +51,10 @@ const _mit = 'Permission is hereby granted, free of charge';
 const _apache = 'Apache License\n                           Version 2.0, January 2004';
 const _lgpl = 'GNU LESSER GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007';
 const _gpl = 'GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007';
+
+// Git may expand LF to CRLF when checking these text assets out on Windows.
+String _textDigest(File file) =>
+    sha256.convert(utf8.encode(file.readAsStringSync().replaceAll('\r\n', '\n'))).toString();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -127,7 +132,7 @@ void main() {
     final file = File('assets/licenses/webrtc-150.7871.04.md');
     final bundle = file.readAsStringSync();
     expect(
-      sha256.convert(file.readAsBytesSync()).toString(),
+      _textDigest(file),
       'd1f9382c6878ac024155fd6d44a5977329108bb8b0a01cea40e4a2f1d7de252e',
     );
     expect(textOf('WebRTC'), endsWith(bundle));
@@ -240,8 +245,8 @@ void main() {
         contains(package.startsWith('YAML') ? 'Permission to use, copy, modify' : _mit),
         reason: package,
       );
-      expect(sha256.convert(File(license).readAsBytesSync()).toString(), licenseSha, reason: license);
-      expect(sha256.convert(File(build).readAsBytesSync()).toString(), buildSha, reason: build);
+      expect(_textDigest(File(license)), licenseSha, reason: license);
+      expect(_textDigest(File(build)), buildSha, reason: build);
     }
   });
 }

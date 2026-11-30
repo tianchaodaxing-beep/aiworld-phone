@@ -254,7 +254,7 @@ void main() {
     expectNoCodes(tester);
   });
 
-  testWidgets('the empty theme filter links directly to submission', (tester) async {
+  testWidgets('the empty theme filter has no retired submission entry', (tester) async {
     final client = AuthClient();
     await pump(
       tester,
@@ -266,21 +266,10 @@ void main() {
       ],
     );
     expect(find.text('没有找到'), findsOneWidget);
-    await tester.tap(find.text('投稿'));
-    await tester.pumpAndSettle();
-    expect(find.byType(WorkshopPublishPage), findsOneWidget);
-    expect(find.text('先登录 GitHub 账号'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-    expect(find.text('没有找到'), findsOneWidget);
+    expect(find.text('投稿'), findsNothing);
+    expect(find.byType(WorkshopPublishPage), findsNothing);
+    expect(find.text('先登录 GitHub 账号'), findsNothing);
     expect(find.byType(WorkshopMineSliver), findsNothing);
-
-    await tester.tap(find.text('投稿'));
-    await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.byType(WorkshopPublishPage))).pop<bool>(true);
-    await tester.pumpAndSettle();
-    expect(find.byType(WorkshopMineSliver), findsOneWidget);
   });
 
   testWidgets('the sheet installs through the controller and says when it is refused', (tester) async {
@@ -375,7 +364,7 @@ void main() {
     await pump(tester, catalog([WorkshopItemState(entry: cat, unavailable: 'workshop_min_app')]));
     await tester.tap(find.text('小猫'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('需要 DSH Go'), findsOneWidget);
+    expect(find.textContaining('需要 AI世界手机端'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '获取').last).onPressed, isNull);
   });
 

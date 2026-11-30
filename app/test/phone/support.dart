@@ -126,7 +126,8 @@ Map<String, Object?> privilegedStatus({
 
 Map<String, Object?> defaultPolicies() => {
   'denyPackages': ['com.eg.android.AlipayGphone', 'com.unionpay', 'cmb.pb', 'com.icbc'],
-  'confirmEveryWritePackages': ['com.tencent.mm'],
+  'allowedPackages': ['com.tencent.mm'],
+  'defaults': {'builtInPackages': ['com.android.calendar', 'com.android.deskclock']},
 };
 
 /// Fixed past times so goldens don't depend on today's date.

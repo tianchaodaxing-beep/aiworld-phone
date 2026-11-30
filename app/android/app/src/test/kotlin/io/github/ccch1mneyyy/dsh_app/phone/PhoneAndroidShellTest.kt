@@ -172,7 +172,7 @@ class PhoneAndroidShellTest {
             f.tasks.begin()
             f.tasks.waive()
             f.tasks.approve("example.app")
-            f.policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            f.policies = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("example.app"))
             repeat(2) { assertFalse(f.call().isError) }
             assertEquals(2, f.asks.size)
             assertEquals(2, f.dispatches)
@@ -264,7 +264,7 @@ class PhoneAndroidShellTest {
             f.enabled = false
             val out = f.call()
             assertTrue(out.isError)
-            assertTrue(out.text.contains("手机操控已在 DSH 设置里关闭"))
+            assertTrue(out.text.contains("手机操控已在 AI世界手机端 设置里关闭"))
             assertEquals(0, f.executorCalls)
             assertFalse(f.tasks.isActive)
         }

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// dsh-go ui.json checker — zero dependencies, Node 18+.
+// AI世界手机端 ui.json checker — zero dependencies, Node 18+.
 //
 //   node check.mjs                 checks $DSH_HOME/dsh-go/ui.json
 //   node check.mjs path/to/ui.json
 //   node check.mjs - < ui.json     reads stdin
 //   add --json for machine-readable output
 //
-// It reports exactly what the dsh-go app reports: the same JSON Pointers and
+// It reports exactly what the AI世界手机端 app reports: the same JSON Pointers and
 // the same words, because it is a line-for-line twin of the app's validator
 // (lib/ui_config/ui_config_parser.dart and ui_json_reader.dart in the app).
 // Value lists and limits come from ../schema.json (or ./schema.json).

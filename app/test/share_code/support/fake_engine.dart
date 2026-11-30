@@ -8,6 +8,8 @@ import 'package:dsh_app/share_code/guest_fs.dart';
 import 'package:dsh_app/share_code/share_net.dart';
 import 'package:dsh_client/dsh_client.dart';
 
+import '../../support/linux_guest_directory.dart';
+
 class FakeEngine extends DshCarrier {
   FakeEngine({this.allowInstall = true});
 
@@ -183,9 +185,18 @@ class FakeShareNet implements ShareNet {
 /// A throwaway rootfs with DSH home in it.
 GuestFs tempGuest() {
   final runtime = Directory.systemTemp.createTempSync('share-guest-');
-  final root = Directory('${runtime.path}/rootfs')..createSync();
-  Directory('${root.path}/root/.dsh').createSync(recursive: true);
-  return GuestFs(root);
+  final root = Directory('${runtime.path.replaceAll(Platform.pathSeparator, '/')}/rootfs')..createSync();
+  Directory('${root.path}${GuestFs.skillsRoot}').createSync(recursive: true);
+  return Platform.isWindows ? _LinuxGuest(root) : GuestFs(root);
+}
+
+// The real guest is always Linux. Keep the temporary filesystem and its
+// file/link checks on Windows, but report guest directory names with slashes.
+class _LinuxGuest extends GuestFs {
+  _LinuxGuest(super.root);
+
+  @override
+  Directory dir(String guestPath) => LinuxGuestDirectory(super.dir(guestPath));
 }
 
 void writeGuest(GuestFs fs, String path, String text) {

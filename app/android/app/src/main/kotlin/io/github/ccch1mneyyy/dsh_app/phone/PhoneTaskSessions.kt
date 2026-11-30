@@ -530,7 +530,7 @@ class PhoneTaskSessions(
     /** Policy validation and in-memory publication share admission's linearization point.
      * Callbacks must only read/publish memory; persistence and notifications belong outside. */
     fun updatePolicies(map: Map<*, *>?, current: () -> PhonePolicies, publish: (PhonePolicies) -> Unit): PhonePolicies? = synchronized(lock) {
-        val next = PhonePolicies.update(map, current(), ::anyActive) ?: return@synchronized null
+        val next = PhonePolicies.fromMap(map, current())
         publish(next)
         next
     }

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dsh_app/share_hosted/hosted_client.dart';
+import 'package:dsh_app/share_hosted/hosted_client.dart' show HostedShareError;
 import 'package:dsh_app/share_hosted/hosted_crypto.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
 import 'package:dsh_app/share_hosted/hosted_links_state.dart';
@@ -47,7 +47,7 @@ void main() {
       overrides: [
         hostedLinkStoreProvider.overrideWithValue(store),
         hostedShareClientProvider.overrideWithValue(
-          HostedShareClient(client: host.client, origin: 'https://go.example'),
+          host.storageFixture(),
         ),
       ],
     );

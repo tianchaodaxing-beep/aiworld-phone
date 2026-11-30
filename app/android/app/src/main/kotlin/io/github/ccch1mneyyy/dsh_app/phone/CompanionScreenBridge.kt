@@ -193,9 +193,8 @@ private class ScreenSettings(private val app: Context) {
     /** A settings change invalidates model observations, not a live OS consent. */
     @Volatile var captureGeneration = 0L
         private set
-    // Every configure saved the old chat-app default too; read that copy as the new default.
-    @Volatile var excluded = prefs.getStringSet("excluded_packages", null)?.toSet()
-        ?.takeUnless { it == OLD_DEFAULT_EXCLUDED } ?: DEFAULT_EXCLUDED
+    // This fork has its own package id, so no upstream install leaves an old default to migrate.
+    @Volatile var excluded = prefs.getStringSet("excluded_packages", null)?.toSet() ?: DEFAULT_EXCLUDED
         private set
     private var residentOwner: Any? = null
     private var frequency = prefs.getString("frequency", "normal")!!
@@ -373,8 +372,6 @@ private class ScreenSettings(private val app: Context) {
         // Existing PhonePolicies continue to supply banks/payment exclusions. The person
         // switched watching on themselves, so chat apps are not skipped on top of that.
         val DEFAULT_EXCLUDED = emptySet<String>()
-        private val OLD_DEFAULT_EXCLUDED = setOf("com.tencent.mm", "com.tencent.mobileqq", "com.whatsapp",
-            "org.telegram.messenger", "org.thoughtcrime.securesms")
         val SCENES = setOf("gaming", "coding", "video", "reading", "chatting", "idle", "other")
     }
 }

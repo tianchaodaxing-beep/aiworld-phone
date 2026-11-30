@@ -180,6 +180,7 @@ class MarketCatalog {
 
 /// Fetched once per app session (kept in memory); `ref.invalidate` reloads.
 final marketCatalogProvider = FutureProvider<MarketCatalog>((ref) async {
+  if (!ProductFeatures.pluginMarket) return MarketCatalog(MarketIndex(url: Uri(), title: LocalizedText.plain('')));
   final index = await ref.watch(marketIndexFetcherProvider)(Uri.parse(dshfindIndexUrl));
   return MarketCatalog(index);
 }, retry: (_, _) => null);
@@ -322,7 +323,7 @@ final marketFileFetcherProvider = Provider<MarketFileFetcher>((ref) => fetchMark
 /// answer: [fetchOfficialMarket]); the chat's 生成 entry reads it too (the
 /// media plugin it offers).
 final officialMarketProvider = FutureProvider<MarketCatalog>(
-  (ref) => ref.watch(officialMarketFetcherProvider)(),
+  (ref) async => ProductFeatures.pluginMarket ? await ref.watch(officialMarketFetcherProvider)() : MarketCatalog(MarketIndex(url: Uri(), title: LocalizedText.plain(''))),
   retry: (_, _) => null,
 );
 

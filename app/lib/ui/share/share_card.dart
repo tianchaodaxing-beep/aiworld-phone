@@ -127,6 +127,7 @@ class ShareCard extends StatelessWidget {
   /// plugin's landing link carries the whole plugin): the card then goes
   /// without a QR code rather than print one that can't be scanned.
   static (QrCode, QrLogoPlate?)? qrFor(String link) {
+    if (link.isEmpty) return null;
     bool scans(QrCode code) => qrSize / (code.size + 2 * qrQuietZone) >= qrMinModule;
     final drawn = QrCodeView.codeFor(link, QrEcc.medium, logo: true, size: qrSize, quietZone: qrQuietZone);
     if (scans(drawn.$1)) return drawn;

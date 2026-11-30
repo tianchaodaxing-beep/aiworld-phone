@@ -55,13 +55,13 @@ void main() {
     return c;
   }
 
-  test('everything the phone allows: files, phone control, the pet', () async {
+  test('first run applies files and phone control without enabling the retired pet', () async {
     final c = await container();
     await c.read(accessSetupProvider.notifier).choose({AccessFeature.files, AccessFeature.phone, AccessFeature.pet});
     await c.read(accessSetupProvider.notifier).apply(readingsWith(offPhone, storage: true, overlay: true));
     expect(c.read(settingsProvider).phoneStorage, isTrue);
     expect(phone.calls.where((m) => m.method == 'setEnabled').single.arguments, {'enabled': true});
-    expect(pet.calls.where((m) => m.method == 'setEnabled').single.arguments, {'enabled': true});
+    expect(pet.methods, isNot(contains('setEnabled')));
     // Nothing opened behind the person's back.
     expect(pet.methods, isNot(contains('requestPermission')));
   });

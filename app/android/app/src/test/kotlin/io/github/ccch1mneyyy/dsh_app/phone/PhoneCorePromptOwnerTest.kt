@@ -43,7 +43,14 @@ class PhoneCorePromptOwnerTest {
     private var preparedPackage: String? = null
     private var preparedPlan: SystemLaunch? = null
     private var startedPlan: SystemLaunch? = null
-    private var policies = PhonePolicies()
+    private fun fixturePolicy(
+        denyPackages: List<String> = emptyList(),
+        confirmEveryWritePackages: List<String> = emptyList(),
+        confirmMode: ConfirmMode = ConfirmMode.ASK,
+    ) = PhonePolicies(denyPackages, confirmEveryWritePackages,
+        listOf("example.app", "other.app", "cover.app", "new.handler", "blocked.handler", NavUris.AMAP), confirmMode)
+
+    private var policies = fixturePolicy()
     private var policyRead: (() -> PhonePolicies)? = null
     private var launches = 0
     private var urls = 0
@@ -354,7 +361,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun manualReviewStillFiltersTheFreshObservedScreen() {
         reviewRequired = true
-        policies = PhonePolicies(denyPackages = listOf("blocked.screen"))
+        policies = fixturePolicy(denyPackages = listOf("blocked.screen"))
         main.observedPackage = "blocked.screen"
         main.observedText = "PRIVATE_BLOCKED_SCREEN"
         val result = openApp()
@@ -811,7 +818,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun freshMainAppIdentityIsCheckedInsteadOfTheCachedApp() {
-        policies = PhonePolicies(denyPackages = listOf("blocked.handler"))
+        policies = fixturePolicy(denyPackages = listOf("blocked.handler"))
         freshTarget = Either.Right(SystemTarget.Known(AppEntry("Handler", PhoneAppIdentity("blocked.handler", 20234))))
         assertTrue(openApp().isError)
         assertEquals(0, launches)
@@ -819,7 +826,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun urlAndFixedIntentCheckTheActualPreparedHandler() {
-        policies = PhonePolicies(denyPackages = listOf("blocked.handler"))
+        policies = fixturePolicy(denyPackages = listOf("blocked.handler"))
         preparedTarget = SystemTarget.Known(AppEntry("Handler", PhoneAppIdentity("blocked.handler", 20234)))
         assertTrue(openUrl().isError)
         assertTrue(core.call(PhoneToolCatalog.INTENT, mapOf("kind" to "settings", "page" to "wifi")).isError)
@@ -828,7 +835,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun settingsSubjectIsNotUsedAsTheHandlerAndChooserHasNoInventedApp() {
-        policies = PhonePolicies(denyPackages = listOf("example.app"))
+        policies = fixturePolicy(denyPackages = listOf("example.app"))
         preparedTarget = SystemTarget.Known(AppEntry("Settings handler", PhoneAppIdentity("vendor.settings", 1000)))
         assertFalse(core.call(PhoneToolCatalog.INTENT,
             mapOf("kind" to "settings", "page" to "app_notifications", "app" to "example.app")).isError)
@@ -842,7 +849,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun unknownSystemTargetsHonorGlobalWaiverWithoutRecordingRoundGrants() {
-        policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+        policies = fixturePolicy(confirmMode = ConfirmMode.TASK)
         freshTarget = Either.Right(SystemTarget.Unknown)
         preparedTarget = SystemTarget.Unknown
         // 始终免确认也覆盖「未知处理应用」，无需调用确认卡。
@@ -870,7 +877,7 @@ class PhoneCorePromptOwnerTest {
     @Test fun unknownHandlerStillChecksTheExplicitIntentPackage() {
         preparedTarget = SystemTarget.Unknown
         preparedPackage = NavUris.AMAP
-        policies = PhonePolicies(denyPackages = listOf(NavUris.AMAP))
+        policies = fixturePolicy(denyPackages = listOf(NavUris.AMAP))
         val result = core.call(PhoneToolCatalog.INTENT,
             mapOf("kind" to "navigate", "map" to "amap", "destination" to "station"))
         assertTrue(result.text, result.isError)
@@ -911,7 +918,7 @@ class PhoneCorePromptOwnerTest {
         val prepared = (core.prepareCall(PhoneToolCatalog.OPEN,
             mapOf("url" to "https://example.com"), owner) as Either.Right).value
         preparedTarget = SystemTarget.Known(AppEntry("New handler", PhoneAppIdentity("new.handler", 20234)))
-        policies = PhonePolicies(denyPackages = listOf("new.handler"))
+        policies = fixturePolicy(denyPackages = listOf("new.handler"))
         val result = core.call(prepared, core.worker)
         assertTrue(result.text, result.isError)
         assertEquals("refused:deny-list", core.log.last()!!.decision)
@@ -934,8 +941,8 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun lateHandlerDenyBeforeSystemCommitBlocksEveryEntryWithoutStoppingItsOwner() {
         for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
-            policies = PhonePolicies()
-            prepareSystem = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
+            policies = fixturePolicy()
+            prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val result = call()
             assertTrue(result.text, result.isError)
             assertEquals(0, launches + urls + intents)
@@ -949,7 +956,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun lateShareSubjectDenyStillBlocksWhenItsHandlerIsDifferent() {
         preparedTarget = SystemTarget.Known(AppEntry("Other handler", PhoneAppIdentity("other.handler", 20234)))
-        prepareSystem = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
+        prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
         val result = shareIntent()
         assertTrue(result.text, result.isError)
         assertEquals(0, intents)
@@ -962,8 +969,8 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun lateSystemDenyNamesTheFollowingHandoffWithoutChangingFailedDispatchFacts() {
         for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
-            policies = PhonePolicies()
-            prepareSystem = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
+            policies = fixturePolicy()
+            prepareSystem = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val result = call()
             assertTrue(result.text, result.isError)
             assertEquals("failed", core.log.last()!!.decision)
@@ -971,7 +978,7 @@ class PhoneCorePromptOwnerTest {
             assertNull(startedPlan)
             assertTrue(tasks.isActive)
             assertFalse(tasks.isStopped())
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             assertFalse(handoffCall().isError)
             assertEquals(HandoffCause.DENY_LIST, handoffCauses.last())
         }
@@ -979,13 +986,13 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun anUnclassifiedLateSystemRefusalClearsTheSameOwnersEarlierCause() {
-        policies = PhonePolicies(denyPackages = listOf("example.app"))
+        policies = fixturePolicy(denyPackages = listOf("example.app"))
         assertTrue(openApp().isError)
         assertEquals("refused:deny-list", core.log.last()!!.decision)
         val owner = checkNotNull(tasks.activeOwner())
-        policies = PhonePolicies(unlocks = PhoneUnlocks(ownApp = true))
-        preparedTarget = SystemTarget.Known(AppEntry("DSH", PhoneAppIdentity(SafetyRules.OWN_PACKAGE, 10123)))
-        prepareSystem = { policies = PhonePolicies() }
+        policies = fixturePolicy()
+        preparedTarget = SystemTarget.Known(AppEntry("Other", PhoneAppIdentity("other.app", 10123)))
+        prepareSystem = { policies = fixturePolicy(denyPackages = listOf("other.app")) }
         val result = openUrl()
         assertTrue(result.text, result.isError)
         assertEquals("failed", core.log.last()!!.decision)
@@ -999,15 +1006,15 @@ class PhoneCorePromptOwnerTest {
     @Test fun aLateRefusalFromAnOldOwnerCannotClearTheSuccessorsOwnCause() {
         val successorWorker = SerialWorker("successor-refusal")
         try {
-            policies = PhonePolicies(unlocks = PhoneUnlocks(ownApp = true))
-            preparedTarget = SystemTarget.Known(AppEntry("DSH", PhoneAppIdentity(SafetyRules.OWN_PACKAGE, 10123)))
-            prepareSystem = { policies = PhonePolicies() }
+            policies = fixturePolicy()
+            preparedTarget = SystemTarget.Known(AppEntry("Other", PhoneAppIdentity("other.app", 10123)))
+            prepareSystem = { policies = fixturePolicy(denyPackages = listOf("other.app")) }
             afterRejectedStart = {
                 // The old platform start was denied; before its exception reaches Core,
                 // another owner establishes its own refusal on the real prepared-call API.
                 replace()
                 afterRejectedStart = {}
-                policies = PhonePolicies(denyPackages = listOf("example.app"))
+                policies = fixturePolicy(denyPackages = listOf("example.app"))
                 val successor = checkNotNull(tasks.activeOwner())
                 tasks.callStarted()
                 try {
@@ -1026,7 +1033,7 @@ class PhoneCorePromptOwnerTest {
             assertNull(startedPlan)
             assertTrue(tasks.isActive)
             assertFalse(tasks.isStopped())
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             assertFalse(handoffCall().isError)
             assertEquals(listOf(HandoffCause.DENY_LIST), handoffCauses)
         } finally { successorWorker.shutdown() }
@@ -1034,8 +1041,8 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun unrelatedLateDenyDoesNotCancelAnySystemEntry() {
         for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
-            policies = PhonePolicies()
-            prepareSystem = { policies = PhonePolicies(denyPackages = listOf("unrelated.app")) }
+            policies = fixturePolicy()
+            prepareSystem = { policies = fixturePolicy(denyPackages = listOf("unrelated.app")) }
             val before = launches + urls + intents
             val result = call()
             assertFalse(result.text, result.isError)
@@ -1051,8 +1058,8 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun policyTighteningAfterSystemStartPreservesAttemptWithoutRedispatch() {
         for (call in listOf(::openApp, ::openUrl, ::shareIntent)) {
-            policies = PhonePolicies()
-            afterStart = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
+            policies = fixturePolicy()
+            afterStart = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
             val before = launches + urls + intents
             val result = call()
             assertEquals(before + 1, launches + urls + intents)
@@ -1070,13 +1077,13 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun lateCollectTargetDenialDiscardsItemsAndOptionalScreenWithoutStoppingOwner() {
         for (driver in listOf(main, background)) for (withScreen in listOf(true, false)) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collectScreen = withScreen
             val before = driver.collects
             var original: PhoneTasks.Owner? = null
             driver.collecting = {
                 original = checkNotNull(tasks.activeOwner())
-                policies = PhonePolicies(denyPackages = listOf("example.app"))
+                policies = fixturePolicy(denyPackages = listOf("example.app"))
             }
             val result = collectCall("${driver.screen.prefix}1")
             assertTrue(result.text, result.isError)
@@ -1092,13 +1099,13 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun unrelatedCollectDenialKeepsItemsAndOptionalScreenForOriginalOwner() {
         for (driver in listOf(main, background)) for (withScreen in listOf(true, false)) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collectScreen = withScreen
             val before = driver.collects
             var original: PhoneTasks.Owner? = null
             driver.collecting = {
                 original = checkNotNull(tasks.activeOwner())
-                policies = PhonePolicies(denyPackages = listOf("unrelated.app"))
+                policies = fixturePolicy(denyPackages = listOf("unrelated.app"))
             }
             val result = collectCall("${driver.screen.prefix}1")
             assertFalse(result.text, result.isError)
@@ -1114,13 +1121,13 @@ class PhoneCorePromptOwnerTest {
     }
     @Test fun observedCollectDenialRemainsRefusedAfterThePolicyIsRestored() {
         for (driver in listOf(main, background)) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collecting = {
                 val allowed = checkNotNull(driver.collectAllowed)
                 assertTrue(allowed())
-                policies = PhonePolicies(denyPackages = listOf("example.app"))
+                policies = fixturePolicy(denyPackages = listOf("example.app"))
                 assertFalse(allowed())
-                policies = PhonePolicies()
+                policies = fixturePolicy()
                 assertFalse(allowed())
             }
             val result = collectCall("${driver.screen.prefix}1")
@@ -1136,10 +1143,10 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun collectChecksBothItsOriginalPackageAndTheReturnedPackage() {
         for (driver in listOf(main, background)) for (denied in listOf("example.app", "other.app")) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collectSnapshot = ScreenSnapshot("${driver.screen.prefix}2", "late collected screen",
                 "Other", "other.app", image = byteArrayOf(1), imageMime = "image/png")
-            driver.collecting = { policies = PhonePolicies(denyPackages = listOf(denied)) }
+            driver.collecting = { policies = fixturePolicy(denyPackages = listOf(denied)) }
             val before = driver.collects
             val result = collectCall("${driver.screen.prefix}1")
             assertTrue(result.isError)
@@ -1186,7 +1193,7 @@ class PhoneCorePromptOwnerTest {
     }
     @Test fun accumulatedCollectionSourcesCannotBeHiddenByTheFinalScreenOrItsAbsence() {
         for (driver in listOf(main, background)) for (withScreen in listOf(true, false)) {
-            policies = PhonePolicies(denyPackages = listOf("other.app"))
+            policies = fixturePolicy(denyPackages = listOf("other.app"))
             driver.collectReadPackages = setOf("example.app", "other.app")
             driver.collectScreen = withScreen
             var original: PhoneTasks.Owner? = null
@@ -1206,7 +1213,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun allowedAccumulatedCollectionSourcesKeepTheOriginalPartialResult() {
         for (driver in listOf(main, background)) for (withScreen in listOf(true, false)) {
-            policies = PhonePolicies(denyPackages = listOf("unrelated.app"))
+            policies = fixturePolicy(denyPackages = listOf("unrelated.app"))
             driver.collectReadPackages = setOf("example.app", "other.app")
             driver.collectScreen = withScreen
             val before = driver.collects
@@ -1224,7 +1231,7 @@ class PhoneCorePromptOwnerTest {
     @Test fun finalCollectionSourcesCannotCombinePermissionsFromDifferentPolicySnapshots() {
         for (driver in listOf(main, background)) {
             policyRead = null
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collectScreen = false
             driver.collectReadPackages = linkedSetOf("example.app", "other.app")
             var finalReads = 0
@@ -1234,7 +1241,7 @@ class PhoneCorePromptOwnerTest {
                 // All entry/live checks have already happened. Arm only the final result check.
                 policyRead = {
                     finalReads++
-                    PhonePolicies(denyPackages = listOf(if (finalReads <= 2) "other.app" else "example.app"))
+                    fixturePolicy(denyPackages = listOf(if (finalReads <= 2) "other.app" else "example.app"))
                 }
             }
             val result = collectCall("${driver.screen.prefix}1")
@@ -1251,7 +1258,7 @@ class PhoneCorePromptOwnerTest {
     @Test fun finalCollectionBatchAndAttachedScreenUseTheSamePolicySnapshot() {
         for (driver in listOf(main, background)) {
             policyRead = null
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             driver.collectReadPackages = linkedSetOf("example.app", "other.app")
             driver.collectSnapshot = ScreenSnapshot("${driver.screen.prefix}2", "late collected screen",
                 "Example", "example.app", image = byteArrayOf(1, 2, 3), imageMime = "image/png",
@@ -1262,8 +1269,8 @@ class PhoneCorePromptOwnerTest {
                 original = checkNotNull(tasks.activeOwner())
                 policyRead = {
                     finalReads++
-                    if (finalReads == 1) PhonePolicies()
-                    else PhonePolicies(denyPackages = listOf("other.app"))
+                    if (finalReads == 1) fixturePolicy()
+                    else fixturePolicy(denyPackages = listOf("other.app"))
                 }
             }
             val result = collectCall("${driver.screen.prefix}1")
@@ -1281,12 +1288,12 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun actualScrollSourcesDenyLateWithoutStoppingTheOriginalOwner() {
         for (sources in listOf(setOf("other.app"), linkedSetOf("example.app", "other.app"))) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             main.scrollSources = sources
             var original: PhoneTasks.Owner? = null
             main.beforeScrollSources = {
                 original = checkNotNull(tasks.activeOwner())
-                policies = PhonePolicies(denyPackages = listOf("other.app"))
+                policies = fixturePolicy(denyPackages = listOf("other.app"))
             }
             val beforeWrites = main.writes
             val beforeChecks = main.scrollSourceCalls
@@ -1302,12 +1309,12 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun unrelatedScrollSourceDenyKeepsOnePhysicalInputAndTheCurrentOwner() {
         for (sources in listOf(setOf("other.app"), linkedSetOf("example.app", "other.app"))) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             main.scrollSources = sources
             var original: PhoneTasks.Owner? = null
             beforeStatus = { original = checkNotNull(tasks.activeOwner()) }
             main.beforeScrollSources = {
-                policies = PhonePolicies(denyPackages = listOf("unrelated.app"))
+                policies = fixturePolicy(denyPackages = listOf("unrelated.app"))
             }
             val beforeWrites = main.writes
             val result = core.call(PhoneToolCatalog.SCROLL, mapOf("screen" to "s1", "direction" to "down"))
@@ -1325,7 +1332,7 @@ class PhoneCorePromptOwnerTest {
         main.beforeScrollSources = {
             policyRead = {
                 reads++
-                PhonePolicies(denyPackages = listOf(if (reads == 1) "other.app" else "example.app"))
+                fixturePolicy(denyPackages = listOf(if (reads == 1) "other.app" else "example.app"))
             }
         }
         main.afterScrollSources = { readsAtGate = reads; policyRead = null }
@@ -1339,7 +1346,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun originalScrollPackageCannotBeOmittedFromTheActualSourceBatch() {
         main.scrollSources = setOf("other.app")
-        main.beforeScrollSources = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
+        main.beforeScrollSources = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
         val result = core.call(PhoneToolCatalog.SCROLL, mapOf("screen" to "s1", "direction" to "down"))
         assertTrue(result.isError)
         assertEquals(0, main.writes)
@@ -1349,13 +1356,13 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun lateCollectScrollCoverDenialSuppressesPriorContentWithoutStoppingOwner() {
         for (restore in listOf(false, true)) for (withScreen in listOf(false, true)) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             main.simulateCollectScroll = true
             main.collectScreen = withScreen
             var original: PhoneTasks.Owner? = null
             beforeStatus = { original = checkNotNull(tasks.activeOwner()) }
-            main.beforeCollectBatch = { policies = PhonePolicies(denyPackages = listOf("cover.app")) }
-            main.afterCollectBatch = { if (restore) policies = PhonePolicies() }
+            main.beforeCollectBatch = { policies = fixturePolicy(denyPackages = listOf("cover.app")) }
+            main.afterCollectBatch = { if (restore) policies = fixturePolicy() }
             val inputs = main.collectScrollInputs
             val batches = main.collectBatchCalls
             val result = collectCall("s1")
@@ -1373,8 +1380,8 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun collectScrollBatchCannotOmitTheOriginalForegroundPackage() {
         main.simulateCollectScroll = true
-        main.beforeCollectBatch = { policies = PhonePolicies(denyPackages = listOf("example.app")) }
-        main.afterCollectBatch = { policies = PhonePolicies() }
+        main.beforeCollectBatch = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
+        main.afterCollectBatch = { policies = fixturePolicy() }
         val result = collectCall("s1")
         assertTrue(result.isError)
         assertEquals(0, main.collectScrollInputs)
@@ -1391,7 +1398,7 @@ class PhoneCorePromptOwnerTest {
         main.beforeCollectBatch = {
             policyRead = {
                 reads++
-                PhonePolicies(denyPackages = listOf(if (reads == 1) "cover.app" else "example.app"))
+                fixturePolicy(denyPackages = listOf(if (reads == 1) "cover.app" else "example.app"))
             }
         }
         main.afterCollectBatch = { readsAtBatch = reads; policyRead = null }
@@ -1408,11 +1415,11 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun unrelatedCollectScrollDenialKeepsOneInputAndOriginalPartialOutput() {
         for (withScreen in listOf(false, true)) {
-            policies = PhonePolicies()
+            policies = fixturePolicy()
             main.simulateCollectScroll = true
             main.collectScreen = withScreen
             main.collectReadPackages = setOf("other.app", "cover.app")
-            main.beforeCollectBatch = { policies = PhonePolicies(denyPackages = listOf("unrelated.app")) }
+            main.beforeCollectBatch = { policies = fixturePolicy(denyPackages = listOf("unrelated.app")) }
             var original: PhoneTasks.Owner? = null
             beforeStatus = { original = checkNotNull(tasks.activeOwner()) }
             val inputs = main.collectScrollInputs
@@ -1430,7 +1437,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun confirmedTapStillRejectsLateDeniedActionSourceWithoutStoppingOwner() {
         for (long in listOf(false, true)) {
-            policies = PhonePolicies(confirmEveryWritePackages = listOf("other.app"))
+            policies = fixturePolicy(confirmEveryWritePackages = listOf("other.app"))
             main.targetPackage = "other.app"
             main.tapSources = linkedSetOf("other.app", "cover.app")
             val confirmations = asked
@@ -1456,7 +1463,7 @@ class PhoneCorePromptOwnerTest {
 
     @Test fun confirmedTapKeepsOneInputWhenOnlyAnUnrelatedSourceIsDenied() {
         for (long in listOf(false, true)) {
-            policies = PhonePolicies(confirmEveryWritePackages = listOf("other.app"))
+            policies = fixturePolicy(confirmEveryWritePackages = listOf("other.app"))
             main.targetPackage = "other.app"
             main.tapSources = linkedSetOf("other.app", "cover.app")
             val confirmations = asked
@@ -1482,9 +1489,9 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun confirmedTapDoesNotUnlockAnOwnAppActionSource() {
-        for (unlocked in listOf(false, true)) for (long in listOf(false, true)) {
-            policies = PhonePolicies(confirmEveryWritePackages = listOf("other.app"),
-                unlocks = PhoneUnlocks(ownApp = unlocked))
+        for (legacyUnlock in listOf(false, true)) for (long in listOf(false, true)) {
+            policies = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to legacyUnlock)),
+                fixturePolicy(confirmEveryWritePackages = listOf("other.app")))
             main.targetPackage = "other.app"
             main.tapSources = linkedSetOf("other.app", SafetyRules.OWN_PACKAGE)
             val confirmations = asked
@@ -1497,11 +1504,11 @@ class PhoneCorePromptOwnerTest {
             val writes = main.writes
             val checks = main.tapSourceCalls
             val result = core.call(PhoneToolCatalog.TAP, mapOf("screen" to "s1", "id" to 1, "long" to long))
-            assertEquals(!unlocked, result.isError)
-            assertEquals(writes + if (unlocked) 1 else 0, main.writes)
+            assertTrue(result.isError)
+            assertEquals(writes, main.writes)
             assertEquals(checks + 1, main.tapSourceCalls)
             assertEquals(confirmations + 1, asked)
-            assertEquals(if (unlocked) "confirmed" else "refused:own-app", core.log.last()!!.decision)
+            assertEquals("refused:own-app", core.log.last()!!.decision)
             assertTrue(tasks.isCurrent(checkNotNull(original)))
             assertFalse(tasks.isStopped())
         }
@@ -1524,7 +1531,7 @@ class PhoneCorePromptOwnerTest {
         core.call(PhoneCore.FOCUS_TEXT, mapOf("observation" to "s1", "text" to text) + extra)
 
     @Test fun focusUsesOriginalEncodedNormalReplyWithoutAskingWhenWaived() {
-        policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+        policies = fixturePolicy(confirmMode = ConfirmMode.TASK)
         committedFocusScreen()
         tasks.approve("example.app")
         tasks.waive()
@@ -1599,7 +1606,7 @@ class PhoneCorePromptOwnerTest {
     }
 
     @Test fun focusRefusedScreenCannotBindItsHiddenCandidate() {
-        policies = PhonePolicies(denyPackages = listOf("example.app"))
+        policies = fixturePolicy(denyPackages = listOf("example.app"))
         committedFocusScreen(expectedCommit = false)
         policies = policies.copy(denyPackages = emptyList())
         assertTrue(focusCall().isError)
@@ -1670,7 +1677,7 @@ class PhoneCorePromptOwnerTest {
         assertEquals(1L, fixture.third.counts(key)!!.successes)
     }
     @Test fun replayLatePolicyDenialStopsTheOriginalSingleAttempt() {
-        val fixture = replayFixture(beforeAttempt = { policies = PhonePolicies(denyPackages = listOf("example.app")) })
+        val fixture = replayFixture(beforeAttempt = { policies = fixturePolicy(denyPackages = listOf("example.app")) })
         assertTrue(executeReplay(fixture).isError)
         assertEquals(0, main.writes)
         assertFalse(tasks.isStopped())

@@ -58,8 +58,8 @@ Map<String, Object?> onePixelPack() {
 }
 
 void main() {
-  test('generated limits pin the exact common rules bytes', () {
-    final raw = File('tool/pet-pack.rules.json').readAsBytesSync();
+  test('generated limits pin the canonical LF rules bytes', () {
+    final raw = utf8.encode(File('tool/pet-pack.rules.json').readAsStringSync().replaceAll('\r\n', '\n'));
     expect(sha256.convert(raw).toString(), petPackRulesSha256);
     final limits = (jsonDecode(utf8.decode(raw)) as Map)['limits'] as Map;
     expect(

@@ -30,7 +30,7 @@ class PhoneSkillSessionsTest {
         @Volatile var cleanup: (Long) -> Unit = {}
         val env = object : PhoneEnv {
             override fun enabled() = true
-            override fun policies() = PhonePolicies(confirmMode = ConfirmMode.ASK)
+            override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
             override fun isLocked() = false
             override fun gate() = object : UserGate {
                 override fun confirm(request: ConfirmRequest) = Decision.ALLOW_ONCE

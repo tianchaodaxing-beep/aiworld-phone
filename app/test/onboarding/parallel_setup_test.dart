@@ -108,7 +108,7 @@ void main() {
   group('本机: set up while it unpacks', () {
     testWidgets('starts the unpack once, then 外观 with the unpack in a capsule', (tester) async {
       final rig = await pumpGate(tester);
-      expect(find.text('想怎么用 dsh-Go？'), findsOneWidget);
+      expect(find.text('想怎么用 AI世界手机端？'), findsOneWidget);
       expect(find.byKey(_capsule), findsNothing);
 
       await chooseThisPhone(tester);
@@ -127,16 +127,14 @@ void main() {
       expect(tester.getSemantics(read), isSemantics(label: '正在准备运行环境，已完成 42%', isButton: true));
     });
 
-    testWidgets('the usage and privacy notice does not stop the unpack', (tester) async {
+    testWidgets('unpacking starts without a usage notice', (tester) async {
       final rig = await pumpGate(tester);
-      await chooseThisPhone(tester, keepNotice: true);
-      expect(find.text('使用与隐私说明'), findsOneWidget);
+      await chooseThisPhone(tester);
+      expect(find.text('使用与隐私说明'), findsNothing);
       expect(rig.runtime.calls, ['install']);
 
       rig.runtime.unpack(0.42);
       await frames(tester, 3);
-      expect(find.text('使用与隐私说明'), findsOneWidget);
-      await closeUsagePrivacyNotice(tester);
       expect(find.text('使用与隐私说明'), findsNothing);
       expect(_capsuleText('运行环境 42%'), findsOneWidget);
       expect(rig.runtime.calls, ['install']);
@@ -157,14 +155,14 @@ void main() {
       expect(rig.runtime.calls, ['install']);
     });
 
-    testWidgets('after 外观, what DSH Go should do: step 3 of 4, beside the unpack, kept on a relaunch', (tester) async {
+    testWidgets('after 外观, what AI世界手机端 should do: step 3 of 4, beside the unpack, kept on a relaunch', (tester) async {
       final rig = await pumpGate(tester);
       await chooseThisPhone(tester);
       rig.runtime.unpack(0.3);
       await tester.tap(find.widgetWithText(FilledButton, '继续'));
       await frames(tester);
       expect(find.byType(AccessStepPage), findsOneWidget);
-      expect(find.text('想让 DSH Go 帮你做哪些事'), findsOneWidget);
+      expect(find.text('想让 AI世界手机端 帮你做哪些事'), findsOneWidget);
       expect(find.bySemanticsLabel('第 3 步，共 4 步'), findsOneWidget);
       expect(_capsuleText('运行环境 30%'), findsOneWidget);
       expect(rig.prefs.setupStep, SetupStep.access);

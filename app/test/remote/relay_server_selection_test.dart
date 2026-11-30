@@ -56,7 +56,17 @@ Future<_Fixture> _open(WidgetTester tester, {bool noProviders = false, Completer
   final backends = <String, _Backend>{};
   await tester.pumpWidget(
     goldenApp(
-      home: const RemoteScreen(),
+      home: Stack(
+        children: [
+          const RemoteScreen(),
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => unawaited(showSelfHostedLogin(context)),
+              child: const Text('Open login fixture'),
+            ),
+          ),
+        ],
+      ),
       brightness: Brightness.light,
       overrides: [
         secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -77,7 +87,13 @@ Future<_Fixture> _open(WidgetTester tester, {bool noProviders = false, Completer
   );
   await _frames(tester);
   final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-  await tester.tap(find.text('自建服务器 · 邮箱登录'));
+  expect(find.text('自建服务器 · 邮箱登录'), findsNothing);
+  expect(find.byType(SelfHostedLoginSheet), findsNothing);
+  // The dormant login flow needs a listener because the shipped screen
+  // deliberately leaves the relay account uninitialised.
+  final account = container.listen(relayAccountProvider, (_, _) {});
+  addTearDown(account.close);
+  await tester.tap(find.text('Open login fixture'));
   await _frames(tester);
   return _Fixture(container, backends);
 }
@@ -99,7 +115,8 @@ void main() {
     expect(f.container.read(relayServerProvider), _server);
     expect((await SharedPreferences.getInstance()).getString(RelayServerController.prefsKey), _server);
     expect(f.container.read(relayAccountProvider).value?.signedIn, isFalse);
-    expect(find.text('使用 Company SSO 登录'), findsOneWidget);
+    expect(f.backends[_server]!.providers.map((provider) => provider.displayName), ['Company SSO']);
+    expect(find.text('使用 Company SSO 登录'), findsNothing);
     expect(find.text('使用 GitHub 登录'), findsNothing);
     expect(f.backends.values.expand((backend) => backend.passwordLogins), isEmpty);
     expect(f.backends.values.expand((backend) => backend.loginProviderIds), isEmpty);
@@ -110,7 +127,8 @@ void main() {
     await _choose(tester, _server);
     expect(find.byType(SelfHostedLoginSheet), findsNothing);
     expect(f.container.read(relayServerProvider), _server);
-    expect(find.text('在浏览器中登录'), findsOneWidget);
+    expect(f.backends[_server]!.providers, isEmpty);
+    expect(find.text('在浏览器中登录'), findsNothing);
     expect(f.container.read(relayAccountProvider).value?.signedIn, isFalse);
     expect(f.backends.values.expand((backend) => backend.passwordLogins), isEmpty);
   });

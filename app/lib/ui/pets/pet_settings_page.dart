@@ -17,6 +17,8 @@ import '../../state/android_features.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/ui_mode_state.dart';
 import '../../state/web_target.dart';
+import '../../state/product_features.dart';
+import '../../state/workshop_dependencies.dart';
 import '../../ui_config/ui_skill.dart' show petThemeSkillName;
 import '../common/expand_reveal.dart';
 import '../settings/settings_widgets.dart';
@@ -54,8 +56,10 @@ class PetEntryTile extends ConsumerWidget {
 class PetSettingsPage extends ConsumerWidget {
   const PetSettingsPage({super.key});
 
-  static Future<void> open(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PetSettingsPage()));
+  static Future<void> open(BuildContext context) async {
+    if (!ProductFeatures.pets) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PetSettingsPage()));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,7 +89,7 @@ class PetSettingsPage extends ConsumerWidget {
           ],
         ),
         // 创意工坊: pets other people made. Only where this build has one to open.
-        if (ref.watch(workshopAvailableProvider))
+        if (ProductFeatures.workshop(ref.watch(workshopOriginProvider)))
           SettingsSection(
             children: [
               SettingsTile(

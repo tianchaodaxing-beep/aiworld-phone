@@ -6,7 +6,7 @@ import 'package:dsh_app/share_code/profile_export.dart';
 import 'package:dsh_app/share_code/share_codec.dart';
 import 'package:dsh_app/share_code/share_link.dart';
 import 'package:dsh_app/share_code/share_models.dart';
-import 'package:dsh_app/share_code/share_net.dart';
+import 'package:dsh_app/share_code/share_net.dart' show NpmFacts;
 import 'package:dsh_app/ui/common/app_sheet.dart' show SheetDragHandle;
 import 'package:dsh_app/ui/share_code/import_sheet.dart';
 import 'package:dsh_app/ui/share_code/plugin_share_sheet.dart';
@@ -61,7 +61,7 @@ void main() {
   setUp(() => cache = Directory.systemTemp.createTempSync('share-sheets-'));
   tearDown(() => cache.deleteSync(recursive: true));
 
-  testWidgets('分享插件: copy the landing link, QR, share text; a link always fits, so no file', (tester) async {
+  testWidgets('分享插件: copy the app link, QR, share text; a link always fits, so no file', (tester) async {
     final out = RecordingShareOut(cache);
     await _pump(
       tester,
@@ -73,8 +73,10 @@ void main() {
     await tester.pump();
     expect(find.text('已复制'), findsOneWidget);
     final link = out.copied.single;
-    expect(link, startsWith('$shareLandingUrl#p='));
-    final decoded = decodeShareCode(ShareLink.parse(Uri.parse(link))!.code!) as PluginShare;
+    expect(link, startsWith('dshgo://share/plugin?p='));
+    final parsed = ShareLink.parse(Uri.parse(link))!;
+    expect(parsed.kind, ShareKind.plugin);
+    final decoded = decodeShareCode(parsed.code!) as PluginShare;
     expect(decoded.plugin.spec, '@acme/dsh-notes@1.4.2');
     expect(decoded.plugin.integrity, notesIntegrity);
     await _settle(tester);
@@ -82,7 +84,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('share-code-share')));
     await _settle(tester);
-    expect(out.sharedText.single, contains('「读书笔记」· DSH Go 插件'));
+    expect(out.sharedText.single, contains('「读书笔记」· AI世界手机端 插件'));
     expect(out.sharedText.single, contains(link));
 
     expect(find.byKey(const ValueKey('share-code-save')), findsNothing);
@@ -118,7 +120,7 @@ void main() {
     expect(find.byType(PluginShareSheet), findsOneWidget);
   });
 
-  testWidgets('分享配置: ticks change the share; too large goes out as a file or a Gist', (tester) async {
+  testWidgets('分享配置: ticks change the share', (tester) async {
     final fs = await tester.runAsync(() async => sampleGuest());
     addTearDown(() => fs!.root.parent.deleteSync(recursive: true));
     final source = (await tester.runAsync(
@@ -140,7 +142,10 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('share-code-copy')));
     await tester.pump();
-    final share = decodeShareCode(ShareLink.parse(Uri.parse(out.copied.single))!.code!) as ProfileShare;
+    expect(out.copied.single, startsWith('dshgo://share/profile?p='));
+    final parsed = ShareLink.parse(Uri.parse(out.copied.single))!;
+    expect(parsed.kind, ShareKind.profile);
+    final share = decodeShareCode(parsed.code!) as ProfileShare;
     expect(share.settings.keys, isNot(contains('subagent')));
     expect(share.plugins.map((p) => p.name), contains('@acme/dsh-notes'));
     expect(share.plugins.first.integrity, notesIntegrity);
@@ -148,149 +153,24 @@ void main() {
     await _settle(tester);
   });
 
-  testWidgets('a profile too large for a link: file share, then a Gist link with a token', (tester) async {
+  testWidgets('a large profile shares a file without a hosted upload', (tester) async {
     final net = sampleNet();
     final out = RecordingShareOut(cache);
     await _pump(tester, (c) => showProfileSharePreview(c, _bigProfile()), shareOverrides(net: net, out: out));
     expect(find.text('内容较多，以文件分享'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('share-code-copy')));
     await tester.pump();
-    expect(out.copied, isEmpty, reason: 'no link yet');
+    expect(out.copied, isEmpty);
+    expect(find.byKey(const ValueKey('share-code-gist')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('share-code-share')));
     await _settle(tester);
     expect(out.sharedFiles.single, endsWith('.dshgo'));
+    expect(net.created, isEmpty);
 
-    await tester.tap(find.byKey(const ValueKey('share-code-gist')));
+    await tester.fling(find.byType(SheetDragHandle), const Offset(0, 300), 1500);
     await _settle(tester);
-    await tester.enterText(find.byKey(const ValueKey('share-code-gist-token')), 'bad');
-    await tester.tap(find.byKey(const ValueKey('share-code-gist-make')));
-    await _settle(tester);
-    expect(find.text('GitHub 令牌无效或没有 Gist 权限'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const ValueKey('share-code-gist-token')), 'good');
-    await tester.tap(find.byKey(const ValueKey('share-code-gist-make')));
-    await _settle(tester);
-    expect(find.text('已生成 Gist 链接'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('share-code-copy')));
-    await tester.pump();
-    final link = ShareLink.parse(Uri.parse(out.copied.single))!;
-    expect(link.isGist, isTrue);
-    expect(net.created.single.$2, 'dsh-go-profile-20261024.dshgo');
-    await _settle(tester);
-  });
-
-  group('a GitHub token being typed holds the profile sheet', () {
-    const gist = ValueKey('share-code-gist');
-    const token = ValueKey('share-code-gist-token');
-    final sheet = find.byType(ProfileSharePreview);
-    final handle = find.byType(SheetDragHandle);
-    final ask = find.text('放弃修改？');
-
-    Future<void> openSheet(WidgetTester tester, FakeShareNet net) => _pump(
-      tester,
-      (c) => showProfileSharePreview(c, _bigProfile()),
-      shareOverrides(net: net, out: RecordingShareOut(cache)),
-    );
-
-    Future<void> drag(WidgetTester tester) async {
-      await tester.fling(handle, const Offset(0, 300), 1500);
-      await _settle(tester);
-    }
-
-    testWidgets('drag, scrim and back ask first; keeping it keeps the token', (tester) async {
-      await openSheet(tester, sampleNet());
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      await tester.enterText(find.byKey(token), 'ghp_typed');
-      await tester.pump();
-      String typed() => tester.widget<TextField>(find.byKey(token)).controller!.text;
-      final rest = tester.getTopLeft(handle);
-
-      await drag(tester);
-      expect(ask, findsOneWidget, reason: 'a drag would have closed it');
-      await tester.tap(find.text('继续编辑'));
-      await _settle(tester);
-      expect(sheet, findsOneWidget);
-      expect(typed(), 'ghp_typed');
-      expect(tester.getTopLeft(handle), rest, reason: 'the sheet springs back');
-
-      // A drag on the content, not only on the handle.
-      await tester.fling(find.byType(ShareHero), const Offset(0, 300), 1500);
-      await _settle(tester);
-      expect(ask, findsOneWidget);
-      await tester.tap(find.text('继续编辑'));
-      await _settle(tester);
-      expect(typed(), 'ghp_typed');
-
-      // A short, slow drag springs back without asking, as on any sheet.
-      await tester.timedDrag(handle, const Offset(0, 40), const Duration(milliseconds: 600));
-      await _settle(tester);
-      expect(ask, findsNothing);
-      expect(tester.getTopLeft(handle), rest);
-
-      await tester.tapAt(const Offset(195, 40));
-      await _settle(tester);
-      expect(ask, findsOneWidget, reason: 'the scrim');
-      await tester.tap(find.text('继续编辑'));
-      await _settle(tester);
-      expect(typed(), 'ghp_typed');
-
-      await tester.binding.handlePopRoute();
-      await _settle(tester);
-      expect(ask, findsOneWidget, reason: 'system back');
-      await tester.tap(find.text('放弃'));
-      await _settle(tester);
-      expect(sheet, findsNothing);
-      expect(ask, findsNothing);
-    });
-
-    testWidgets('empty, folded or already used: a drag closes it at once', (tester) async {
-      final net = sampleNet();
-      await openSheet(tester, net);
-
-      // Open but empty.
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      await drag(tester);
-      expect(ask, findsNothing);
-      expect(sheet, findsNothing);
-
-      // Typed, then folded away.
-      await tester.tap(find.text('open'));
-      await _settle(tester);
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      await tester.enterText(find.byKey(token), 'ghp_typed');
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      await drag(tester);
-      expect(ask, findsNothing);
-      expect(sheet, findsNothing);
-
-      // Used for a Gist: the link is made and the token kept for the session.
-      await tester.tap(find.text('open'));
-      await _settle(tester);
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      await tester.enterText(find.byKey(token), 'good');
-      await tester.tap(find.byKey(const ValueKey('share-code-gist-make')));
-      await _settle(tester);
-      expect(find.text('已生成 Gist 链接'), findsOneWidget);
-      await drag(tester);
-      expect(ask, findsNothing);
-      expect(sheet, findsNothing);
-
-      // Next time the kept token is already in the field: nothing to lose.
-      await tester.tap(find.text('open'));
-      await _settle(tester);
-      await tester.tap(find.byKey(gist));
-      await _settle(tester);
-      expect(tester.widget<TextField>(find.byKey(token)).controller!.text, 'good');
-      await drag(tester);
-      expect(ask, findsNothing);
-      expect(sheet, findsNothing);
-    });
+    expect(find.byType(ProfileSharePreview), findsNothing);
   });
 
   testWidgets('安装插件: a changed package can not be installed', (tester) async {

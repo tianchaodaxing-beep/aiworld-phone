@@ -3,7 +3,7 @@
   "revision": 1,
   "updatedAt": "2026-10-24T00:00:00Z",
   "_comment": "社区页内容（docs/design/community.md）。线上版放仓库根目录 community.json，改一次 revision 加 1。group 的 url / qr / copy 全空时该项不显示。",
-  "tagline": "开源项目，欢迎点星",
+  "tagline": "精选插件和使用示例",
   "plugins": [
     { "name": "@liustack/modsearch", "note": "免费的联网搜索" },
     { "name": "@liustack/modlens", "note": "让纯文本模型看懂图片" },
@@ -52,20 +52,13 @@
   "groups": [
     { "kind": "qq", "title": "QQ 交流群", "subtitle": "", "url": "", "qr": "", "copy": "" },
     { "kind": "wechat", "title": "微信公众号", "subtitle": "", "url": "", "qr": "", "copy": "" },
-    { "kind": "telegram", "title": "Telegram", "subtitle": "", "url": "", "qr": "", "copy": "" },
-    {
-      "kind": "github",
-      "title": "问题反馈",
-      "subtitle": "GitHub Issues",
-      "url": "https://github.com/ccch1mneyyy/dsh-go/issues"
-    }
+    { "kind": "telegram", "title": "Telegram", "subtitle": "", "url": "", "qr": "", "copy": "" }
   ],
   "updates": [
     {
       "date": "2026-10-24",
       "title": "社区页上线",
-      "summary": "精选插件、玩法和交流群都在这里，内容会持续更新。",
-      "url": "https://github.com/ccch1mneyyy/dsh-go"
+      "summary": "精选插件、玩法和交流群都在这里，内容会持续更新。"
     }
   ]
 }

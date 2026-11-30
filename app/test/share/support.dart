@@ -56,7 +56,10 @@ const sampleProcess = [
   ShareProcessItem('运行命令', 1, tool: 'bash'),
 ];
 
+const sampleCardLink = 'https://example.com/share/cards/demo';
+
 ShareContent sampleReplyContent() => ShareContent(
+  link: sampleCardLink,
   title: sampleTitle,
   blocks: [const ShareQuestion(sampleQuestion), ShareAnswer(shareMarkdown(sampleAnswer))],
   model: 'deepseek-v4-pro',

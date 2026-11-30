@@ -6,7 +6,7 @@ import '../l10n/l10n.dart';
 /// constant kept in sync with `pubspec.yaml` (checked by tooling tests). Release builds can
 /// override it with `--dart-define=DSH_APP_VERSION=1.2.0+7`.
 abstract final class AppInfo {
-  static const version = String.fromEnvironment('DSH_APP_VERSION', defaultValue: '1.4.1+1');
+  static const version = String.fromEnvironment('DSH_APP_VERSION', defaultValue: '1.0.0+1');
 
   /// "1.0.0 (1)" for display.
   static String get displayVersion {
@@ -16,11 +16,11 @@ abstract final class AppInfo {
 
   /// The app's name as the phone shows it: launcher, Recents, notifications, system
   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
-  static const name = 'DSH Go';
+  static const name = 'AI世界手机端';
 
   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
   /// spoken label.
-  static const wordmark = 'DSH';
+  static const wordmark = 'AI世界手机端';
 
   /// Required wording: the app is built on DSH but is not an official DeepSeek product.
   /// Shown on the About and licence pages.
@@ -31,6 +31,10 @@ abstract final class AppInfo {
 
   /// The original DSH Go author and their personal profiles, not project pages.
   static const author = 'ccch1mneyyy';
+
+  /// Corresponding source for this build of the app.
+  static const projectSource = 'https://github.com/tianchaodaxing-beep/aiworld-phone';
+
   static const authorBilibiliName = 'ccchimneyyy';
   static const authorBilibiliUrl = 'https://b23.tv/9WBns6Y';
   static const authorXHandle = '@cccch1mneyyyy';
@@ -38,7 +42,7 @@ abstract final class AppInfo {
   static const authorGithubUrl = 'https://github.com/ccch1mneyyy';
 
   static const deepseekPlatform = 'https://platform.deepseek.com/api_keys';
-  static const remoteConsole = 'https://dsh.r2049.cn/app';
+  static const remoteConsole = '';
 
   /// DSH Remote's upstream, credited under the DSH Remote card as its GitHub
   /// handle and name.

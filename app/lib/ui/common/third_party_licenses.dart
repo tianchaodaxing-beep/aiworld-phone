@@ -17,6 +17,9 @@ void registerThirdPartyLicenses({String? os}) {
     () => Stream<LicenseEntry>.fromIterable([..._copiedCode, ...harmony ? _inTheHap : _inTheApk, ..._iconsAndData]),
   );
   LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(<String>[
+      'ds-harness-remote',
+    ], await rootBundle.loadString('assets/licenses/ds-harness-remote-LICENSE.txt'));
     // The HAP carries no WebRTC (flutter_webrtc is Android's).
     if (!harmony) {
       // Preserve the complete release-tag bundle verbatim, including all upstream
@@ -57,7 +60,6 @@ const _copiedCode = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['DeepSeek Harness'], _dshMit),
   LicenseEntryWithLineBreaks(<String>['Phase'], _phaseNotice),
   LicenseEntryWithLineBreaks(<String>['DS Bot'], _dsBotNotice + _apache2),
-  LicenseEntryWithLineBreaks(<String>['ds-harness-remote'], _dshRemoteMit),
   LicenseEntryWithLineBreaks(<String>['DSHA'], _dshaMit),
   LicenseEntryWithLineBreaks(<String>['Libraries.dev'], _librariesDevMit),
   LicenseEntryWithLineBreaks(<String>['Paper Shaders'], _paperShadersNotice + _apache2),
@@ -178,14 +180,6 @@ DS Bot colours and the show_view guidance. Each file says what changed. Licensed
 Apache License 2.0:
 
 ''';
-
-/// ds-harness-remote: the remote connection in `packages/dsh_remote`.
-const _dshRemoteMit = '''
-MIT License
-
-Copyright (c) 2026 DSH Remote contributors
-
-$_mitTerms''';
 
 /// DSHA: the `app_process` entry of the do-not-disturb privileged process.
 const _dshaMit = '''
@@ -1541,7 +1535,7 @@ Local recognition is enabled by default. While off, recognition requests do not
 trigger SDK loading or initialization. Turning it off prevents new recognition,
 but does not uninstall
 the SDK or promise to clear or stop sending previously accumulated SDK statistics.
-The dsh-go anonymous usage statistics switch does not control this SDK.
+The AI世界手机端 anonymous usage statistics switch does not control this SDK.
 The Apache 2.0 license for documentation sample code is not the license for
 this SDK binary. This notice does not replace Google's SDK terms.
 ''';

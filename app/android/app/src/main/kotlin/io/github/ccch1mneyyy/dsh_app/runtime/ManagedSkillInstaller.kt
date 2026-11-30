@@ -94,6 +94,7 @@ internal class ManagedSkillRequest private constructor(
         const val MAX_FILE_BYTES = 512 * 1024
         const val MAX_BYTES = 1024 * 1024
         private val names = setOf("dsh-go-ui", "dsh-go-plugin", "dsh-go-guide", "dsh-go-support", "companion-adapt", "pet-theme")
+        private val retireable = setOf("companion-adapt", "pet-theme")
         private val path = Regex("^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$")
 
         /** Cheap bounded checks on the main thread; UTF-8 encoding happens on the runtime worker. */
@@ -110,7 +111,7 @@ internal class ManagedSkillRequest private constructor(
             val name = args["name"] as? String ?: return null
             val files = args["files"] as? Map<*, *> ?: return null
             if (id.isEmpty() || id.length > 200 || root.isEmpty() || root.length > 4096 ||
-                token.isEmpty() || token.length > 4096 || generation < 1 || name !in names || files.size !in 1..MAX_FILES) return null
+                token.isEmpty() || token.length > 4096 || generation < 1 || name !in names || files.size > MAX_FILES) return null
             val checked = LinkedHashMap<String, String>()
             var units = 0
             for ((key, value) in files) {
@@ -120,7 +121,10 @@ internal class ManagedSkillRequest private constructor(
                 if (units > MAX_BYTES) return null
                 checked[key] = value
             }
-            if (!checked.containsKey("SKILL.md")) return null
+            // An empty payload retires only a previously app-managed closed skill.
+            if (checked.isEmpty()) {
+                if (name !in retireable) return null
+            } else if (!checked.containsKey("SKILL.md")) return null
             return ManagedSkillRequest(id, root, token, generation, name, checked)
         }
     }
@@ -158,7 +162,7 @@ internal object ManagedSkillInstaller {
                 }
                 bytes[path] = data
             }
-            if (!managed(request.files.getValue("SKILL.md"))) return ManagedSkillOutcome(reason = "invalid")
+            if (bytes.isNotEmpty() && !managed(request.files.getValue("SKILL.md"))) return ManagedSkillOutcome(reason = "invalid")
             checkCurrent()
             val home = File(root, "root/.dsh")
             if (!home.isDirectory) return ManagedSkillOutcome("noHome")
@@ -176,8 +180,25 @@ internal object ManagedSkillInstaller {
             }
             val skill = File(dir, "SKILL.md")
             val existed = Files.exists(skill.toPath(), LinkOption.NOFOLLOW_LINKS)
+            if (bytes.isEmpty() && existed && !skill.canonicalFile.toPath().startsWith(dirPath)) {
+                return ManagedSkillOutcome("userOwned")
+            }
             if (existed && readText(root, skill, ManagedSkillRequest.MAX_FILE_BYTES)?.let(::managed) != true) {
                 return ManagedSkillOutcome("userOwned")
+            }
+            if (bytes.isEmpty()) {
+                if (!existed) return ManagedSkillOutcome("unchanged")
+                // DSH discovers only SKILL.md. Preserve the retired definition and
+                // scripts in place, so a later enabled release can reinstall safely.
+                val backupName = "SKILL.md.aiworld-disabled"
+                val previous = File(dir, backupName)
+                val retired = if (Files.exists(previous.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    File(dir, "$backupName.${java.util.UUID.randomUUID()}")
+                } else previous
+                if (!retired.canonicalFile.toPath().startsWith(dirPath)) return ManagedSkillOutcome("userOwned")
+                checkCurrent()
+                Files.move(skill.toPath(), retired.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                return ManagedSkillOutcome("updated")
             }
             var changed = false
             val order = bytes.keys.filter { it != "SKILL.md" } + "SKILL.md"

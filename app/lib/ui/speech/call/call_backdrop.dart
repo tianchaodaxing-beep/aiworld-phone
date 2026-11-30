@@ -19,6 +19,7 @@ import '../../../companion/companion_state.dart';
 import '../../../l10n/l10n.dart';
 import '../../../speech/speech_audio.dart';
 import '../../../speech/speech_settings.dart';
+import '../../../state/product_features.dart';
 import '../../../state/voice_settings.dart';
 import '../../common/app_sheet.dart';
 import '../../companion/companion_stage.dart';
@@ -218,13 +219,21 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
     }
   }
 
+  String _hint(L10n l10n, {required bool hasImage, required bool hasCompanion}) {
+    if (!ProductFeatures.companion) {
+      return hasImage ? l10n.speechBackdropHintChange : l10n.speechBackdropHint;
+    }
+    if (!hasCompanion) return l10n.speechBackdropNoCompanion;
+    return hasImage ? l10n.speechBackdropHintChangeWithCompanion : l10n.speechBackdropHintWithCompanion;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final settings = ref.watch(callSettingsProvider);
-    final her = companionReady(ref.watch(companionFloatAvailabilityProvider));
-    final name = ref.watch(companionNameProvider);
+    final her = ProductFeatures.companion && companionReady(ref.watch(companionFloatAvailabilityProvider));
+    final name = ProductFeatures.companion ? ref.watch(companionNameProvider) : null;
     final hasImage = settings.image.isNotEmpty && File(settings.image).existsSync();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -262,23 +271,21 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
                       : const _Placeholder(icon: AppIcons.addImage),
                 ),
               ),
-              Expanded(
-                child: _Card(
-                  key: const ValueKey('backdrop-companion'),
-                  label: (name ?? '').trim().isEmpty ? l10n.speechBackdropCompanion : name!.trim(),
-                  selected: settings.backdrop == CallBackdrop.companion,
-                  onTap: her ? () => unawaited(_set(settings.copyWith(backdrop: CallBackdrop.companion))) : null,
-                  preview: const _Placeholder(icon: AppIcons.companionVoice),
+              if (ProductFeatures.companion)
+                Expanded(
+                  child: _Card(
+                    key: const ValueKey('backdrop-companion'),
+                    label: (name ?? '').trim().isEmpty ? l10n.speechBackdropCompanion : name!.trim(),
+                    selected: settings.backdrop == CallBackdrop.companion,
+                    onTap: her ? () => unawaited(_set(settings.copyWith(backdrop: CallBackdrop.companion))) : null,
+                    preview: const _Placeholder(icon: AppIcons.companionVoice),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            _error ??
-                (her
-                    ? (hasImage ? l10n.speechBackdropHintChange : l10n.speechBackdropHint)
-                    : l10n.speechBackdropNoCompanion),
+            _error ?? _hint(l10n, hasImage: hasImage, hasCompanion: her),
             style: theme.textTheme.bodySmall?.copyWith(
               color: _error != null ? theme.colorScheme.error : DshColors.of(context).textTertiary,
             ),

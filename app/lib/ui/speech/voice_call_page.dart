@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/product_features.dart';
 import '../../companion/companion_call.dart';
 import '../../companion/companion_state.dart' show companionSessionsProvider;
 import '../../companion/companion_voice.dart';
@@ -546,7 +547,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     }
     final backdrop = widget.backdrop ?? settings.backdrop;
     final image = backdrop == CallBackdrop.image && _imageExists ? settings.image : null;
-    final her = backdrop == CallBackdrop.companion && !_stageFailed;
+    final her = ProductFeatures.companion && backdrop == CallBackdrop.companion && !_stageFailed;
     final (status, dots) = _status(l10n);
     final error = _call.error;
     if (widget.conversation is CompanionCallConversation) ref.watch(companionSessionsProvider);

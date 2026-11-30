@@ -6,7 +6,7 @@
 // - the home bar: the account key and the bell are the same 44 circle on one
 //   line, 12 from the right edge like the back key on the left;
 // - 「发帖」 floats 12 from the right and bottom (above the gesture bar);
-// - a share card: the glyph's left inset equals the button's right inset.
+// - retired hosted links render without a share card or install action.
 
 import 'package:dsh_app/ui/common/app_sheet.dart' show kSheetGutter;
 import 'package:dsh_app/ui/forum/forum_composer_sheet.dart';
@@ -14,7 +14,6 @@ import 'package:dsh_app/ui/forum/forum_home_page.dart';
 import 'package:dsh_app/ui/forum/forum_post_body.dart';
 import 'package:dsh_app/ui/forum/forum_topic_page.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart' show GlassIconButton;
-import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,16 +108,10 @@ void main() {
     expect(_width - account.right, closeTo(back.left, 0.01));
   });
 
-  testWidgets('share card: glyph and button inset alike, centred on one line', (tester) async {
+  testWidgets('a retired hosted share adds neither a card nor an install action', (tester) async {
     await pump(tester, const ForumTopicPage(topicId: 101));
-    final card = tester.getRect(find.byType(ForumShareCard));
-    final button = tester.getRect(find.widgetWithText(FilledButton, '安装'));
-    final glyph = tester.getRect(
-      find.ancestor(of: find.byIcon(AppIcons.plugin), matching: find.byType(SizedBox)).first,
-    );
-    expect(glyph.size, const Size.square(ForumShareCard.glyphSize));
-    expect(glyph.left - card.left, closeTo(card.right - button.right, 0.01));
-    expect(glyph.center.dy, closeTo(card.center.dy, 0.01));
-    expect(button.center.dy, closeTo(card.center.dy, 0.01));
+    expect(find.text('分享一个联网搜索插件，装上就能查实时资料'), findsWidgets);
+    expect(find.byType(ForumShareCard), findsNothing);
+    expect(find.widgetWithText(FilledButton, '安装'), findsNothing);
   });
 }

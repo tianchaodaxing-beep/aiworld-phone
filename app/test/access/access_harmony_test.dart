@@ -188,10 +188,9 @@ void main() {
   });
 
   group('what each OS offers', () {
-    test('Android: exactly what it always had, in that order, never 回复提醒', () {
+    test('Android: keeps the first-run order without the retired pet or 回复提醒', () {
       expect(accessFeaturesFor('android'), [
         AccessFeature.files,
-        AccessFeature.pet,
         AccessFeature.phone,
         AccessFeature.background,
         AccessFeature.voice,

@@ -3,6 +3,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../support/native_private_fixture.dart';
+
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/links/share_intake.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
@@ -41,10 +43,29 @@ class _Input {
   List<MethodCall> get acks => calls.where((c) => c.method == 'consumed').toList();
 }
 
+// Native Harmony paths are decoded with POSIX semantics on the device.
+class _NativeFileUri extends Fake implements Uri {
+  _NativeFileUri(File file) : _uri = Uri.file(file.path, windows: false);
+
+  final Uri _uri;
+
+  @override
+  String get scheme => _uri.scheme;
+
+  @override
+  String get host => _uri.host;
+
+  @override
+  List<String> get pathSegments => _uri.pathSegments;
+
+  @override
+  String toFilePath({bool? windows}) => _uri.toFilePath(windows: windows ?? false);
+}
+
 Future<_Input> _input({bool ohos = true}) async {
   final serial = ++_serial;
   final channel = MethodChannel('test/share-consumption-$serial');
-  final directory = await Directory.systemTemp.createTemp('share-consumption-');
+  final directory = await nativePrivateFixture('share-consumption-');
   // The handler is installed before ShareIntake's original ready call.
   late _Input input;
   final calls = <MethodCall>[];
@@ -177,7 +198,7 @@ void main() {
       await file.readAsString();
       return true;
     });
-    final opening = router.open(file.uri);
+    final opening = router.open(_NativeFileUri(file));
     await entered.future;
     router.dispose();
     expect(input.acks, isEmpty);
@@ -197,16 +218,16 @@ void main() {
       await input.receive([file]);
       if (kind == 'held') {
         final links = AppLinks(channel: MethodChannel('test/held-${input.id}'));
-        links.add(file.uri);
+        links.add(_NativeFileUri(file));
         expect(input.acks, isEmpty);
         links.dispose();
       } else {
         final links = StreamController<Uri>(sync: true);
         final router = LinkRouter(links.stream);
         if (kind == 'unhandled') {
-          expect(await router.open(file.uri), isFalse);
+          expect(await router.open(_NativeFileUri(file)), isFalse);
         } else {
-          links.add(file.uri);
+          links.add(_NativeFileUri(file));
           expect(input.acks, isEmpty, reason: 'no UI/handler yet is still waiting, not consumed');
         }
         router.dispose();
@@ -229,7 +250,7 @@ void main() {
         if (throws) throw const FormatException('invalid share');
         return false;
       });
-      expect(await router.open(file.uri), isFalse);
+      expect(await router.open(_NativeFileUri(file)), isFalse);
       await _tick();
       expect(input.acks, hasLength(1));
       expect(file.existsSync(), isTrue);

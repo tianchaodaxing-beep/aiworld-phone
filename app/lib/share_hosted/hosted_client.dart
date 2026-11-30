@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../l10n/l10n.dart';
+import '../state/product_features.dart';
 import 'hosted_config.dart';
 import 'hosted_crypto.dart';
 import 'hosted_link.dart';
@@ -132,6 +133,7 @@ class HostedShareClient {
   }
 
   Future<http.Response> _send(Future<http.Response> Function() request) async {
+    if (!ProductFeatures.hostedSharing) throw const HostedShareException(HostedShareError.unavailable);
     try {
       return await request().timeout(_timeout);
     } on TimeoutException {

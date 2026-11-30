@@ -577,7 +577,7 @@ void main() {
     });
   }
 
-  testWidgets('D actual notification entry opens its original task and keeps a later revision without dispatch', (
+  testWidgets('D actual notification entry is rejected without dispatch', (
     tester,
   ) async {
     final first = (await submit(await source('first', _raw))).task;
@@ -632,14 +632,9 @@ void main() {
       (_) {},
     );
     await tester.pumpAndSettle();
-    expect(find.byType(CompanionTasksPage), findsOneWidget);
-    final page = tester.widget<CompanionTasksPage>(find.byType(CompanionTasksPage));
-    expect(page.taskId, first['task_id']);
-    expect(page.openedRevision, 1);
-    expect(find.text('带钥匙'), findsOneWidget);
+    expect(find.byType(CompanionTasksPage), findsNothing);
+    expect(find.text('带钥匙'), findsNothing);
     expect(find.text('带书'), findsNothing);
-    final l10n = L10n.of(tester.element(find.byType(CompanionTasksPage)));
-    expect(find.text(l10n.companionTaskChanged), findsOneWidget);
     expect(changed['task_rev'], 2);
     expect(store.tasks(), before);
     expect(store.taskReceipts(first['task_id']! as String), receipts);

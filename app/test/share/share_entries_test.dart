@@ -79,9 +79,7 @@ Future<void> _back(WidgetTester tester) async {
 
 /// From the panel's first page: every way out opens, and back.
 Future<void> _everyWayOut(WidgetTester tester, _Out out) async {
-  await _key(tester, 'share-to-link');
-  expect(find.byType(ShareLinkPage), findsOneWidget);
-  await _back(tester);
+  expect(find.byKey(const ValueKey('share-to-link')), findsNothing);
   await _key(tester, 'share-to-image');
   expect(find.byType(ShareImagePage), findsOneWidget);
   await _back(tester);

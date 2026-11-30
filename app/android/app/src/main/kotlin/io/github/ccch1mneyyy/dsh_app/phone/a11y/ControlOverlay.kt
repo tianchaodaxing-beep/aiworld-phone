@@ -111,7 +111,6 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     @Volatile var debugDark: Boolean? = null
 
     /** Debug probe only: show these lifted limits instead of the person's. */
-    @Volatile var debugUnlocks: PhoneUnlocks? = null
 
     /** Debug probe only: the task's app, as the core would have set it. */
     @Volatile var debugApp: String? = null
@@ -679,7 +678,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     private fun s(id: Int, vararg args: Any): String = AppStrings.get(service, id, *args)
 
-    private fun unlocks(): PhoneUnlocks = debugUnlocks ?: PhoneRegistry.unlocks()
+    private fun unlocks(): PhoneUnlocks = PhoneRegistry.unlocks()
 
     /** A confirm (or a shared prompt) is up: the line points at it. */
     private fun waiting() = pendingConfirm != null || sharedPrompt != null

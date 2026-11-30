@@ -590,7 +590,7 @@
       }
     }
   },
-  "tavernStorybookMadeWith": "Written in the DSH Go tavern",
+  "tavernStorybookMadeWith": "Written in the AI世界手机端 tavern",
   "tavernStorybookContents": "Contents",
   "tavernStorybookChapter": "Chapter {n}",
   "@tavernStorybookChapter": {
@@ -609,7 +609,8 @@
   "tavernLive2dImported": "Imported. Switch the chat to the visual novel layout to see her.",
   "tavernLive2dReplace": "Replace it",
   "tavernLive2dRemove": "Remove the model",
-  "tavernLive2dNoRuntime": "There’s no Live2D runtime on this phone yet: set one up in the companion room first, or import a whole pack.",
+  "tavernLive2dNoRuntime": "Import a complete Live2D pack to add the runtime to this phone.",
+  "tavernLive2dNoRuntimeWithCompanion": "There’s no Live2D runtime on this phone yet: set one up in the companion room first, or import a whole pack.",
   "tavernTextSize": "Text size",
   "tavernTextSmall": "S",
   "tavernTextMedium": "M",
@@ -1252,7 +1253,7 @@
   "tavernChannelDeepSeekNote": "Uses the app's DeepSeek key",
   "tavernChannelAdd": "Add a channel",
   "tavernChannelEdit": "Edit channel",
-  "tavernChannelsNote": "Any OpenAI-compatible service works: a relay, OpenRouter, a model running on your own computer. Keys stay in this phone's secure storage. Cost estimates know DeepSeek's prices only; other channels show token counts.",
+  "tavernChannelsNote": "Add any OpenAI-compatible service, including OpenRouter or a model on your computer. Keys stay in this phone’s secure storage. Cost estimates use DeepSeek prices. Other channels show token counts.",
   "tavernChannelName": "Name",
   "tavernChannelNameHint": "Leave empty to use the address",
   "tavernChannelBaseUrlInvalid": "Starts with http:// or https://",
@@ -1268,7 +1269,7 @@
   "tavernChannelPickModel": "Pick a model",
   "tavernChannelSearchModels": "Search models",
   "tavernChannelDeepSeekApi": "Send as DeepSeek's API",
-  "tavernChannelDeepSeekApiNote": "Uses DeepSeek's continuation and the Thinking switch. Turn on only for DeepSeek itself or a relay that forwards it as is.",
+  "tavernChannelDeepSeekApiNote": "Uses DeepSeek’s continuation and Thinking switch. Check that the service supports both.",
   "tavernChannelDelete": "Delete channel",
   "tavernChannelDeleteTitle": "Delete “{name}”?",
   "@tavernChannelDeleteTitle": {"placeholders": {"name": {"type": "String"}}},

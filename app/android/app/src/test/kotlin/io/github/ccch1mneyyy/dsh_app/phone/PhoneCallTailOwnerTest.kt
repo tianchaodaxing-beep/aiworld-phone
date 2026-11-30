@@ -52,7 +52,7 @@ class PhoneCallTailOwnerTest {
         }
         val core = PhoneCore(object : PhoneEnv {
             override fun enabled() = true
-            override fun policies() = PhonePolicies(denyPackages = listOf("blocked.app"))
+            override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"), denyPackages = listOf("blocked.app"))
             override fun isLocked() = false
             override fun gate() = object : UserGate {
                 override fun confirm(request: ConfirmRequest) = error("unexpected confirmation")

@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shell/golden_harness.dart';
 
+const _retiredTargets = {'forum', 'community', 'ds-bot'};
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -27,6 +29,15 @@ void main() {
     for (final page in UiSchema.pages) {
       if (page == 'new-chat' || page == 'settings' || cards.contains(page)) continue;
       expect(settingsPageForLink(page), isNotNull, reason: page);
+    }
+  });
+
+  test('custom UI excludes retired destination ids', () {
+    final cardIds = {for (final section in featureSections) for (final item in section.items) item.id};
+    for (final retired in _retiredTargets) {
+      expect(UiSchema.pages, isNot(contains(retired)), reason: retired);
+      expect(cardIds, isNot(contains(retired)));
+      expect(settingsPageForLink(retired), isNull);
     }
   });
 

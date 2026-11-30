@@ -19,10 +19,10 @@ class L10nZh extends L10n {
   String get a11yRestoreNeedsGrant => '需要授权';
 
   @override
-  String get a11yRestoreNotice => '开启后，在系统设置里关掉无障碍会被自动打开；要关闭手机操控，请在 DSH Go 里关。';
+  String get a11yRestoreNotice => '开启后，在系统设置里关掉无障碍会被自动打开；要关闭手机操控，请在 AI世界手机端 里关。';
 
   @override
-  String get a11yRestoreForceStop => '被强制停止后，重新打开 DSH Go 才能恢复。';
+  String get a11yRestoreForceStop => '被强制停止后，重新打开 AI世界手机端 才能恢复。';
 
   @override
   String get a11yRestoreGrant => '授权并开启';
@@ -58,7 +58,7 @@ class L10nZh extends L10n {
   String get a11yRestoreCopied => '授权命令已复制';
 
   @override
-  String get accessPickTitle => '想让 DSH Go 帮你做哪些事';
+  String get accessPickTitle => '想让 AI世界手机端 帮你做哪些事';
 
   @override
   String get accessPickMessage => '选好后逐项开启';
@@ -203,7 +203,7 @@ class L10nZh extends L10n {
   String get accessPopupTitle => '允许后台弹出界面';
 
   @override
-  String get accessPopupWhy => '手机操控做完能回到 DSH Go';
+  String get accessPopupWhy => '手机操控做完能回到 AI世界手机端';
 
   @override
   String accessVivoPopupPath(String app) {
@@ -219,7 +219,7 @@ class L10nZh extends L10n {
   String get accessOverlayTitle => '允许显示在其他应用上层';
 
   @override
-  String get accessOverlayWhy => '宠物才能出现在别的 App 上';
+  String get accessOverlayWhy => '允许在其他应用上方显示悬浮窗口';
 
   @override
   String get accessOverlayGreyed => '开关是灰的？';
@@ -228,7 +228,7 @@ class L10nZh extends L10n {
   String get accessRestrictedTitle => '先允许受限制的设置';
 
   @override
-  String get accessRestrictedTap => '在无障碍里点一下「DSH 手机操控」，出现「受限制的设置」时点确定';
+  String get accessRestrictedTap => '在无障碍里点一下「AI世界手机端 手机操控」，出现「受限制的设置」时点确定';
 
   @override
   String get accessRestrictedMenu => '在应用信息里点右上角的三个点，选「允许受限制的设置」';
@@ -237,7 +237,7 @@ class L10nZh extends L10n {
   String get accessRestrictedAdvanced => '在应用信息的「高级设置」里打开「允许受限制的设置」';
 
   @override
-  String get accessRestrictedBack => '回到无障碍，打开「DSH 手机操控」';
+  String get accessRestrictedBack => '回到无障碍，打开「AI世界手机端 手机操控」';
 
   @override
   String get accessRestrictedHelp => '看图示';
@@ -1695,7 +1695,7 @@ class L10nZh extends L10n {
   String get androidShellAuthorize => '申请 Shizuku 授权';
 
   @override
-  String get androidShellAuthorizeHint => '先安装并启动 Shizuku，再点此按钮允许 dsh-Go。打开本页或刷新不会申请授权。';
+  String get androidShellAuthorizeHint => '先安装并启动 Shizuku，再点此按钮允许 AI世界手机端。打开本页或刷新不会申请授权。';
 
   @override
   String get androidShellStatus => '执行状态';
@@ -2432,7 +2432,7 @@ class L10nZh extends L10n {
   String get botsMentionMember => '提到成员';
 
   @override
-  String get botsRelayUnavailable => '经中转连接时用不了 Bot';
+  String get botsRelayUnavailable => '当前连接无法使用机器人';
 
   @override
   String get botsUseSsh => '用 SSH 连接这台电脑即可使用';
@@ -2787,7 +2787,7 @@ class L10nZh extends L10n {
   String get botsForumSubtitle => '提问、分享、找同好';
 
   @override
-  String get botsProjectHome => 'DSH Go 项目主页';
+  String get botsProjectHome => 'AI世界手机端 项目主页';
 
   @override
   String get botsOpenSource => '开源项目';
@@ -2967,12 +2967,6 @@ class L10nZh extends L10n {
 
   @override
   String get botsPetSettings => '宠物设置';
-
-  @override
-  String get botsPetDeepy => 'Deepy 小鲸鱼';
-
-  @override
-  String get botsPetWhaleGirl => '鲸娘';
 
   @override
   String get botsPetPinkFish => '小粉鱼';
@@ -3172,7 +3166,7 @@ class L10nZh extends L10n {
   String get botsTerminalUnsupported => '这个连接用不了终端';
 
   @override
-  String get botsTerminalSupportedHosts => '在本机、SSH 主机或 Remote 电脑上可用';
+  String get botsTerminalSupportedHosts => '在本机或 SSH 主机上可用';
 
   @override
   String get botsTerminalOpening => '正在打开终端…';
@@ -3363,7 +3357,7 @@ class L10nZh extends L10n {
   String get botsEffortXhigh => '超高';
 
   @override
-  String get botsRelayLimit => 'Bot 互叫上限';
+  String get botsRelayLimit => '机器人互调次数上限';
 
   @override
   String get botsRelayLimitHint => '从你最近一次发言起，Bot 之间互叫达到此次数后暂停。填写 1–200 的整数，留空使用默认值。';
@@ -3548,7 +3542,7 @@ class L10nZh extends L10n {
   String get catalogPlugins => '插件';
 
   @override
-  String get catalogPluginsSummary => '已安装与插件市场';
+  String get catalogPluginsSummary => '管理已安装的插件';
 
   @override
   String get catalogPluginInventory => '插件清单';
@@ -4281,7 +4275,7 @@ class L10nZh extends L10n {
   String get chatOpenInDefaultApp => '用默认应用打开';
 
   @override
-  String get chatDownloadsFolderHint => '下载/DSH-Go 文件夹';
+  String get chatDownloadsFolderHint => '下载/AIWorld-Phone 文件夹';
 
   @override
   String chatSavedToDownloadsPath(String path) {
@@ -5107,7 +5101,7 @@ class L10nZh extends L10n {
   String get companionAssistantChoose => '选择默认数字助理';
 
   @override
-  String get companionAssistantChooseHint => '在 Android 设置选中 DSH Go 小屋伙伴，再用手机的助理手势或按键唤起。';
+  String get companionAssistantChooseHint => '在 Android 设置选中 AI世界手机端 小屋伙伴，再用手机的助理手势或按键唤起。';
 
   @override
   String get companionAssistantSelected => '小屋伙伴已设为默认助理。再次打开可切换回其他助理。';
@@ -5433,7 +5427,7 @@ class L10nZh extends L10n {
   String get companionMemoryUnsupported => '这台主机还不能保存她的记忆';
 
   @override
-  String get companionMemoryUnsupportedHint => '经 DSH Remote 中继连接时用不了，或者这台主机的 dsh-go 桥接比较旧。';
+  String get companionMemoryUnsupportedHint => '经 DSH Remote 中继连接时用不了，或者这台主机的 AI世界手机端 桥接比较旧。';
 
   @override
   String get companionMemoryLoadFailed => '没读到';
@@ -7319,7 +7313,7 @@ class L10nZh extends L10n {
   String get companionNoticesHint => '你选的 App 来了通知，她看一眼，值得说的才开口';
 
   @override
-  String get companionNoticesNeedsAccess => '还差一步：允许 DSH Go 读取通知';
+  String get companionNoticesNeedsAccess => '还差一步：允许 AI世界手机端 读取通知';
 
   @override
   String get companionNoticesAllow => '去授权';
@@ -7751,7 +7745,7 @@ class L10nZh extends L10n {
   String get engineAccountFinishInBrowser => '在浏览器中完成登录';
 
   @override
-  String get engineAccountReturnToDsh => '登录完成后回到 DSH Go';
+  String get engineAccountReturnToDsh => '登录完成后回到 AI世界手机端';
 
   @override
   String get engineAccountFinishingSignIn => '正在完成登录';
@@ -7898,7 +7892,7 @@ class L10nZh extends L10n {
   String get engineThinkingTranslationTitle => '思考过程翻译';
 
   @override
-  String get enginePluginIndexesTitle => '插件市场索引';
+  String get enginePluginIndexesTitle => '插件来源索引';
 
   @override
   String get enginePermissionTitle => '权限';
@@ -8827,7 +8821,7 @@ class L10nZh extends L10n {
   String get featuresCordisUnavailable => '这个连接看不到 Cordis';
 
   @override
-  String get featuresCordisRemoteUnavailable => '经 DSH Remote 中转时不可用';
+  String get featuresCordisRemoteUnavailable => '当前连接不支持此功能';
 
   @override
   String get featuresCordisReadFailed => '没能读取插件';
@@ -9153,7 +9147,7 @@ class L10nZh extends L10n {
   String get featuresModulePluginManager => '插件管理工具';
 
   @override
-  String get featuresModulePluginMarket => '插件市场工具';
+  String get featuresModulePluginMarket => '插件目录工具';
 
   @override
   String get featuresModuleToolCalls => '工具调用方式';
@@ -9902,7 +9896,7 @@ class L10nZh extends L10n {
   String get featuresExportUnavailable => '这个连接导不了';
 
   @override
-  String get featuresExportRemoteHint => '经 DSH Remote 中转时拿不到日志，可以在电脑上的网页版导出';
+  String get featuresExportRemoteHint => '当前连接不支持此处导出；请在主机的 DSH Web 导出。';
 
   @override
   String get featuresExportShareHint => '附在问题反馈里，或发给自己';
@@ -9911,7 +9905,7 @@ class L10nZh extends L10n {
   String get featuresExportSaveDownloads => '存到「下载」';
 
   @override
-  String get featuresExportDownloadsHint => '存进 下载/DSH-Go';
+  String get featuresExportDownloadsHint => '存进 下载/AIWorld-Phone';
 
   @override
   String get featuresExportContents => '含这个对话和子代理的全部记录与附件';
@@ -10185,7 +10179,7 @@ class L10nZh extends L10n {
   String get harmonyPageUnavailable => '这个版本没有这个页面';
 
   @override
-  String get harmonyNotificationSettingsFailed => '没能打开系统设置。到「设置 → 通知和状态栏 → DSH Go」里开启';
+  String get harmonyNotificationSettingsFailed => '没能打开系统设置。到「设置 → 通知和状态栏 → AI世界手机端」里开启';
 
   @override
   String get harmonySearchUnavailable => '这个版本没有这项功能';
@@ -10204,7 +10198,7 @@ class L10nZh extends L10n {
 
   @override
   String get harmonyCredentialsClearBody =>
-      '重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥、论坛登录都会被删除，需要重新填写或登录。已发布的分享链接还在，但这台手机上删不掉了。对话和主机列表会保留。此操作无法撤销。';
+      '清除后，需要重新填写已保存的 API key、SSH 密码和私钥，或重新登录。已发布的分享链接仍然有效，但这台手机将无法删除它们。对话和主机列表会保留。此操作无法撤销。';
 
   @override
   String get harmonyCredentialsClearAction => '清除密钥';
@@ -10318,7 +10312,7 @@ class L10nZh extends L10n {
   String get harmonyLiveBlockedTitle => '系统没有允许进度通知';
 
   @override
-  String get harmonyLiveBlockedText => '在系统设置里为 DSH Go 打开通知';
+  String get harmonyLiveBlockedText => '在系统设置里为 AI世界手机端 打开通知';
 
   @override
   String get harmonyAlertsOffTitle => '提醒通知已关闭';
@@ -10464,6 +10458,9 @@ class L10nZh extends L10n {
   String get hostDetailsSshNetworkHint => '通过 SSH 隧道连接。此连接不提供 LAN / P2P 路径检测或延迟测量。';
 
   @override
+  String get hubAboutForkNotice => '基于 ccch1mneyyy 的 DSH Go 修改，沿用 AGPL-3.0。';
+
+  @override
   String get hubSessionDetails => '对话详情';
 
   @override
@@ -10578,7 +10575,7 @@ class L10nZh extends L10n {
   String get hubSettingsStorageAllow => '允许读写';
 
   @override
-  String get hubSettingsStorageDenied => '没有拿到存储权限。到系统设置里给 DSH Go 开启「所有文件访问」后再试';
+  String get hubSettingsStorageDenied => '没有拿到存储权限。到系统设置里给 AI世界手机端 开启「所有文件访问」后再试';
 
   @override
   String get hubSettingsRestartRequired => '重启引擎后生效';
@@ -10939,10 +10936,10 @@ class L10nZh extends L10n {
   String get hubTableTintNoneHint => '只剩网格线，最轻';
 
   @override
-  String get hubAbout => '关于 DSH Go';
+  String get hubAbout => '关于 AI世界手机端';
 
   @override
-  String get hubAboutAuthor => 'DSH Go 原作者';
+  String get hubAboutAuthor => 'AI世界手机端 原作者';
 
   @override
   String get hubAboutBilibili => 'B站主页';
@@ -10951,7 +10948,7 @@ class L10nZh extends L10n {
   String get hubAboutX => 'X 主页';
 
   @override
-  String get hubAboutGithub => 'GitHub 主页';
+  String get hubAboutGithub => '项目源码';
 
   @override
   String get hubAboutNewVersion => '有新版本';
@@ -11021,7 +11018,7 @@ class L10nZh extends L10n {
   String get iosSaveToFiles => '存到「文件」';
 
   @override
-  String get iosFilesFolderHint => '文件 App 的 DSH Go 文件夹';
+  String get iosFilesFolderHint => '文件 App 的 AI世界手机端 文件夹';
 
   @override
   String get iosSavingToFiles => '正在存到「文件」…';
@@ -11033,7 +11030,7 @@ class L10nZh extends L10n {
   String get iosEnableBanners => '横幅不弹时，到系统设置打开「横幅」';
 
   @override
-  String get iosNotificationSettingsFailed => '没能打开系统设置。到「设置 → DSH Go → 通知」里开启';
+  String get iosNotificationSettingsFailed => '没能打开系统设置。到「设置 → AI世界手机端 → 通知」里开启';
 
   @override
   String get iosVoiceSystemHint => '使用系统的语音识别';
@@ -11284,7 +11281,7 @@ class L10nZh extends L10n {
 
   @override
   String get iosSpeechCallEndNoRecognizerSignedIn =>
-      '当前连接不能用已登录账号识别通话录音（例如经 DSH Remote 中继）；请填写 DeepSeek API Key 或配置其他可用的云端识别。iOS 暂不提供本地语音模型下载。';
+      '当前连接不能用已登录账号识别通话录音。请填写 DeepSeek API Key 或配置其他云端识别。iOS 暂不提供本地语音模型下载。';
 
   @override
   String get iosPhoneLinkErrorPairingRejected => '手机不认这份配对凭据。重新生成一份再导入。';
@@ -11479,7 +11476,7 @@ class L10nZh extends L10n {
   String get iconShortcutAdd => '添加到桌面';
 
   @override
-  String get iconShortcutNote => '系统不允许把桌面图标换成任意图片，这里会另放一个打开 DSH Go 的快捷方式；部分桌面会在它的角上加一个小标';
+  String get iconShortcutNote => '系统不允许把桌面图标换成任意图片，这里会另放一个打开 AI世界手机端 的快捷方式；部分桌面会在它的角上加一个小标';
 
   @override
   String get iconShortcutAdded => '已添加到桌面';
@@ -11488,7 +11485,7 @@ class L10nZh extends L10n {
   String get iconShortcutConfirm => '在弹出的窗口里确认';
 
   @override
-  String get iconShortcutNoDialog => '没有弹窗？在系统设置里允许 DSH Go 创建桌面快捷方式';
+  String get iconShortcutNoDialog => '没有弹窗？在系统设置里允许 AI世界手机端 创建桌面快捷方式';
 
   @override
   String get iconShortcutSettings => '去设置';
@@ -11686,16 +11683,16 @@ class L10nZh extends L10n {
   String get liveChipFailed => '出错';
 
   @override
-  String get livePublicRunning => 'DSH 正在干活';
+  String get livePublicRunning => 'AI世界手机端 正在干活';
 
   @override
-  String get livePublicWaiting => 'DSH 在等你处理';
+  String get livePublicWaiting => 'AI世界手机端 在等你处理';
 
   @override
-  String get livePublicDone => 'DSH 做完了';
+  String get livePublicDone => 'AI世界手机端 做完了';
 
   @override
-  String get livePublicFailed => 'DSH 出错了';
+  String get livePublicFailed => 'AI世界手机端 出错了';
 
   @override
   String get liveSettingsTitle => '实时活动';
@@ -11717,7 +11714,7 @@ class L10nZh extends L10n {
   String get liveBlockedTitle => '系统没有允许实时活动';
 
   @override
-  String get liveBlockedText => '在系统设置里为 DSH Go 打开「实时活动」（有的手机叫「在流体云中显示」）';
+  String get liveBlockedText => '在系统设置里为 AI世界手机端 打开「实时活动」（有的手机叫「在流体云中显示」）';
 
   @override
   String get liveStop => '停止';
@@ -11726,7 +11723,7 @@ class L10nZh extends L10n {
   String get liveStale => '暂停更新 · 打开 App 查看';
 
   @override
-  String get liveIosSubtitle => '干活、等你处理时，在灵动岛和锁屏上显示宠物、进度和用时';
+  String get liveIosSubtitle => '处理任务或等待回复时，在灵动岛和锁屏上显示进度和用时';
 
   @override
   String get liveIosFooter =>
@@ -11736,7 +11733,7 @@ class L10nZh extends L10n {
   String get liveIosUnsupported => '需要 iOS 16.2 或更高版本';
 
   @override
-  String get liveIosBlockedText => '在「设置」→「DSH Go」里打开「实时活动」';
+  String get liveIosBlockedText => '在「设置」→「AI世界手机端」里打开「实时活动」';
 
   @override
   String get localeTitle => '语言';
@@ -11853,7 +11850,7 @@ class L10nZh extends L10n {
   String get engineCapNodeScripts => 'Node 脚本';
 
   @override
-  String get engineCapMarket => '安装市场插件';
+  String get engineCapMarket => '安装目录插件';
 
   @override
   String get engineCapBackground => '切到后台时';
@@ -11871,10 +11868,10 @@ class L10nZh extends L10n {
   String get engineCapNone => '不可用';
 
   @override
-  String get marketInstallRefused => '这个引擎不能安装市场插件';
+  String get marketInstallRefused => '当前引擎无法安装插件';
 
   @override
-  String get localEnvChooseUseTitle => '想怎么用 dsh-Go？';
+  String get localEnvChooseUseTitle => '想怎么用 AI世界手机端？';
 
   @override
   String get localEnvTavernTitle => '和角色聊天';
@@ -11886,7 +11883,7 @@ class L10nZh extends L10n {
   String get marketSectionOfficial => '官方';
 
   @override
-  String get marketSectionAdapted => '适配 DSH Go';
+  String get marketSectionAdapted => '适配 AI世界手机端';
 
   @override
   String get marketSectionAll => '全部';
@@ -11904,7 +11901,7 @@ class L10nZh extends L10n {
   String get marketTierOfficial => '官方';
 
   @override
-  String get marketTierAdapted => '适配 DSH Go';
+  String get marketTierAdapted => '适配 AI世界手机端';
 
   @override
   String get marketRiskMedium => '中风险';
@@ -11949,10 +11946,10 @@ class L10nZh extends L10n {
   String get marketFlagObfuscatedBody => '有压缩或混淆过的大文件，看不出它做什么';
 
   @override
-  String get marketFlagNotAdapted => '未适配 DSH Go';
+  String get marketFlagNotAdapted => '未适配 AI世界手机端';
 
   @override
-  String get marketFlagNotAdaptedBody => '没有声明 DSH Go 原生协议，在 App 里没有原生界面';
+  String get marketFlagNotAdaptedBody => '没有声明 AI世界手机端 原生协议，在 App 里没有原生界面';
 
   @override
   String get marketFlagOtherBody => '自动检查报告的其他特征';
@@ -11988,11 +11985,11 @@ class L10nZh extends L10n {
   String get marketPinnedVersion => '锁定版本';
 
   @override
-  String get marketRequiresApp => '需要 DSH Go';
+  String get marketRequiresApp => '需要 AI世界手机端';
 
   @override
   String marketNeedsApp(String version) {
-    return '需要 DSH Go $version 或更高版本';
+    return '需要 AI世界手机端 $version 或更高版本';
   }
 
   @override
@@ -12003,7 +12000,7 @@ class L10nZh extends L10n {
 
   @override
   String marketBlockedMessage(String version) {
-    return '已安装的 $version 已从插件市场下架，建议卸载';
+    return '已安装的 $version 已撤下，建议卸载。';
   }
 
   @override
@@ -12020,7 +12017,7 @@ class L10nZh extends L10n {
 
   @override
   String marketMismatchMessage(String version) {
-    return 'npm 上的 $version 和插件市场检查过的不是同一个包，已停止安装';
+    return 'npm 上的 $version 与审核记录不一致，安装已取消。';
   }
 
   @override
@@ -12668,7 +12665,7 @@ class L10nZh extends L10n {
   String get performanceLightHint => '减少常驻效果和资源占用';
 
   @override
-  String get performanceChoiceHint => '手动选择的宠物和引擎设置优先';
+  String get performanceChoiceHint => '手动选择的引擎设置优先';
 
   @override
   String get performanceCooling => '正在减少效果，降温后恢复';
@@ -12770,7 +12767,7 @@ class L10nZh extends L10n {
   String get phoneDiagnosticsSave => '存到「下载」';
 
   @override
-  String get phoneDiagnosticsSaveHint => '存进 下载/DSH-Go';
+  String get phoneDiagnosticsSaveHint => '存进 下载/AIWorld-Phone';
 
   @override
   String get phoneDiagnosticsNote => '含版本、设备、日志和最近一次崩溃，不含 Key 和令牌';
@@ -12911,7 +12908,7 @@ class L10nZh extends L10n {
   String get phoneEngineError => '出错了';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'App 内的运行环境包已损坏，请重新安装 App';
+  String get phoneEngineRuntimeCorrupt => 'AI世界手机端 内的运行环境包已损坏，请重新安装 AI世界手机端';
 
   @override
   String get phoneEngineExited => '引擎意外退出了';
@@ -12920,10 +12917,10 @@ class L10nZh extends L10n {
   String get phoneEngineRuntimeMissing => '运行环境还没有安装';
 
   @override
-  String get phoneEngineSafeUnsupported => '这个版本的运行环境不支持安全模式，请更新 App';
+  String get phoneEngineSafeUnsupported => '这个版本的运行环境不支持安全模式，请更新 AI世界手机端';
 
   @override
-  String get phoneEngineRuntimeIncomplete => 'App 内的运行环境包不完整，请重新安装 App';
+  String get phoneEngineRuntimeIncomplete => 'AI世界手机端 内的运行环境包不完整，请重新安装 AI世界手机端';
 
   @override
   String get phoneLogEmpty => '还没有日志';
@@ -13043,7 +13040,7 @@ class L10nZh extends L10n {
   String get phoneAppRulesTitle => '应用名单';
 
   @override
-  String get phoneAppRulesSubtitle => '没列出的 App 照常处理，敏感操作仍先问你';
+  String get phoneAppRulesSubtitle => '只允许系统日历、时钟和你手动添加的应用';
 
   @override
   String get phoneAppRulesUnavailable => '读不到应用名单';
@@ -13126,7 +13123,7 @@ class L10nZh extends L10n {
   String get phoneDndEnabled => '不打扰模式已启用';
 
   @override
-  String get phoneDndShizukuPermissionFailed => '没有拿到授权。可以在 Shizuku 的「应用管理」里给 DSH Go 授权';
+  String get phoneDndShizukuPermissionFailed => '没有拿到授权。可以在 Shizuku 的「应用管理」里给 AI世界手机端 授权';
 
   @override
   String get phoneDndPairedConnect => '配对成功，点「连接」';
@@ -13228,10 +13225,10 @@ class L10nZh extends L10n {
   String get phoneDndRootWaiting => '正在等待 root 授权，请在 root 管理器的弹窗里选择。';
 
   @override
-  String get phoneDndRootConnected => 'root 已连接。断开后要回到这里再选一次；打开「更多设置」中的「保持 root 通道」，DSH Go 才会自己再去申请。';
+  String get phoneDndRootConnected => 'root 已连接。断开后要回到这里再选一次；打开「更多设置」中的「保持 root 通道」，AI世界手机端 才会自己再去申请。';
 
   @override
-  String get phoneDndRootConnectedKept => 'root 已连接。断开后 DSH Go 会自己向 root 管理器再次申请。';
+  String get phoneDndRootConnectedKept => 'root 已连接。断开后 AI世界手机端 会自己向 root 管理器再次申请。';
 
   @override
   String get phoneDndRootRetry => '重新申请 root 授权';
@@ -13246,10 +13243,10 @@ class L10nZh extends L10n {
   String get phoneDndStartShizuku => '打开 Shizuku，按里面「通过无线调试启动」的说明做一遍（要连 Wi‑Fi）。回到这里会自动刷新。';
 
   @override
-  String get phoneDndGrantShizukuHint => 'Shizuku 已在运行，还要给 DSH Go 授权。';
+  String get phoneDndGrantShizukuHint => 'Shizuku 已在运行，还要给 AI世界手机端 授权。';
 
   @override
-  String get phoneDndGrantShizuku => '授权给 DSH Go';
+  String get phoneDndGrantShizuku => '授权给 AI世界手机端';
 
   @override
   String get phoneDndShizukuAllSet => 'Shizuku 已启动并授权，接下来连接后台屏。';
@@ -13261,7 +13258,7 @@ class L10nZh extends L10n {
   String get phoneDndShizukuRunning => 'Shizuku 正在运行';
 
   @override
-  String get phoneDndShizukuGranted => '已授权给 DSH Go';
+  String get phoneDndShizukuGranted => '已授权给 AI世界手机端';
 
   @override
   String get phoneDndShizukuCompatibility => '这版 Android 与官方版 Shizuku 存在兼容问题。';
@@ -13282,13 +13279,13 @@ class L10nZh extends L10n {
   String get phoneDndWirelessDebuggingStep => '在开发者选项里打开「无线调试」，要连着 Wi‑Fi。开发者选项一般在「系统」或「其他设置」里。';
 
   @override
-  String get phoneDndStartPairingStep => '回到这里点「开始配对」，DSH 会发一条通知。';
+  String get phoneDndStartPairingStep => '回到这里点「开始配对」，AI世界手机端 会发一条通知。';
 
   @override
   String get phoneDndGetPairingCodeStep => '在「无线调试」里点「使用配对码配对设备」，屏幕上会出现 6 位配对码。';
 
   @override
-  String get phoneDndEnterPairingCodeStep => '下拉通知栏，把配对码填进 DSH 的通知。配对成功后点「连接」。';
+  String get phoneDndEnterPairingCodeStep => '下拉通知栏，把配对码填进 AI世界手机端 的通知。配对成功后点「连接」。';
 
   @override
   String get phoneDndStartPairing => '开始配对';
@@ -13366,10 +13363,10 @@ class L10nZh extends L10n {
   String get phoneDisabled => '已关闭';
 
   @override
-  String get phoneOpenAccessibilityFailed => '打不开系统设置，请到「设置 → 无障碍」里找到 DSH';
+  String get phoneOpenAccessibilityFailed => '打不开系统设置，请到「设置 → 无障碍」里找到 「AI世界手机端 手机操控」';
 
   @override
-  String get phoneOpenAppInfoFailed => '打不开应用信息，请到「设置 → 应用」里找到 DSH Go';
+  String get phoneOpenAppInfoFailed => '打不开应用信息，请到「设置 → 应用」里找到 AI世界手机端';
 
   @override
   String get phoneStopFailed => '没能停止，可以点悬浮条或通知上的「停止」';
@@ -13606,28 +13603,28 @@ class L10nZh extends L10n {
   String get phoneRestrictedOpenOverlay => '去开悬浮窗';
 
   @override
-  String get phoneRestrictedTryAccessibility => '先去「无障碍」里点一次 DSH 的开关，看到「受限制的设置」提示后点「确定」。做过这一步，下面的选项才会出现。';
+  String get phoneRestrictedTryAccessibility => '先去「无障碍」里点一次 「AI世界手机端 手机操控」 的开关，看到「受限制的设置」提示后点「确定」。做过这一步，下面的选项才会出现。';
 
   @override
   String get phoneRestrictedOpenInfoStep => '回到这里，点「打开应用信息」。';
 
   @override
-  String get phoneRestrictedBackAccessibility => '回到「无障碍」，打开 DSH。';
+  String get phoneRestrictedBackAccessibility => '回到「无障碍」，打开 「AI世界手机端 手机操控」。';
 
   @override
   String get phoneRestrictedMenuStep => '点右上角的三个点，选「允许受限制的设置」，按提示验证锁屏密码。';
 
   @override
-  String get phoneRestrictedTryOverlay => '先去「悬浮窗」设置里点一次 DSH Go 的开关，看到「受限制的设置」提示后点「确定」。做过这一步，下面的选项才会出现。';
+  String get phoneRestrictedTryOverlay => '先去「悬浮窗」设置里点一次 AI世界手机端 的开关，看到「受限制的设置」提示后点「确定」。做过这一步，下面的选项才会出现。';
 
   @override
-  String get phoneRestrictedBackOverlay => '回到「悬浮窗」设置，打开 DSH Go。';
+  String get phoneRestrictedBackOverlay => '回到「悬浮窗」设置，打开 AI世界手机端。';
 
   @override
-  String get phoneRestrictedHuaweiOverlay => '华为 HarmonyOS 4 及更早的系统大多没有这一步，直接去「悬浮窗」设置打开 DSH Go。';
+  String get phoneRestrictedHuaweiOverlay => '华为 HarmonyOS 4 及更早的系统大多没有这一步，直接去「悬浮窗」设置打开 AI世界手机端。';
 
   @override
-  String get phoneRestrictedHuaweiAccessibility => '华为 HarmonyOS 4 及更早的系统大多没有这一步，直接去「无障碍」打开 DSH。';
+  String get phoneRestrictedHuaweiAccessibility => '华为 HarmonyOS 4 及更早的系统大多没有这一步，直接去「无障碍」打开 「AI世界手机端 手机操控」。';
 
   @override
   String get phoneRestrictedVivoNote => '不同 OriginOS 版本位置可能不同。右上角没有三个点时，把应用信息页往下翻到底找一找。';
@@ -13636,7 +13633,8 @@ class L10nZh extends L10n {
   String get phoneRestrictedAdvancedStep => '在「高级设置」里找到「允许受限制的设置」，打开它。';
 
   @override
-  String get phoneRestrictedOppoNote => 'ColorOS 有时找不到这个选项。这时用系统自带的「文件管理」找到 DSH 的安装包，点它覆盖安装一次（不用卸载，对话和设置都在），再去开无障碍。';
+  String get phoneRestrictedOppoNote =>
+      'ColorOS 有时找不到这个选项。这时用系统自带的「文件管理」找到 AI世界手机端 的安装包，点它覆盖安装一次（不用卸载，对话和设置都在），再去开无障碍。';
 
   @override
   String get phoneRestrictedHuaweiNote => '如果在无障碍里看到「受限制的设置」提示，按「原生 / 其他」的步骤做。';
@@ -14066,7 +14064,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get phoneAppRulesLoosenBody => '银行、支付类 App 会检测自动操作，可能限制登录甚至冻结账号；DSH 默认不输密码、不付款。';
+  String get phoneAppRulesLoosenBody => '银行、支付类 App 会检测自动操作，可能限制登录甚至冻结账号；AI世界手机端 默认不输密码、不付款。';
 
   @override
   String get phoneAppRulesSkipStepsBody => '微信这类 App 有风控，曾有手机助手操作后账号被强制下线。改成照常后，只有发消息这类操作还会先问你。';
@@ -14110,7 +14108,7 @@ class L10nZh extends L10n {
   String get phoneControlEnabledPending => '已开启，引擎启动后生效';
 
   @override
-  String get phoneReturnAfterDone => '完成后返回 DSH Go';
+  String get phoneReturnAfterDone => '完成后返回 AI世界手机端';
 
   @override
   String get phoneReturnAfterDoneHint => '收起悬浮条，回到对话看结果';
@@ -14350,7 +14348,7 @@ class L10nZh extends L10n {
   String get phoneSelfCheckSaving => '保存中…';
 
   @override
-  String get phoneSelfCheckSaved => '报告已存入下载/DSH-Go。';
+  String get phoneSelfCheckSaved => '报告已存入下载/AIWorld-Phone。';
 
   @override
   String get phoneSelfCheckSaveFailed => '报告保存失败。';
@@ -14538,7 +14536,7 @@ class L10nZh extends L10n {
 
   @override
   String get phoneLocalOcrDetails =>
-      '默认开启。关闭时，文字识别请求不会触发 SDK 加载或初始化；Remote 扫码配对会独立按需初始化共用的 SDK，不会开启文字识别。截图和识别文字可能发送给你配置的模型。关闭后不再开始新的本机文字识别；已经开始的识别可能仍在收尾。关闭不会卸载 SDK，也不承诺清除或停止发送此前积累的 SDK 统计。';
+      '默认开启。关闭时，文字识别请求不会触发 SDK 加载或初始化；截图和识别文字可能发送给你配置的模型。关闭后不再开始新的本机文字识别；已经开始的识别可能仍在收尾。关闭不会卸载 SDK，也不承诺清除或停止发送此前积累的 SDK 统计。';
 
   @override
   String get phoneBackgroundParallelTitle => '后台任务上限';
@@ -14642,13 +14640,13 @@ class L10nZh extends L10n {
   String get phoneBackgroundGuideSubtitle => '让确认卡和任务结果及时出现';
 
   @override
-  String get phoneBackgroundGuideBody => '需要你确认时，会显示 DSH Go 卡片。卡片不可用时会尝试通知或回到 App。请在系统设置中允许手机操控通知和弹出提醒。';
+  String get phoneBackgroundGuideBody => '需要你确认时，会显示 AI世界手机端 卡片。卡片不可用时会尝试通知或回到 App。请在系统设置中允许手机操控通知和弹出提醒。';
 
   @override
-  String get phoneBackgroundOemHint => '在 DSH Go 的系统权限页检查「后台弹出界面」（若提供）。允许后可改善自动返回；菜单名称随系统版本变化。';
+  String get phoneBackgroundOemHint => '在 AI世界手机端 的系统权限页检查「后台弹出界面」（若提供）。允许后可改善自动返回；菜单名称随系统版本变化。';
 
   @override
-  String get phoneBackgroundReturnHint => '如果任务完成后没有自动返回，可点通知「任务完成 · 查看结果」。系统关闭通知或限制后台弹出时，可能需要手动打开 DSH Go。';
+  String get phoneBackgroundReturnHint => '如果任务完成后没有自动返回，可点通知「任务完成 · 查看结果」。系统关闭通知或限制后台弹出时，可能需要手动打开 AI世界手机端。';
 
   @override
   String get phoneBackgroundGotIt => '知道了';
@@ -14660,7 +14658,7 @@ class L10nZh extends L10n {
   String get phoneBackgroundNotificationBlocked => '请允许手机操控通知的弹出提醒';
 
   @override
-  String get phonePrivilegedUpgrade => '此版本尚不支持该特权通道，请更新 DSH Go 后使用。';
+  String get phonePrivilegedUpgrade => '此版本尚不支持该特权通道，请更新 AI世界手机端 后使用。';
 
   @override
   String get phonePrivilegedSui => 'Sui';
@@ -14693,11 +14691,11 @@ class L10nZh extends L10n {
   String get phonePrivilegedSuggested => '建议';
 
   @override
-  String get phonePrivilegedRootRiskTitle => '给 DSH Go root 权限？';
+  String get phonePrivilegedRootRiskTitle => '给 AI世界手机端 root 权限？';
 
   @override
   String get phonePrivilegedRootRiskBody =>
-      'root 管理器（Magisk、KernelSU 或 APatch）会弹窗问你。允许后，DSH Go 以 root 运行自己的后台服务；只有打开「保持 root 通道」，断开或重启后才会自己再去申请。';
+      'root 管理器（Magisk、KernelSU 或 APatch）会弹窗问你。允许后，AI世界手机端 以 root 运行自己的后台服务；只有打开「保持 root 通道」，断开或重启后才会自己再去申请。';
 
   @override
   String phoneKeepTitle(String mode) {
@@ -14712,13 +14710,13 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get phoneKeepRootDescription => '断开、重开 App 或重启手机后，DSH Go 会自己再向 root 管理器申请；给不给仍由管理器决定。';
+  String get phoneKeepRootDescription => '断开、重开 App 或重启手机后，AI世界手机端 会自己再向 root 管理器申请；给不给仍由管理器决定。';
 
   @override
-  String get phoneKeepSharedDescription => '断开、重开 App 或重启手机后，DSH Go 用已有的授权自己连回去，不会替你申请授权。';
+  String get phoneKeepSharedDescription => '断开、重开 App 或重启手机后，AI世界手机端 用已有的授权自己连回去，不会替你申请授权。';
 
   @override
-  String get phoneKeepAdbDescription => '断开、重开 App 或重启手机后，DSH Go 用已有的配对在 Wi‑Fi 下自己连回去；有「自动恢复无障碍」的权限时，还会试着打开一次无线调试。';
+  String get phoneKeepAdbDescription => '断开、重开 App 或重启手机后，AI世界手机端 用已有的配对在 Wi‑Fi 下自己连回去；有「自动恢复无障碍」的权限时，还会试着打开一次无线调试。';
 
   @override
   String get phoneKeepRestoring => '正在重新连接';
@@ -14948,7 +14946,7 @@ class L10nZh extends L10n {
   String get searchKwPhoneSkills => '技能、学会、熟练、沉淀、存成技能、做法';
 
   @override
-  String get phoneModeTitle => '选择确认方式';
+  String get phoneModeTitle => 'AI世界手机端的确认方式';
 
   @override
   String get phoneModeMessage => '随时可在设置里更改';
@@ -14969,7 +14967,7 @@ class L10nZh extends L10n {
   String get phoneModeAutoNoteTitle => '这些仍由你来操作';
 
   @override
-  String get phoneModeAutoNote => '系统设置和权限页面、密码和验证码、DSH Go 自身仍由你来操作；银行、支付类 App 默认不碰，可在设置里调整。';
+  String get phoneModeAutoNote => '系统设置和权限页面、密码和验证码、AI世界手机端 自身仍由你来操作；银行、支付类 App 默认不碰，可在设置里调整。';
 
   @override
   String get phoneModeAutoUnlockNote => '如需让 AI 操作系统设置、密码等，可在 设置 › 手机操控 › 解除限制 中开启。';
@@ -14987,7 +14985,7 @@ class L10nZh extends L10n {
   String get phoneYoursSecrets => '密码和验证码';
 
   @override
-  String get phoneYoursOwnApp => 'DSH Go 自身';
+  String get phoneYoursOwnApp => 'AI世界手机端 自身';
 
   @override
   String get phoneYoursDenyList => '应用名单里「不碰」的 App，默认含银行、支付类';
@@ -15011,10 +15009,10 @@ class L10nZh extends L10n {
   String get phoneUnlockSecretsHint => '填写密码、验证码和支付密码';
 
   @override
-  String get phoneUnlockOwnApp => 'DSH Go 自身';
+  String get phoneUnlockOwnApp => 'AI世界手机端 自身';
 
   @override
-  String get phoneUnlockOwnAppHint => '在 DSH Go 里点按和输入';
+  String get phoneUnlockOwnAppHint => '在 AI世界手机端 里点按和输入';
 
   @override
   String get phoneUnlockBusy => '任务进行中，结束后才能开启';
@@ -15047,7 +15045,7 @@ class L10nZh extends L10n {
   String get phoneUnlockConfirmSecretsTitle => '允许 AI 填写密码和验证码？';
 
   @override
-  String get phoneUnlockConfirmOwnAppTitle => '允许 AI 操作 DSH Go 自身？';
+  String get phoneUnlockConfirmOwnAppTitle => '允许 AI 操作 AI世界手机端 自身？';
 
   @override
   String get phoneUnlockCanTitle => '开启后，AI 可以';
@@ -15089,10 +15087,10 @@ class L10nZh extends L10n {
   String get phoneUnlockSecretsRisk2 => '可能完成你并不想要的付款或转账';
 
   @override
-  String get phoneUnlockOwnAppCan1 => '在 DSH Go 里点按和输入，包括修改设置';
+  String get phoneUnlockOwnAppCan1 => '在 AI世界手机端 里点按和输入，包括修改设置';
 
   @override
-  String get phoneUnlockOwnAppCan2 => '读取 DSH Go 界面上的对话和设置';
+  String get phoneUnlockOwnAppCan2 => '读取 AI世界手机端 界面上的对话和设置';
 
   @override
   String get phoneUnlockOwnAppRisk1 => '恶意指令可能诱导 AI 批准它自己发起的操作，或关掉确认';
@@ -15107,7 +15105,7 @@ class L10nZh extends L10n {
   String get phoneUnlockDisclaimer2 => 'AI 可能被网页、消息或文件中的内容误导。';
 
   @override
-  String get phoneUnlockDisclaimer3 => '由此造成的账号、资金、数据或设备损失由你自行承担，DSH Go 及其开发者不承担责任。';
+  String get phoneUnlockDisclaimer3 => '由此造成的账号、资金、数据或设备损失由你自行承担，AI世界手机端 及其开发者不承担责任。';
 
   @override
   String get phoneUnlockDisclaimer4 => '建议只在需要时临时开启，用完关闭。';
@@ -15606,7 +15604,7 @@ class L10nZh extends L10n {
   String get pluginsFileWriteFailed => '没能写入文件';
 
   @override
-  String get pluginsProfileTitle => 'DSH Go 配置';
+  String get pluginsProfileTitle => 'AI世界手机端 配置';
 
   @override
   String get pluginsGistTokenInvalid => 'GitHub 令牌无效或没有 Gist 权限';
@@ -15951,7 +15949,7 @@ class L10nZh extends L10n {
 
   @override
   String pluginsRelayToggleOnly(String host) {
-    return '$host · 经中转只能开关，安装请在那台电脑上进行';
+    return '$host · 只能启用或停用插件。请在主机上安装。';
   }
 
   @override
@@ -15963,7 +15961,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get pluginsOfflineDescription => '引擎运行后显示已装插件，插件市场现在就能逛';
+  String get pluginsOfflineDescription => '引擎运行后显示已装插件';
 
   @override
   String get pluginsIconChanged => '桌面图标已选择，回到桌面后更新';
@@ -16190,7 +16188,7 @@ class L10nZh extends L10n {
   String get pluginsNotifications => '通知';
 
   @override
-  String get pluginsNotificationSettingsFailed => '没能打开系统设置。到「设置 → 应用 → DSH Go → 通知」里开启';
+  String get pluginsNotificationSettingsFailed => '没能打开系统设置。到「设置 → 应用 → AI世界手机端 → 通知」里开启';
 
   @override
   String get pluginsSystemNotificationsOff => '系统通知已关闭';
@@ -16444,7 +16442,7 @@ class L10nZh extends L10n {
   String get pluginsShareOpenFailed => '没能打开这个分享码';
 
   @override
-  String get pluginsPluginShareTitle => 'DSH Go 插件';
+  String get pluginsPluginShareTitle => 'AI世界手机端 插件';
 
   @override
   String get pluginsShareSheetOpenFailed => '没能打开分享';
@@ -16523,7 +16521,7 @@ class L10nZh extends L10n {
 
   @override
   String pluginsRelayCommandInstruction(String host) {
-    return '经 DSH Remote 中转时只能开关插件。在$host的终端里运行：';
+    return '在主机 $host 上运行下方命令';
   }
 
   @override
@@ -16704,7 +16702,7 @@ class L10nZh extends L10n {
 
   @override
   String plugslotsIssueNeedsApp(String version) {
-    return '需要 DSH Go $version 或更新版本';
+    return '需要 AI世界手机端 $version 或更新版本';
   }
 
   @override
@@ -17187,7 +17185,7 @@ class L10nZh extends L10n {
   String get remoteErrHostNotOwned => '主机不在你的 DSH Remote 账号下';
 
   @override
-  String get remoteErrUpdateNeeded => '版本不匹配，请更新 DSH Go 和主机上的远程插件';
+  String get remoteErrUpdateNeeded => '版本不匹配，请更新 AI世界手机端 和主机上的远程插件';
 
   @override
   String get remoteErrVersionIncompatible => '主机上的 DSH 或远程插件需要更新';
@@ -17835,7 +17833,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get remoteHostKeyChangeWarning => '之后指纹一旦变化，App 会拒绝连接。';
+  String get remoteHostKeyChangeWarning => '之后指纹一旦变化，AI世界手机端 会拒绝连接。';
 
   @override
   String get remoteHostKeyTrustAgain => '重新信任';
@@ -17872,7 +17870,7 @@ class L10nZh extends L10n {
   String get remoteManageHosts => '管理远程主机';
 
   @override
-  String get remoteConnectionMethods => '通过 SSH 或 DSH Remote';
+  String get remoteConnectionMethods => '通过 SSH 连接';
 
   @override
   String get remoteRelayLoginRequired => '填写服务器地址、邮箱和密码';
@@ -17899,7 +17897,7 @@ class L10nZh extends L10n {
   String get remotePassword => '密码';
 
   @override
-  String get remoteRestoreServer => '改回默认服务器 dsh.r2049.cn';
+  String get remoteRestoreServer => '改回默认服务器';
 
   @override
   String get remoteConsole => '远程控制台';
@@ -17923,7 +17921,7 @@ class L10nZh extends L10n {
   String get remoteWebConsole => '网页版远程控制台';
 
   @override
-  String get remoteWebConsoleProvider => 'dsh.r2049.cn · 第三方页面';
+  String get remoteWebConsoleProvider => '第三方页面';
 
   @override
   String remoteActiveHost(String name) {
@@ -18152,7 +18150,7 @@ class L10nZh extends L10n {
   String get remoteTestConnection => '测试连接';
 
   @override
-  String get remoteHostedUpdateRequired => '需要更新 App 才能打开';
+  String get remoteHostedUpdateRequired => '需要更新 AI世界手机端 才能打开';
 
   @override
   String get remoteHostedCannotOpen => '这个链接无法打开';
@@ -18451,7 +18449,7 @@ class L10nZh extends L10n {
 
   @override
   String remoteHostKeyVerifyCommand(String command) {
-    return '在那台主机上运行 $command 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。';
+    return '在那台主机上运行 $command 能看到同样的指纹。之后指纹一旦变化，AI世界手机端 会拒绝连接。';
   }
 
   @override
@@ -18620,7 +18618,7 @@ class L10nZh extends L10n {
   String get remotePairNeedsDeepSeek => '先登录 DeepSeek 账号';
 
   @override
-  String get remotePairNeedsDeepSeekBody => '扫码配对要先在 DSH Go 里登录 DeepSeek 账号。配对时只附带账号 ID 用来标记这台手机，不传密码、Cookie 或 Token。';
+  String get remotePairNeedsDeepSeekBody => '扫码配对要先在 AI世界手机端 里登录 DeepSeek 账号。配对时只附带账号 ID 用来标记这台手机，不传密码、Cookie 或 Token。';
 
   @override
   String get remotePairScanHint => '对准电脑上 Remote 插件显示的配对二维码';
@@ -18714,7 +18712,7 @@ class L10nZh extends L10n {
 
   @override
   String remotePairOtherServerBody(String server) {
-    return '这个二维码来自 $server，和 DSH Go 现在用的 Remote 服务器不同。切换过去继续吗？两个服务器的登录各自保留。';
+    return '这个二维码来自 $server，和 AI世界手机端 现在用的 Remote 服务器不同。切换过去继续吗？两个服务器的登录各自保留。';
   }
 
   @override
@@ -18724,7 +18722,7 @@ class L10nZh extends L10n {
   String get remotePairScanAgain => '重新扫码';
 
   @override
-  String get remotePairErrInvalidCode => '这不是 DSH Go 的配对二维码';
+  String get remotePairErrInvalidCode => '这不是 AI世界手机端 的配对二维码';
 
   @override
   String get remotePairErrOtherServer => '这个二维码来自另一个 Remote 服务器';
@@ -18786,7 +18784,7 @@ class L10nZh extends L10n {
   String get stateRemoteUploadLimit => '主机拒绝了上传，请检查文件大小或稍后重试';
 
   @override
-  String get stateRemoteUploadUnsupported => '这台主机不支持文件上传，请更新主机上的 Remote 插件后重连';
+  String get stateRemoteUploadUnsupported => '这台主机不支持文件上传。';
 
   @override
   String get stateRemoteUploadTooLarge => '文件超过远程上传协议的大小上限';
@@ -18810,7 +18808,7 @@ class L10nZh extends L10n {
   String get remoteWebPairingRequired => '连接授权失效，请重新连接或配对主机。';
 
   @override
-  String get remoteWebHostNotReady => '主机网页版尚未就绪。请启动 DSH Web，并将 Remote 插件更新到 0.6.6 或更新版本。';
+  String get remoteWebHostNotReady => '主机网页版尚未就绪。请启动 DSH Web 后重试。';
 
   @override
   String get remoteWebReconnect => '连接已断开，请重新连接主机后再打开。';
@@ -18861,7 +18859,7 @@ class L10nZh extends L10n {
   String get riskPetOverlayTitle => '显示在其他应用上层？';
 
   @override
-  String get riskPetOverlayBody => '要在系统设置里为 DSH Go 打开「显示在其他应用上层」，宠物才能出现在别的 App 上。';
+  String get riskPetOverlayBody => '要在系统设置里为 AI世界手机端 打开「显示在其他应用上层」，宠物才能出现在别的 App 上。';
 
   @override
   String get riskPetOverlayAction => '去设置';
@@ -18877,19 +18875,19 @@ class L10nZh extends L10n {
 
   @override
   String askAiAboutApp(String question) {
-    return '关于 DSH Go App：$question';
+    return '关于 AI世界手机端 App：$question';
   }
 
   @override
   String askAiWithGuide(String question) {
-    return '关于 DSH Go App：$question\n请按附件里的使用说明回答。';
+    return '关于 AI世界手机端 App：$question\n请按附件里的使用说明回答。';
   }
 
   @override
-  String get askAiNoGuide => '这台主机没有 DSH Go 使用说明，回答可能不准确';
+  String get askAiNoGuide => '这台主机没有 AI世界手机端 使用说明，回答可能不准确';
 
   @override
-  String get askAiQuestionOverview => 'DSH Go 能做什么？我该从哪里开始？';
+  String get askAiQuestionOverview => 'AI世界手机端 能做什么？我该从哪里开始？';
 
   @override
   String get askAiQuestionPhoneControl => '手机操控是怎么工作的？有什么风险？';
@@ -19043,7 +19041,7 @@ class L10nZh extends L10n {
   String get searchKwPluginInventory => '插件清单,已装插件';
 
   @override
-  String get searchKwPlugins => '扩展,市场,安装插件,插件市场';
+  String get searchKwPlugins => '扩展,安装,管理';
 
   @override
   String get searchKwAllFeatures => '功能,目录,所有功能';
@@ -19052,7 +19050,7 @@ class L10nZh extends L10n {
   String get searchKwAccount => '账号,余额,充值,登录,退出登录,API Key,用量,DeepSeek';
 
   @override
-  String get searchKwRemote => '远程,SSH,电脑,服务器,DSH Remote,连接电脑';
+  String get searchKwRemote => '远程,SSH,电脑,服务器,连接';
 
   @override
   String get searchKwPermission => '权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令';
@@ -19109,7 +19107,7 @@ class L10nZh extends L10n {
   String get searchKwHelp => '帮助,教程,问 AI,怎么用,说明';
 
   @override
-  String get searchKwCommunity => '交流群,QQ 群,论坛,反馈';
+  String get searchKwCommunity => '交流群,QQ 群,反馈';
 
   @override
   String get searchKwStar => 'GitHub,星标,点赞';
@@ -19285,7 +19283,7 @@ class L10nZh extends L10n {
   String get searchKwPrivacy => '隐私,数据,日志,分享,统计';
 
   @override
-  String get searchKwAbout => '关于,版本,更新,许可,dsh-go';
+  String get searchKwAbout => '关于,版本,更新,许可,AI世界手机端';
 
   @override
   String get searchKwPhoneConfirmEntry => '确认方式,手机操控,免确认';
@@ -19740,7 +19738,7 @@ class L10nZh extends L10n {
   String get shellUsageTermsTitle => '开源许可与使用';
 
   @override
-  String get shellUsageTermsBody => 'DSH Go 是基于 DeepSeek Harness 的非官方应用，项目源码按 AGPL-3.0 许可发布。你选择的模型、远程主机及插件适用各自的条款。';
+  String get shellUsageTermsBody => 'AI世界手机端 是基于 DeepSeek Harness 的非官方应用，项目源码按 AGPL-3.0 许可发布。你选择的模型、远程主机及插件适用各自的条款。';
 
   @override
   String get shellUsageDisclaimerTitle => '风险提示与免责声明';
@@ -19755,11 +19753,11 @@ class L10nZh extends L10n {
   String get shellUsagePrivacyBody => '本机运行不代表模型离线。使用云模型、远程主机或第三方插件时，相关数据可能由你所选的服务处理。开启读屏等功能后，相关内容也可能交给你使用的模型处理。';
 
   @override
-  String get shellUsagePrivacyStats => 'DSH Go 的匿名使用统计默认开启，不包含对话、文件或账号信息。你可以在「设置 › 隐私与分享」调整统计开关。';
+  String get shellUsagePrivacyStats => 'AI世界手机端 的匿名使用统计默认开启，不包含对话、文件或账号信息。你可以在「设置 › 隐私与分享」调整统计开关。';
 
   @override
   String get shellUsagePrivacyAndroid =>
-      '关闭匿名使用统计后，Android 仍会上报基础日活。文字识别与扫码配对使用 Google ML Kit，SDK 可独立向 Google 发送使用统计，不受 DSH Go 的匿名统计开关控制。';
+      '关闭匿名使用统计后，Android 仍会上报基础日活。文字识别与扫码配对使用 Google ML Kit，SDK 可独立向 Google 发送使用统计，不受 AI世界手机端 的匿名统计开关控制。';
 
   @override
   String get shellSearchChats => '搜索对话';
@@ -20184,7 +20182,7 @@ class L10nZh extends L10n {
   String get shellAccentColor => '强调色';
 
   @override
-  String get shellPet => '宠物';
+  String get shellPet => '外观配置项';
 
   @override
   String get shellConfigured => '已设置';
@@ -20409,7 +20407,7 @@ class L10nZh extends L10n {
 
   @override
   String shellSkillInstallPrompt(String skill) {
-    return '请在这台主机上安装 DSH Go 的界面技能 $skill：';
+    return '请在这台主机上安装 AI世界手机端 的界面技能 $skill：';
   }
 
   @override
@@ -20537,7 +20535,10 @@ class L10nZh extends L10n {
   String get speechReadSection => '朗读';
 
   @override
-  String get speechReadFooter => '回复下方的朗读键、伙伴小屋和语音通话都用这个声音。';
+  String get speechReadFooter => '回复下方的朗读键和语音通话都用这个声音。';
+
+  @override
+  String get speechReadFooterWithCompanion => '回复下方的朗读键、伙伴小屋和语音通话都用这个声音。';
 
   @override
   String get speechVoiceTitle => '朗读的声音';
@@ -20579,8 +20580,7 @@ class L10nZh extends L10n {
   String get speechNoCredential => '要先登录 DeepSeek 账号，或在设置里填 API Key';
 
   @override
-  String get speechAccountUnusable =>
-      '已登录的账号在这里付不了 DeepSeek 语音：当前连接的 DSH 版本较旧（更新后就行），或正经 DSH Remote 中继连接。在设置里填 DeepSeek API Key 就能用';
+  String get speechAccountUnusable => '当前连接无法使用已登录账号的 DeepSeek 语音。请更新引擎或在设置里填写 DeepSeek API Key。';
 
   @override
   String get speechSignIn => 'DeepSeek 账号用不了语音（可能登录过期，或语音只认 API Key）。重新登录，或在设置里填上 API Key';
@@ -20744,8 +20744,7 @@ class L10nZh extends L10n {
   String get speechCallEndMicrophone => '麦克风被占用或打不开';
 
   @override
-  String get speechCallEndNoRecognizerSignedIn =>
-      '通话要能识别录音。已登录的账号在这里付不了 DeepSeek 语音（当前连接的 DSH 版本较旧，或经 DSH Remote 中继）：在设置里填 DeepSeek API Key，或在设置 › 语音里下载语音模型';
+  String get speechCallEndNoRecognizerSignedIn => '当前连接无法使用已登录账号识别通话录音。请在设置填写 DeepSeek API Key，或在语音设置下载语音模型。';
 
   @override
   String get speechCallEndNoRecognizer => '通话需要能识别录音的方式：登录 DeepSeek 账号、填 API Key，或下载语音模型';
@@ -20832,10 +20831,16 @@ class L10nZh extends L10n {
   String get speechBackdropCompanion => '伙伴';
 
   @override
-  String get speechBackdropHint => '图片会虚化、压暗，字幕看得清。选伙伴时，她会跟着声音说话。';
+  String get speechBackdropHint => '图片会虚化、压暗，字幕看得清。';
 
   @override
-  String get speechBackdropHintChange => '再点一次「我的图片」可以换一张。选伙伴时，她会跟着声音说话。';
+  String get speechBackdropHintWithCompanion => '图片会虚化、压暗，字幕看得清。选伙伴时，她会跟着声音说话。';
+
+  @override
+  String get speechBackdropHintChange => '再点一次「我的图片」可以换一张。';
+
+  @override
+  String get speechBackdropHintChangeWithCompanion => '再点一次「我的图片」可以换一张。选伙伴时，她会跟着声音说话。';
 
   @override
   String get speechBackdropNoCompanion => '先在伙伴小屋里请她住进来，才能把她放进通话里。';
@@ -20866,9 +20871,9 @@ class L10nZh extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: '本鱼已经在 DSH Go 里陪你 $hours 个小时啦⁠~',
-      one: '本鱼已经在 DSH Go 里陪你一个小时啦⁠~',
-      zero: '本鱼已经在 DSH Go 里陪你半个小时啦⁠~',
+      other: '本鱼已经在 AI世界手机端 里陪你 $hours 个小时啦⁠~',
+      one: '本鱼已经在 AI世界手机端 里陪你一个小时啦⁠~',
+      zero: '本鱼已经在 AI世界手机端 里陪你半个小时啦⁠~',
     );
     return '$_temp0';
   }
@@ -20880,19 +20885,19 @@ class L10nZh extends L10n {
   String get starPromptPlea => '拜托你啦~ 这真的很重要！！';
 
   @override
-  String get starPromptBody2 => '看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 DSH Go，本鱼也会更有干劲！';
+  String get starPromptBody2 => '看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，本鱼也会更有干劲！';
 
   @override
   String get starPromptPlea2 => '就差你这一颗星星啦~';
 
   @override
-  String get starPromptBody3 => 'DSH Go 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！';
+  String get starPromptBody3 => 'AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！';
 
   @override
   String get starPromptPlea3 => '本鱼眼巴巴地等着呢~';
 
   @override
-  String get starPromptBody4 => '这么久了，本鱼一直都在。如果 DSH Go 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。';
+  String get starPromptBody4 => '这么久了，本鱼一直都在。如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。';
 
   @override
   String get starPromptPlea4 => '求求你啦，就点一下下~';
@@ -20913,7 +20918,7 @@ class L10nZh extends L10n {
   String get starPromptLater => '下次再说';
 
   @override
-  String get starSettingsTitle => '给 DSH Go 点个 star';
+  String get starSettingsTitle => '给 AI世界手机端 点个 star';
 
   @override
   String get hubStartPage => '起始页';
@@ -20942,7 +20947,7 @@ class L10nZh extends L10n {
   String get phoneStartupPortNotReady => '已收到启动标记，但本机服务端口尚未就绪，请查看日志';
 
   @override
-  String get stateDiagnosticsSubject => 'DSH Go 诊断包';
+  String get stateDiagnosticsSubject => 'AI世界手机端 诊断包';
 
   @override
   String get stateStoragePermission => '没有存储权限，存不进「下载」';
@@ -21695,7 +21700,7 @@ class L10nZh extends L10n {
   String get statePluginRemoteForbidden => '这台主机不允许远程安装';
 
   @override
-  String get statePluginRelayToggleOnly => '经中转连接只能开关插件';
+  String get statePluginRelayToggleOnly => '当前连接只能启用或停用插件。';
 
   @override
   String get statePluginManagementUnsupported => '主机不支持插件管理';
@@ -21836,7 +21841,7 @@ class L10nZh extends L10n {
   String get stateQuestionPending => '待回答';
 
   @override
-  String get stateExportRelayUnsupported => '经中转连接暂不支持导出';
+  String get stateExportRelayUnsupported => '当前连接不支持导出。';
 
   @override
   String get stateExportChatMissing => '找不到这个对话了';
@@ -21869,7 +21874,7 @@ class L10nZh extends L10n {
   String get stateTerminalStartFailed => '没能启动终端';
 
   @override
-  String get stateTerminalDisabledOnHost => '这台电脑关掉了远程终端。在电脑上打开 Remote 设置里的「终端」，再回来重试';
+  String get stateTerminalDisabledOnHost => '这台电脑关掉了远程终端。在那台电脑的主机设置里打开「终端」，再回来重试';
 
   @override
   String get stateTileDuotone => '扁平双色';
@@ -22203,7 +22208,7 @@ class L10nZh extends L10n {
   String get systemActionsWaitingEngine => '已开启，等本机引擎启动';
 
   @override
-  String get systemActionsOffScreen => '已开启，回到 DSH Go 才能用';
+  String get systemActionsOffScreen => '已开启，回到 AI世界手机端 才能用';
 
   @override
   String get systemActionsConnecting => '正在连接';
@@ -22224,10 +22229,10 @@ class L10nZh extends L10n {
   String get systemActionsRemoteHint => '系统操作只在本机引擎的对话里有效';
 
   @override
-  String get systemActionsOnScreenTitle => '只在 DSH Go 在屏幕上时有效';
+  String get systemActionsOnScreenTitle => '只在 AI世界手机端 在屏幕上时有效';
 
   @override
-  String get systemActionsOnScreenBody => '系统不让后台应用做这些。AI 打开别的应用后，要等你回到 DSH Go 才能接着做。';
+  String get systemActionsOnScreenBody => '系统不让后台应用做这些。AI 打开别的应用后，要等你回到 AI世界手机端 才能接着做。';
 
   @override
   String get systemActionsCanTitle => '能做的';
@@ -22329,7 +22334,7 @@ class L10nZh extends L10n {
   String get systemActionsDisclosureWhenTitle => '什么时候做';
 
   @override
-  String get systemActionsDisclosureWhenBody => '只在对话用到、DSH Go 在屏幕上时。默认每次先问你，选了完全权限的对话不问。';
+  String get systemActionsDisclosureWhenBody => '只在对话用到、AI世界手机端 在屏幕上时。默认每次先问你，选了完全权限的对话不问。';
 
   @override
   String get systemActionsDisclosureWhoTitle => '发给谁';
@@ -22353,7 +22358,7 @@ class L10nZh extends L10n {
   String get systemActionsHandoffTitle => '轮到你来操作';
 
   @override
-  String get systemActionsHandoffNote => '做完回到 DSH Go 点继续。继续只表示你确认了，AI 看不到其他应用里发生了什么。';
+  String get systemActionsHandoffNote => '做完回到 AI世界手机端 点继续。继续只表示你确认了，AI 看不到其他应用里发生了什么。';
 
   @override
   String get systemActionsHandoffFailed => '这次没算上，提示如果还在可以再点一次';
@@ -22380,7 +22385,7 @@ class L10nZh extends L10n {
   String get systemActionsResultUnsupported => '鸿蒙版不支持这个动作，没有执行。';
 
   @override
-  String get systemActionsResultOffScreen => 'DSH Go 不在屏幕上，没有执行。';
+  String get systemActionsResultOffScreen => 'AI世界手机端 不在屏幕上，没有执行。';
 
   @override
   String get systemActionsResultUnavailable => '系统操作没开或暂时连不上，没有执行。到「设置 → 系统操作」看看。';
@@ -23484,7 +23489,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get tavernStorybookMadeWith => '用 DSH Go 酒馆写成';
+  String get tavernStorybookMadeWith => '用 AI世界手机端 酒馆写成';
 
   @override
   String get tavernStorybookContents => '目录';
@@ -23522,7 +23527,10 @@ class L10nZh extends L10n {
   String get tavernLive2dRemove => '去掉 Live2D 形象';
 
   @override
-  String get tavernLive2dNoRuntime => '手机上还没有 Live2D 运行库：先在伙伴小屋装一个形象，或者导入完整的素材包。';
+  String get tavernLive2dNoRuntime => '手机上还没有 Live2D 运行库，请导入完整的素材包。';
+
+  @override
+  String get tavernLive2dNoRuntimeWithCompanion => '手机上还没有 Live2D 运行库：先在伙伴小屋装一个形象，或者导入完整的素材包。';
 
   @override
   String get tavernTextSize => '正文字号';
@@ -25380,7 +25388,7 @@ class L10nZh extends L10n {
 
   @override
   String get tavernChannelsNote =>
-      '兼容 OpenAI 接口的服务都能加：中转站、OpenRouter、自己电脑上跑的模型。Key 只存在这台手机的安全存储里。费用估算只认 DeepSeek 官方的价格，其他渠道只显示 token 数。';
+      '支持兼容 OpenAI 接口的服务，例如 OpenRouter 或电脑上的模型。Key 保存在本机安全存储中。费用估算依据 DeepSeek 官方价格，其他渠道显示 token 用量。';
 
   @override
   String get tavernChannelName => '名称';
@@ -25427,7 +25435,7 @@ class L10nZh extends L10n {
   String get tavernChannelDeepSeekApi => '按 DeepSeek 接口发送';
 
   @override
-  String get tavernChannelDeepSeekApiNote => '用 DeepSeek 的续写方式和思考开关。只在 DeepSeek 官方或原样转发它的中转上打开。';
+  String get tavernChannelDeepSeekApiNote => '使用 DeepSeek 的续写方式和思考开关。请确认服务支持这两项功能。';
 
   @override
   String get tavernChannelDelete => '删除渠道';
@@ -26327,7 +26335,7 @@ class L10nZh extends L10n {
   String get updateSettingsOpenFailed => '没能打开系统设置';
 
   @override
-  String get updateSettingsOpenFailedMessage => '到「设置 → 应用 → DSH Go」里允许「安装未知应用」，再回来安装。';
+  String get updateSettingsOpenFailedMessage => '到「设置 → 应用 → AI世界手机端」里允许「安装未知应用」，再回来安装。';
 
   @override
   String get updateInstallCancelled => '已取消安装';
@@ -26345,10 +26353,10 @@ class L10nZh extends L10n {
   String get updateSignatureMismatch => '签名不一致，不能直接覆盖';
 
   @override
-  String get updateSignatureMismatchMessage => '手机上的 DSH Go 签名不同（多半是测试包），需要先卸载旧版再装新版。卸载会清空对话、Linux 环境和设置。';
+  String get updateSignatureMismatchMessage => '手机上的 AI世界手机端 签名不同（多半是测试包），需要先卸载旧版再装新版。卸载会清空对话、Linux 环境和设置。';
 
   @override
-  String get updateWrongPackage => '不是 DSH 的安装包';
+  String get updateWrongPackage => '不是 AI世界手机端 的安装包';
 
   @override
   String get updateWrongPackageMessage => '下载到的文件不对，已删除，请稍后重试。';
@@ -26357,7 +26365,7 @@ class L10nZh extends L10n {
   String get updateDowngradeBlocked => '不能降级安装';
 
   @override
-  String get updateDowngradeBlockedMessage => '手机上的 DSH 比这个安装包还新。';
+  String get updateDowngradeBlockedMessage => '手机上的 AI世界手机端 比这个安装包还新。';
 
   @override
   String get updateIncompatible => '和这台手机不兼容';
@@ -26408,7 +26416,7 @@ class L10nZh extends L10n {
   String get updateNoReleaseNotes => '这个版本没有写更新说明。';
 
   @override
-  String get updateInstallKeepsData => '安装时 DSH Go 会退出，对话和设置都会保留';
+  String get updateInstallKeepsData => '安装时 AI世界手机端 会退出，对话和设置都会保留';
 
   @override
   String get updateNoCompatiblePackage => '没有适合本机的安装包';
@@ -26443,7 +26451,7 @@ class L10nZh extends L10n {
   String get updateReadyToInstall => '校验通过，可以安装了。';
 
   @override
-  String get updateAllowInstall => '允许 DSH Go 安装应用';
+  String get updateAllowInstall => '允许 AI世界手机端 安装应用';
 
   @override
   String get updateAllowInstallMessage => '在系统设置里打开「安装未知应用」，回来后自动继续。';
@@ -26471,7 +26479,7 @@ class L10nZh extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      '会把这次下载并校验过的安装包复制到「下载/DSH-Go」，可以用 MT 管理器之类的工具重新签名后再装。\n\n重新签名后，手机上的签名和官方包不同，App 内更新会一直提示「签名不一致」，以后每次更新都要这样手动重签安装。\n\n如果只是系统拦着装不上（小米等机型），先试「安装路线」里的 Shizuku 或本机 ADB，那条路不用重新签名。';
+      '会把这次下载并校验过的安装包复制到「下载/AIWorld-Phone」，可以用 MT 管理器之类的工具重新签名后再装。\n\n重新签名后，手机上的签名和官方包不同，App 内更新会一直提示「签名不一致」，以后每次更新都要这样手动重签安装。\n\n如果只是系统拦着装不上（小米等机型），先试「安装路线」里的 Shizuku 或本机 ADB，那条路不用重新签名。';
 
   @override
   String updateExportApkDone(String path) {
@@ -26516,17 +26524,17 @@ class L10nZh extends L10n {
   String get usageStatsTitle => '发送匿名使用统计';
 
   @override
-  String get usageStatsSection => '改进 DSH Go';
+  String get usageStatsSection => '改进 AI世界手机端';
 
   @override
   String get usageStatsFooter =>
-      '这个开关只控制 dsh-go 自身的统计：各功能使用次数（含酒馆消息、伙伴小屋、语音通话）、模型回复报告的 token 数、版本、手机品牌和型号、系统版本，不含对话、角色卡、文件和账号；它不控制 Google ML Kit SDK 的统计。';
+      '这个开关只控制 AI世界手机端 自身的统计：各功能使用次数（含酒馆消息、语音通话）、模型回复报告的 token 数、版本、手机品牌和型号、系统版本，不含对话、角色卡、文件和账号；它不控制 Google ML Kit SDK 的统计。';
 
   @override
   String get usageNoticeBody => '不含对话和个人信息，可随时关闭';
 
   @override
-  String get usageUpgradeNotice => '新增匿名使用统计，帮助改进 DSH Go。\n不含对话和个人信息';
+  String get usageUpgradeNotice => '新增匿名使用统计，帮助改进 AI世界手机端。\n不含对话和个人信息';
 
   @override
   String get usageV4Welcome => '按日汇总使用和模型用量，不含对话。可随时关闭。';
@@ -27217,7 +27225,7 @@ class L10nZh extends L10n {
   String get viewTipKeyboard => '接了键盘：Ctrl+Enter 发送，连按两次 Esc 停止';
 
   @override
-  String get viewTipShareIn => '在别的 App 里分享文字或图片给 DSH Go，会填进新对话';
+  String get viewTipShareIn => '在别的 App 里分享文字或图片给 AI世界手机端，会填进新对话';
 
   @override
   String get viewTipShareSelect => '分享对话时长按再滑动，可以一次选中多条消息';
@@ -27454,7 +27462,7 @@ class L10nZh extends L10n {
 
   @override
   String viewContinueHeader(String value) {
-    return '> 分享的 DSH Go 对话 · $value\n';
+    return '> 分享的 AI世界手机端 对话 · $value\n';
   }
 
   @override
@@ -27508,7 +27516,7 @@ class L10nZh extends L10n {
 
   @override
   String viewShareLinkText(String first, String second) {
-    return '「$first」· DSH Go 对话\n$second';
+    return '「$first」· AI世界手机端 对话\n$second';
   }
 
   @override
@@ -27525,7 +27533,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get viewShareFileHint => '在 DSH Go 里回放、接着聊';
+  String get viewShareFileHint => '在 AI世界手机端 里回放、接着聊';
 
   @override
   String get viewShareWebHint => '任何浏览器都能打开，不用联网';
@@ -27651,10 +27659,10 @@ class L10nZh extends L10n {
   String get viewShareProjectQr => '项目主页二维码';
 
   @override
-  String get viewShareBrandLine => '手机上的 DSH · 扫码获取';
+  String get viewShareBrandLine => '扫码打开链接';
 
   @override
-  String get viewShareBrandLineNoQr => '手机上的 DSH';
+  String get viewShareBrandLineNoQr => '分享自手机';
 
   @override
   String viewShareSteps(int count) {
@@ -28360,7 +28368,7 @@ class L10nZh extends L10n {
   String get webSshAppOnly => '经 SSH 隧道的地址只能在 App 内打开';
 
   @override
-  String get webRelayUnavailable => '经 DSH Remote 中转时打不开网页版，请在那台电脑上打开';
+  String get webRelayUnavailable => '当前连接无法打开网页版，请在主机上打开。';
 
   @override
   String get webSshHost => 'SSH 主机';
@@ -28565,7 +28573,7 @@ class L10nZh extends L10n {
 
   @override
   String workshopMinApp(String version) {
-    return '需要 DSH Go $version 或更新的版本。';
+    return '需要 AI世界手机端 $version 或更新的版本。';
   }
 
   @override

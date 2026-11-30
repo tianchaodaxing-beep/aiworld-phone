@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/app_info.dart';
 import '../../state/community_state.dart';
 import '../../state/plugins_state.dart';
+import '../../state/product_features.dart';
 import '../../state/safe_mode_state.dart' show repairDraftProvider;
 import '../common/empty_view.dart';
 import '../common/feature_tile.dart';
@@ -20,7 +21,6 @@ import '../common/list_page_row.dart';
 import '../common/overview_card.dart';
 import '../common/tile_grid.dart';
 import '../settings/settings_widgets.dart' show SettingsSection;
-import '../share/share_content.dart' show dshGoProjectUrl;
 import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -80,7 +80,7 @@ class _Overview extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final forum = onOpenForum;
-    if (forum != null) {
+    if (ProductFeatures.forum && forum != null) {
       return OverviewCard(
         leading: const OverviewGlyph(AppIcons.forum, tint: CommunityHues.forum),
         title: Text(l10n.botsForum),
@@ -90,7 +90,6 @@ class _Overview extends StatelessWidget {
     }
     final colors = DshColors.of(context);
     return OverviewCard(
-      semanticLabel: l10n.botsProjectHome,
       leading: DecoratedBox(
         decoration: ShapeDecoration(color: colors.identity[0], shape: const CircleBorder()),
         // Centred on its visual centre, not its box.
@@ -102,8 +101,7 @@ class _Overview extends StatelessWidget {
         ),
       ),
       title: const Text(AppInfo.name),
-      subtitle: Text(tagline ?? l10n.botsOpenSource),
-      onTap: () => unawaited(openCommunityLink(context, dshGoProjectUrl)),
+      subtitle: tagline == null ? null : Text(tagline!),
     );
   }
 }

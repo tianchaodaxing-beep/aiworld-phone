@@ -40,7 +40,7 @@ object PhoneGuest {
     /** Recorded in the installed runtime's manifest only after the matching MCP schema is patched. */
     internal const val CALLER_PATCH = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-phone-caller.diff"
 
-    data class Endpoint(val abstractName: String?, val tcpPort: Int?, val token: String)
+    data class Endpoint(val abstractName: String, val token: String)
 
     /**
      * The launch shell command with the phone overlay added, or null when [arg] has no anchor
@@ -57,7 +57,7 @@ object PhoneGuest {
     }
 
     // l10n:keep agent config comment
-    val PATCH_YAML = """# dsh-app: phone control (手机操控). The DSH App rewrites this file at every engine start and
+    val PATCH_YAML = """# dsh-app: phone control (手机操控). AI世界手机端 rewrites this file at every engine start and
 # passes it with --patch in normal mode for diagnostics; control tools stay switch-gated. Edits do not survive.
 - insert:
     - id: dsh-app-phone
@@ -130,7 +130,6 @@ export function apply(ctx) {
         linkedMapOf(
             "v" to 1,
             "abstract" to endpoint.abstractName,
-            "tcpPort" to endpoint.tcpPort,
             "token" to endpoint.token,
         ),
     ) + "\n"
@@ -203,7 +202,7 @@ export function apply(ctx) {
      */
     // l10n:keep agent config comment
     const val RELAY_JS = """#!/usr/bin/env node
-// dsh-app phone relay: MCP stdio <-> the DSH App's phone bridge. Rewritten by the app at every
+// dsh-app phone relay: MCP stdio <-> the AI世界手机端 phone bridge. Rewritten by the app at every
 // engine start; edits do not survive. Carries no tool definitions (they live in the APK).
 'use strict'
 const fs = require('fs')
@@ -219,34 +218,29 @@ try {
   say('phone control is not available (' + CONFIG + ': ' + (e.code || e.message) + ')')
   process.exit(1)
 }
-const targets = []
-if (typeof cfg.abstract === 'string' && cfg.abstract) targets.push({ path: '\0' + cfg.abstract, what: 'unix @' + cfg.abstract })
-if (Number.isInteger(cfg.tcpPort) && cfg.tcpPort > 0) targets.push({ host: '127.0.0.1', port: cfg.tcpPort, what: 'tcp 127.0.0.1:' + cfg.tcpPort })
-
+if (typeof cfg.abstract !== 'string' || !cfg.abstract) {
+  say('phone bridge socket unavailable')
+  process.exit(1)
+}
 process.stdout.on('error', function (e) { process.exit(e.code === 'EPIPE' ? 0 : 1) })
 
-function attempt (i) {
-  if (i >= targets.length) { say('phone bridge unreachable'); process.exit(1) }
-  const t = targets[i]
-  const sock = net.connect(t.port ? { host: t.host, port: t.port } : { path: t.path })
+{
+  const sock = net.connect({ path: '\0' + cfg.abstract })
   let up = false
   const timer = setTimeout(function () { sock.destroy(new Error('connect timeout')) }, 3000)
   sock.once('connect', function () {
     up = true
     clearTimeout(timer)
-    if (sock.setNoDelay) sock.setNoDelay(true)
     sock.write(JSON.stringify({ dshPhone: 1, token: String(cfg.token || '') }) + '\n')
     process.stdin.pipe(sock)
     sock.pipe(process.stdout)
   })
   sock.on('error', function (e) {
     clearTimeout(timer)
-    if (!up) { say(t.what + ': ' + (e.code || e.message)); attempt(i + 1); return }
-    say('bridge connection error: ' + (e.code || e.message))
+    say('phone bridge connection error: ' + (e.code || e.message))
     process.exit(1)
   })
   sock.on('close', function () { if (up) process.exit(0) })
 }
-attempt(0)
 """
 }

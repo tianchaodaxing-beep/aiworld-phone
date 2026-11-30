@@ -6,7 +6,7 @@
 
 本仓库目前**不接受任何外部 Pull Request**（代码、文档、配置、模板都不接收）。
 
-- 外部 PR 会被入口检查自动关闭，见 `.github/workflows/pr-gate.yml`。
+- 维护者按本仓库的贡献政策处理外部 PR。
 - 想提功能建议、改进想法或反馈问题：请[开 Issue](https://github.com/ccch1mneyyy/dsh-Go/issues/new/choose)，写清使用场景和期望的行为。
 - 维护者自己（及其代理）的内部 PR 不受影响。
 

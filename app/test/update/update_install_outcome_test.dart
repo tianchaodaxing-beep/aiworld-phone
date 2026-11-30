@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/update/installer.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support.dart';
 
 const _name = 'dsh-go-1.2.0-arm64.apk';
-const _url = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/$_name';
+const _url = 'https://updates.example.invalid/$_name';
 final _bytes = utf8.encode('fixed host-only update test bytes');
 
 void main() {
@@ -28,7 +27,7 @@ void main() {
     directory = Directory.systemTemp.createTempSync('update-result-');
     installer = FakeInstaller();
     SharedPreferences.setMockInitialValues({
-      'update_latest': jsonEncode({
+      signedOfferKey: await signedOffer({
         'schema': 1,
         'version': '1.2.0',
         'tag': 'v1.2.0',
@@ -42,7 +41,7 @@ void main() {
       overrides: [
         updateHttpProvider.overrideWithValue(FakeHttp({_url: fileRoute(_bytes)})),
         updateInstallerProvider.overrideWithValue(installer),
-        updateSourcesProvider.overrideWithValue(const UpdateSources(mirrors: [UpdateMirror.github])),
+        updateSourcesProvider.overrideWithValue(signedSources()),
         updateFlavorNameProvider.overrideWithValue('arm64'),
         updateDirectoryProvider.overrideWithValue(() async => directory),
       ],

@@ -7,8 +7,7 @@ import 'package:dsh_app/links/page_links.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
-import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
-import 'package:dsh_app/remote/relay/webrtc_peer.dart';
+import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
@@ -62,11 +61,8 @@ import '../shell/golden_harness.dart';
 const _pages = {
   'page:phone',
   'page:phoneAppRules',
-  'page:phoneAlwaysAllow',
-  'page:phoneAndroidShell',
   'page:phoneDnd',
   'page:phoneSkills',
-  'page:phoneUnlocks',
 };
 const _rows = {
   'phone-a11y-restore',
@@ -146,10 +142,10 @@ void main() {
     });
 
     test('links to them are known by name', () {
-      for (final id in ['phone', 'phone-unlocks', 'phone-confirm', 'phone-files']) {
+      for (final id in ['phone', 'phone-confirm', 'phone-files']) {
         expect(SettingsIndex.androidOnlyLink(id), isTrue, reason: id);
       }
-      for (final id in ['engine', 'appearance', 'dark-mode', 'background', 'system-permissions', 'nope']) {
+      for (final id in ['engine', 'appearance', 'dark-mode', 'background', 'system-permissions', 'phone-unlocks', 'nope']) {
         expect(SettingsIndex.androidOnlyLink(id), isFalse, reason: id);
       }
     });
@@ -247,7 +243,7 @@ void main() {
       expect(ids('后台', android: true), contains('page:background'));
       expect(ids('电池优化', android: true), contains('page:background'));
       expect(ids('桌面图标', android: true), contains('app-icon'));
-      expect(ids('悬浮窗', android: true), contains('pet-outside-app'));
+      expect(ids('悬浮窗', android: true), isNot(contains('pet-outside-app')));
       expect(ids('系统操作', android: true), isNot(contains('page:systemActions')));
       expect(ids('日历', android: true), isNot(contains('page:systemActions')));
     });
@@ -259,10 +255,10 @@ void main() {
       }
       for (final q in ['悬浮', 'overlay']) {
         expect(ids(q, android: false), isNot(contains('page:pets')), reason: q);
-        expect(ids(q, android: true), contains('page:pets'), reason: q);
+        expect(ids(q, android: true), isNot(contains('page:pets')), reason: q);
       }
       expect(ids('主题色', android: false), contains('accent'));
-      expect(ids('桌宠', android: false), contains('page:pets'));
+      expect(ids('桌宠', android: false), isNot(contains('page:pets')));
     });
 
     test('what isn\'t there isn\'t promised for later', () {
@@ -367,9 +363,9 @@ void main() {
     });
 
     test('on HarmonyOS 系统操作 stands in for 手机操控, and the rest say they aren\'t there', () {
-      for (final id in ['phone', 'phone-unlocks']) {
-        expect(resolve(id, android: false), isA<SystemActionsPage>(), reason: id);
-      }
+      expect(resolve('phone', android: false), isA<SystemActionsPage>());
+      expect(resolve('phone-unlocks', android: false), isNull);
+      expect(resolve('phone-unlocks', android: true), isNull);
       expect(resolve('phone-confirm', android: false), isA<PermissionPage>());
       expect(resolve('phone-files', android: false), isNull);
       expect(resolve('system-actions', android: false), isA<SystemActionsPage>());
@@ -444,21 +440,21 @@ void main() {
       petPrefsProvider.overrideWith(() => FixedPetPrefs(const PetPrefs(loaded: true))),
     ];
 
-    testWidgets('on Android: App 外显示', (tester) async {
+    testWidgets('on Android: no pet overlay', (tester) async {
       await _pump(tester, const PetSettingsPage(), android: true, overrides: pets());
-      expect(find.byType(PetOverlaySettingsSection), findsOneWidget);
+      expect(find.byType(PetOverlaySettingsSection), findsNothing);
     });
 
-    testWidgets('on HarmonyOS: the in-app pet\'s rows only', (tester) async {
+    testWidgets('on HarmonyOS: no old pet controls with the built-in packs retired', (tester) async {
       await _pump(tester, const PetSettingsPage(), android: false, overrides: pets());
       expect(find.byType(PetOverlaySettingsSection), findsNothing);
-      expect(find.text(_zh.botsPetSize), findsOneWidget);
-      expect(find.text(_zh.botsPetQuiet), findsOneWidget);
+      expect(find.text(_zh.botsPetSize), findsNothing);
+      expect(find.text(_zh.botsPetQuiet), findsNothing);
     });
 
-    testWidgets('on iOS: the optional out-of-app pet section remains available', (tester) async {
+    testWidgets('on iOS: no pet overlay', (tester) async {
       await _pump(tester, const PetSettingsPage(), android: false, os: 'ios', overrides: pets());
-      expect(find.byType(PetOverlaySettingsSection), findsOneWidget);
+      expect(find.byType(PetOverlaySettingsSection), findsNothing);
     });
   });
 
@@ -719,7 +715,7 @@ void main() {
   });
 
   group('relay', () {
-    DshRemoteRelayBackend backend({required bool webRtc}) {
+    RelayBackend backend({required bool webRtc}) {
       final container = ProviderContainer(
         overrides: [
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -727,20 +723,18 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      return container.read(relayBackendProvider) as DshRemoteRelayBackend;
+      return container.read(relayBackendProvider);
     }
 
-    test('on Android: direct first', () {
-      final relay = backend(webRtc: true);
-      expect(relay.peerConnector, flutterPeerConnector);
-      expect(relay.account.peerConnector, flutterPeerConnector);
-    });
-
-    test('on HarmonyOS: straight to the relay', () {
-      final relay = backend(webRtc: false);
-      expect(relay.peerConnector, isNull);
-      expect(relay.account.peerConnector, isNull);
-    });
+    for (final webRtc in [true, false]) {
+      test('the retired relay is unavailable with WebRTC=$webRtc', () async {
+        final relay = backend(webRtc: webRtc);
+        expect(relay, isA<UnavailableRelayBackend>());
+        expect(relay.available, isFalse);
+        expect(await relay.listHosts(), isEmpty);
+        await expectLater(relay.login(), throwsA(isA<HostLinkError>()));
+      });
+    }
   });
 
   test("Android's own system features stay off HarmonyOS and iOS", () {

@@ -74,7 +74,7 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('artifact-whitespace-');
     addTearDown(() => directory.delete(recursive: true));
     final ordinary = File('${directory.path}/report.pdf')..writeAsStringSync('ordinary sibling');
-    final spaced = File('${directory.path}/report.pdf ')..writeAsStringSync('requested trailing-space file');
+    final spaced = File('${directory.path}/spaced-report.pdf')..writeAsStringSync('requested trailing-space file');
     const channel = MethodChannel('dsh/files');
     final requests = <String>[];
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

@@ -12,6 +12,7 @@ import '../../state/account_api.dart' show AccountProfile;
 import '../../state/app_info.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/product_features.dart';
 import '../account/account_widgets.dart' show AccountAvatar;
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
@@ -55,6 +56,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     // The account's hosts as they are now: who came online since the list
     // was read (it is read once at start). Signed out: nothing to do. After
     // the first frame: providers can't change while the tree builds.
+    if (!ProductFeatures.relay) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(ref.read(relayAccountProvider.notifier).refresh());
     });
@@ -67,7 +69,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         builder: (_) => WebViewPage(
           url: Uri.parse(AppInfo.remoteConsole),
           title: l10n.remoteConsole,
-          subtitle: 'dsh.r2049.cn',
+          subtitle: Uri.parse(AppInfo.remoteConsole).host,
           allowOpenExternal: true,
           // Android suspends the page in the background and its connection drops.
           reloadAfterBackground: const Duration(seconds: 60),
@@ -135,15 +137,15 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     final l10n = context.l10n;
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
     final active = ref.watch(activeHostProvider);
-    final (signedIn, refreshing) = ref.watch(
-      relayAccountProvider.select((a) => (a.value?.signedIn ?? false, a.value?.refreshing ?? false)),
-    );
+    final (signedIn, refreshing) = ProductFeatures.relay
+        ? ref.watch(relayAccountProvider.select((a) => (a.value?.signedIn ?? false, a.value?.refreshing ?? false)))
+        : (false, false);
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return AppPage.list(
       title: l10n.commonRemoteHost,
       subtitle: Text(l10n.remoteHostsIntro),
       actions: [
-        if (signedIn)
+        if (ProductFeatures.relay && signedIn)
           GlassIconButton(
             icon: AppIcons.refresh,
             tooltip: l10n.remoteRefreshHosts,
@@ -152,9 +154,9 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         const AskAiButton(AskAiTopic.remote),
       ],
       children: [
-        const _AccountCard(),
+        if (ProductFeatures.relay) const _AccountCard(),
         _ActiveCard(active: active),
-        if (signedIn) _RelayHostsSection(onUse: (h) => unawaited(_use(h)), onOffline: _useOffline),
+        if (ProductFeatures.relay && signedIn) _RelayHostsSection(onUse: (h) => unawaited(_use(h)), onOffline: _useOffline),
         SettingsSection(
           title: l10n.remoteSshHosts,
           footer: Text(l10n.remoteSshRequirements),
@@ -187,8 +189,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
                 value: ref.watch(remoteAutoConnectProvider),
                 onChanged: (value) => unawaited(ref.read(remoteAutoConnectProvider.notifier).set(value)),
               ),
-            // Always here: settings search lands on it, signed in or not.
-            SettingsSwitchTile(
+            if (ProductFeatures.relay) SettingsSwitchTile(
               key: const ValueKey('remote-compact-history'),
               spot: Spots.remoteCompactHistory,
               subtitle: l10n.remoteCompactHistoryHint,
@@ -197,24 +198,25 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
             ),
           ],
         ),
-        SettingsSection(
-          title: l10n.commonMore,
-          children: [
-            SettingsTile(
-              icon: AppIcons.save,
-              tinted: false,
-              spot: Spots.remoteSessionBackup,
-              onTap: () => push(const SessionBackupPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.webConsole,
-              tinted: false,
-              title: l10n.remoteWebConsole,
-              subtitle: l10n.remoteWebConsoleProvider,
-              onTap: _openConsole,
-            ),
-          ],
-        ),
+        if (ProductFeatures.relay)
+          SettingsSection(
+            title: l10n.commonMore,
+            children: [
+              SettingsTile(
+                icon: AppIcons.save,
+                tinted: false,
+                spot: Spots.remoteSessionBackup,
+                onTap: () => push(const SessionBackupPage()),
+              ),
+              SettingsTile(
+                icon: AppIcons.webConsole,
+                tinted: false,
+                title: l10n.remoteWebConsole,
+                subtitle: l10n.remoteWebConsoleProvider,
+                onTap: _openConsole,
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -240,7 +242,7 @@ class _AccountCard extends ConsumerWidget {
         // The credit's link takes taps in the margin below it, so it carries it.
         margin: available ? RelayCredit.sectionMargin : kSettingsGroupMargin,
         footer: available
-            ? RelayCredit(server: server.isEmpty || server == 'dsh.r2049.cn' ? null : server)
+            ? RelayCredit(server: server.isEmpty ? null : server)
             : Text(l10n.remoteUnavailable),
         children: [_LoginCard(account: account, available: available, loading: async.isLoading && !async.hasValue)],
       );
@@ -257,7 +259,7 @@ class _AccountCard extends ConsumerWidget {
           'DSH Remote',
           if (user.provider case final p?) _providerName(p),
           // A self-hosted server is worth naming; the official one goes without.
-          if (account.server.isNotEmpty && account.server != 'dsh.r2049.cn') account.server,
+          if (account.server.isNotEmpty) account.server,
         ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

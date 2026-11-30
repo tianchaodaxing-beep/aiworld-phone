@@ -245,7 +245,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final open = _open ?? (bg.effectiveReady ? PhonePrivilegedMode.off : using);
     final others = [
       for (final mode in bg.supportedModes)
-        if (mode != PhonePrivilegedMode.off && mode != using) mode,
+        if (mode != PhonePrivilegedMode.off && mode != PhonePrivilegedMode.adb && mode != PhonePrivilegedMode.root && mode != using) mode,
     ];
     final common = others.where((mode) => !_rare(mode)).toList();
     final more = others.where(_rare).toList();

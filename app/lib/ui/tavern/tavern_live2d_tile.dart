@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_pack.dart';
 import '../../l10n/l10n.dart';
+import '../../state/product_features.dart';
 import '../../tavern/tavern_live2d.dart';
 import '../features/feature_kit.dart' show QuietSpinner;
 import '../settings/settings_widgets.dart';
@@ -53,7 +54,8 @@ class _TavernLive2dTileState extends ConsumerState<TavernLive2dTile> {
       said = l10n.tavernLive2dImported;
     } on CompanionPackException catch (error) {
       said = switch (error.problem) {
-        CompanionPackProblem.noRuntime => l10n.tavernLive2dNoRuntime,
+        CompanionPackProblem.noRuntime =>
+          ProductFeatures.companion ? l10n.tavernLive2dNoRuntimeWithCompanion : l10n.tavernLive2dNoRuntime,
         CompanionPackProblem.runtimeMismatch => l10n.companionPackRuntimeMismatch,
         CompanionPackProblem.noModel => l10n.companionPackNoModel,
         CompanionPackProblem.legacyModel => l10n.companionPackLegacyModel,

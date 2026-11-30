@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/product_features.dart';
 import '../../share_code/conversation_share.dart' show DecodedConversation, maxConversationFileBytes;
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -111,7 +112,7 @@ class SharePanelHome extends StatelessWidget {
     final destinations = ShareActionRow(
       key: const ValueKey('share-destinations'),
       actions: [
-        if (model.linkMaker != null)
+        if (ProductFeatures.hostedSharing && model.linkMaker != null)
           ShareAction(
             key: const ValueKey('share-to-link'),
             icon: AppIcons.link,

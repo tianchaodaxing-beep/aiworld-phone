@@ -100,6 +100,11 @@ Future<_Fixture> _openFailedHost(WidgetTester tester, {String? provider = 'passw
   );
   await _frames(tester);
   final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  // In phase one the screen does not initialise relay state. This
+  // fixture exercises the dormant relogin flow with an explicit relay host.
+  final account = container.listen(relayAccountProvider, (_, _) {});
+  addTearDown(account.close);
+  await _frames(tester);
   expect(container.read(relayServerProvider), server);
   container.read(activeHostProvider.notifier).select(_host);
   await _frames(tester);
@@ -134,6 +139,11 @@ void main() {
       expect(backend.loginProviderIds, isEmpty);
       expect(f.opened, isEmpty);
       await _submit(tester);
+      if (server == null) {
+        expect(backend.passwordLogins, isEmpty, reason: 'choosing an origin replaces the retired backend');
+        expect(f.retries, isEmpty);
+        return;
+      }
       expect(backend.passwordLogins, [('new@example.com', 'test-password')]);
       expect(find.byType(SelfHostedLoginSheet), findsNothing);
       expect(f.retries, [_host]);

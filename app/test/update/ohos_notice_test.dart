@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/update/installer.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,13 +42,13 @@ void main() {
     final manifest = jsonDecode(fixture('update.json')) as Map<String, dynamic>;
     // Preserve the original APK-only assets: they must not become OH downloads.
     manifest['page'] = page;
-    final http = FakeHttp({feed: (_, _) => textResponse(jsonEncode(manifest))});
+    final http = FakeHttp.signed({feed: (_, _) => textResponse(jsonEncode(manifest))}, [feed]);
     final container = ProviderContainer(overrides: [
       operatingSystemProvider.overrideWithValue('ohos'),
       updateHttpProvider.overrideWithValue(http),
       updateInstallerProvider.overrideWithValue(const ChannelUpdateInstaller()),
       updateSourcesProvider.overrideWithValue(
-        UpdateSources(feed: Uri.parse(feed), useGithubApi: false, mirrors: const []),
+        signedSources(feed),
       ),
       updateClockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 5)),
       // An Android-named build flavor must not expose the APK on OH.
@@ -74,7 +73,7 @@ void main() {
     expect(state.downloadSize, isNull);
     expect(usageCalls, ['device']);
     expect(installerCalls, isEmpty);
-    expect(http.urls, [feed]);
+    expect(http.urls, [feed, '$feed.sig']);
 
     await controller.startDownload();
     await controller.retry();
@@ -83,7 +82,7 @@ void main() {
     await controller.requestInstallPermission();
     await controller.onAppResumed();
     expect(installerCalls, isEmpty);
-    expect(http.urls, [feed]);
+    expect(http.urls, [feed, '$feed.sig']);
     expect(container.read(appUpdateProvider).task, UpdateTaskPhase.idle);
     expect(await dir.list().isEmpty, isTrue);
   });

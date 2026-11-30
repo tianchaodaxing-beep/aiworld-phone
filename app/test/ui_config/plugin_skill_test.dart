@@ -60,7 +60,7 @@ void main() {
 
     final skill = File('${dirOf(pluginSkillName).path}/SKILL.md');
     skill.writeAsStringSync(
-      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), ''),
+      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), ''),
     );
     expect(await installUiSkill(root, plugin), UiSkillInstallResult.userOwned);
   });

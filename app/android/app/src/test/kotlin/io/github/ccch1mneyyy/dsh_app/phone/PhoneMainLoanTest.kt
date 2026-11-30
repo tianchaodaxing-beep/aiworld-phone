@@ -37,7 +37,7 @@ class PhoneMainLoanTest {
             tasks.addListener { onTask(tasks, it) }
             return PhoneCore(object : PhoneEnv {
                 override fun enabled() = true
-                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+                override fun policies() = PhonePolicies(confirmMode = ConfirmMode.TASK, builtInPackages = listOf("example.app"))
                 override fun isLocked() = false
                 override fun driver(screen: PhoneScreen) = drivers.getValue(screen)
                 override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner) = ledger.bind(drivers.getValue(screen), owner)

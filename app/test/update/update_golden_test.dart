@@ -90,7 +90,7 @@ class FakeUpdate extends AppUpdateController {
   }
 
   /// What [exportApk] answers; null = the copy failed. Counts the calls.
-  String? exportResult = 'Download/DSH-Go/dsh-go-1.2.0-arm64.apk';
+  String? exportResult = 'Download/AIWorld-Phone/aiworld-phone-1.2.0-arm64.apk';
   int exports = 0;
 
   @override
@@ -230,7 +230,7 @@ void main() {
       final update = await pump(tester, FakeUpdate(_offer()));
       await _openSheet(tester);
       expect(find.text('发现新版本'), findsOneWidget);
-      expect(find.text('DSH 1.2.0'), findsOneWidget);
+      expect(find.text('AI世界手机端 1.2.0'), findsOneWidget);
       expect(find.textContaining('171.8 MB'), findsOneWidget);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
       await tester.tap(find.text('立即更新'));
@@ -255,6 +255,7 @@ void main() {
             ..._overrides(update),
             starPromptGateProvider.overrideWithValue(true),
             starPromptStoreProvider.overrideWithValue(_StarStore()),
+            starProjectPageProvider.overrideWithValue(Uri.parse('https://example.com/project')),
             starLinkOpenerProvider.overrideWithValue((uri) async {
               opened.add(uri);
               return true;
@@ -268,7 +269,7 @@ void main() {
       expect(find.text('稍后'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('update-star')));
       await tester.pump();
-      expect(opened, [starProjectPage]);
+      expect(opened, [Uri.parse('https://example.com/project')]);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
       await tester.tap(find.text('立即更新'));
       await tester.pump();
@@ -343,7 +344,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('导出安装包')));
       await tester.pumpAndSettle();
       expect(update.exports, 1);
-      expect(find.text('已存到 下载/DSH-Go/dsh-go-1.2.0-arm64.apk'), findsOneWidget);
+      expect(find.text('已存到 下载/AIWorld-Phone/aiworld-phone-1.2.0-arm64.apk'), findsOneWidget);
     });
 
     testWidgets('nothing was downloaded, so nothing is offered for signing', (tester) async {
@@ -358,8 +359,8 @@ void main() {
       final update = await pump(tester, FakeUpdate(_offer(), checkedRelease: newer));
       await _openSheet(tester);
       expect(update.calls, ['check']);
-      expect(find.text('DSH 1.4.0'), findsOneWidget);
-      expect(find.text('DSH 1.2.0'), findsNothing);
+      expect(find.text('AI世界手机端 1.4.0'), findsOneWidget);
+      expect(find.text('AI世界手机端 1.2.0'), findsNothing);
     });
 
     testWidgets('a failed refresh still opens the cached offer after restart', (tester) async {
@@ -368,7 +369,7 @@ void main() {
       expect(update.calls, ['check']);
       expect(find.text('暂时检查不了'), findsOneWidget);
       expect(find.text('发现新版本'), findsNothing);
-      expect(find.text('DSH 1.2.0'), findsOneWidget);
+      expect(find.text('AI世界手机端 1.2.0'), findsOneWidget);
       await tester.tap(find.text('立即更新'));
       expect(update.calls, ['check', 'startDownload']);
     });
@@ -400,7 +401,7 @@ void main() {
     });
   });
 
-  testWidgets('设置 marks 关于 DSH Go; the rows are on that page', (tester) async {
+  testWidgets('设置 marks 关于 AI世界手机端; the rows are on that page', (tester) async {
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
@@ -413,9 +414,9 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.widgetWithText(UpdateBadge, '有新版本'), findsOneWidget);
-    await tester.ensureVisible(find.text('关于 DSH Go'));
+    await tester.ensureVisible(find.text('关于 AI世界手机端'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('关于 DSH Go'));
+    await tester.tap(find.text('关于 AI世界手机端'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutPage), findsOneWidget);
     expect(find.byType(AppUpdateTiles), findsOneWidget);

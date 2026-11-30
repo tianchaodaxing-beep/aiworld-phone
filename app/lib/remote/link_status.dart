@@ -1,8 +1,10 @@
+
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
 
+import '../state/product_features.dart';
 import '../l10n/l10n.dart';
 
 /// Where a remote host link stands. Local hosts don't use this (the engine
@@ -79,7 +81,7 @@ enum RelayPath {
     RelayPath.p2p => appL10n.remotePathP2p,
     RelayPath.direct => appL10n.remotePathDirect,
     RelayPath.turn => appL10n.remotePathTurn,
-    RelayPath.relay => appL10n.remotePathRelay,
+    RelayPath.relay => (ProductFeatures.relay ? appL10n.remotePathRelay : appL10n.remoteNetworkUnknownPath),
   };
 }
 

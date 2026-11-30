@@ -22,9 +22,9 @@ enum ApkFlavor {
   };
 }
 
-/// File name of the APK for [version] and [flavor]: `dsh-go-1.2.0-arm64.apk`.
+/// File name of the APK for [version] and [flavor]: `aiworld-phone-1.2.0-arm64.apk`.
 /// No build number: GitHub rewrites `+` in asset names.
-String apkAssetName(AppVersion version, ApkFlavor flavor) => 'dsh-go-${version.name}-${flavor.name}.apk';
+String apkAssetName(AppVersion version, ApkFlavor flavor) => 'aiworld-phone-${version.name}-${flavor.name}.apk';
 
 final _apkAssetPattern = RegExp(r'^dsh-go-(.+)-(arm64|x64)\.apk$');
 
@@ -233,7 +233,7 @@ ReleaseInfo parseGithubRelease(Object? json) {
 
 /// Parses an `update.json` manifest ([ReleaseInfo.toManifestJson]). Relative
 /// asset URLs resolve against [base] (the manifest's own URL); a missing URL
-/// means the GitHub release asset for the tag. Files named anything but a
+/// resolves the file name against that same URL. Files named anything but a
 /// plain file name, and incomplete patch entries, are left out.
 ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
   if (json is! Map) throw const FormatException('manifest is not an object');
@@ -249,8 +249,8 @@ ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
       final flavor = ApkFlavor.fromName(key as String?);
       if (flavor == null || value is! Map) continue;
       final name = value['name'] as String? ?? apkAssetName(version, flavor);
-      final raw = value['url'] as String?;
-      final url = raw == null ? githubReleaseAsset(tag, name) : (base?.resolve(raw) ?? Uri.tryParse(raw));
+      final raw = value['url'] as String? ?? name;
+      final url = base?.resolve(raw) ?? Uri.tryParse(raw);
       if (url == null || !url.hasScheme || !_fileName.hasMatch(name)) continue;
       apks[flavor] = ReleaseAsset(
         name: name,
@@ -273,7 +273,7 @@ ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
     },
     title: json['title'] as String?,
     publishedAt: DateTime.tryParse(json['publishedAt'] as String? ?? ''),
-    pageUrl: page == null ? null : Uri.tryParse(page),
+    pageUrl: page == null ? null : base?.resolve(page) ?? Uri.tryParse(page),
     patches: {
       if (json['patches'] case final Map byFlavor)
         for (final MapEntry(:key, :value) in byFlavor.entries)

@@ -20,20 +20,17 @@ Widget policyProbe() => Consumer(
 FakePhoneNative ocrNative() => FakePhoneNative(policies: {...defaultPolicies(), 'localOcrEnabled': true});
 
 void main() {
-  test('OCR accepts only Boolean wire values and stays out of ordinary writes', () {
-    for (final value in <Object?>[null, 0, 1, 'true', {}, []]) {
-      expect(PhonePolicies.fromMap({'localOcrEnabled': value}).localOcrEnabled, isNull);
+  test('phase one OCR is fixed off for all wire values and stays out of ordinary writes', () {
+    for (final value in <Object?>[null, 0, 1, 'true', {}, [], true, false]) {
+      final policies = PhonePolicies.fromMap({'localOcrEnabled': value});
+      expect(policies.localOcrEnabled, isFalse);
+      expect(policies.withRule('example.app', AppRule.deny).localOcrEnabled, isFalse);
+      expect(policies.withConfirmMode(PhoneConfirmMode.ask).localOcrEnabled, isFalse);
+      expect(policies.withUnlock(PhoneUnlock.ownApp, true).localOcrEnabled, isFalse);
+      expect(policies.toWire().containsKey('localOcrEnabled'), isFalse);
+      expect(policies.withLocalOcrEnabled(null).localOcrEnabled, isNull);
     }
-    expect(PhonePolicies.fromMap({}).localOcrEnabled, isNull);
-    for (final value in [true, false]) {
-      final p = PhonePolicies.fromMap({'localOcrEnabled': value});
-      expect(p.localOcrEnabled, value);
-      expect(p.withRule('example.app', AppRule.deny).localOcrEnabled, value);
-      expect(p.withConfirmMode(PhoneConfirmMode.ask).localOcrEnabled, value);
-      expect(p.withUnlock(PhoneUnlock.ownApp, true).localOcrEnabled, value);
-      expect(p.toWire().containsKey('localOcrEnabled'), isFalse);
-      expect(p.withLocalOcrEnabled(null).localOcrEnabled, isNull);
-    }
+    expect(PhonePolicies.fromMap({}).localOcrEnabled, isFalse);
   });
 
   for (final accepted in [true, false]) {
@@ -44,11 +41,11 @@ void main() {
         expect(native.methods, ['status', 'getPolicies', 'actionLog']);
         native.calls.clear();
         native.onSetPolicies = (args) async {
-          expect(args, {'localOcrEnabled': false});
+          expect(args, {'localOcrEnabled': true});
           return accepted;
         };
-        native.onGetPolicies = () async => readable ? {...defaultPolicies(), 'localOcrEnabled': false} : null;
-        final result = containerOf(tester).read(phoneProvider.notifier).setLocalOcrEnabled(false);
+        native.onGetPolicies = () async => readable ? {...defaultPolicies(), 'localOcrEnabled': true} : null;
+        final result = containerOf(tester).read(phoneProvider.notifier).setLocalOcrEnabled(true);
         await settlePhone(tester);
         expect(await result, accepted);
         expect(phoneOf(tester).policies!.localOcrEnabled, readable ? isFalse : isNull);
@@ -98,55 +95,21 @@ void main() {
     expect(phoneOf(tester).policies!.unlocks, previous.unlocks);
   });
 
-  testWidgets('OCR switch stays disabled until readback and shows its value', (tester) async {
-    final native = ocrNative();
-    await pumpPhone(tester, const PhoneControlScreen(), native: native);
-    await openPhoneFold(tester, 'phone-more-options');
-    final key = find.byKey(const ValueKey('phone-local-ocr-switch'));
-    await tester.scrollUntilVisible(key, 200, scrollable: find.byType(Scrollable).first);
-    final write = Completer<bool>();
-    final read = Completer<Map<String, Object?>?>();
-    native.onSetPolicies = (_) => write.future;
-    native.onGetPolicies = () => read.future;
-    await tester.tap(key);
-    await settlePhone(tester);
-    expect(tester.widget<Switch>(key).onChanged, isNull);
-    write.complete(false);
-    await settlePhone(tester);
-    expect(tester.widget<Switch>(key).onChanged, isNull);
-    read.complete({...defaultPolicies(), 'localOcrEnabled': false});
-    await settlePhone(tester);
-    expect(tester.widget<Switch>(key).value, isFalse);
-    expect(tester.widget<Switch>(key).onChanged, isNotNull);
-    expect(find.text('没有成功，稍后再试'), findsOneWidget);
-    expect(native.callsOf('setPolicies').single.arguments, {'localOcrEnabled': false});
-  });
+  for (final wireValue in <bool?>[true, false, null]) {
+    testWidgets('OCR and its old privacy row stay hidden for wire value $wireValue', (tester) async {
+      final native = FakePhoneNative(policies: {...defaultPolicies(), 'localOcrEnabled': wireValue});
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await openPhoneFold(tester, 'phone-more-options');
 
-  testWidgets('OCR is concise and complete privacy disclosure opens without changing the setting', (tester) async {
-    final native = ocrNative();
-    await pumpPhone(tester, const PhoneControlScreen(), native: native);
-    await openPhoneFold(tester, 'phone-more-options');
-    expect(find.text(appL10n.phoneLocalOcrTitle), findsOneWidget);
-    expect(find.text(appL10n.phoneLocalOcrSummary), findsOneWidget);
-    expect(find.text(appL10n.phoneLocalOcrDisclosure), findsNothing);
-    expect(find.text(appL10n.phoneLocalOcrDetails), findsNothing);
-    native.calls.clear();
-    final privacy = find.byKey(const ValueKey('phone-local-ocr-privacy'));
-    await tester.ensureVisible(privacy);
-    await tester.tap(privacy);
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('${appL10n.phoneLocalOcrDisclosure}\n\n${appL10n.phoneLocalOcrDetails}'), findsOneWidget);
-    expect(native.callsOf('setPolicies'), isEmpty);
-  });
-
-  testWidgets('unknown OCR has explanatory text and no false OFF switch', (tester) async {
-    await pumpPhone(tester, const PhoneControlScreen(), native: FakePhoneNative(status: phoneStatus(a11y: true)));
-    await openPhoneFold(tester, 'phone-more-options');
-    expect(find.byKey(const ValueKey('phone-local-ocr-switch')), findsNothing);
-    final text = find.text('暂时无法读取本机文字识别设置，请刷新后再试。');
-    await tester.scrollUntilVisible(text, 200, scrollable: find.byType(Scrollable).first);
-    expect(text, findsOneWidget);
-    expect(find.byKey(const ValueKey('phone-local-ocr-switch')), findsNothing);
-  });
+      expect(phoneOf(tester).policies?.localOcrEnabled, isFalse);
+      expect(find.byKey(const ValueKey('phone-local-ocr-switch')), findsNothing);
+      expect(find.byKey(const ValueKey('phone-local-ocr-privacy')), findsNothing);
+      expect(find.text(appL10n.phoneLocalOcrTitle), findsNothing);
+      expect(find.text(appL10n.phoneLocalOcrSummary), findsNothing);
+      expect(find.text(appL10n.phoneLocalOcrDisclosure), findsNothing);
+      expect(find.text(appL10n.phoneLocalOcrDetails), findsNothing);
+      expect(find.text(appL10n.phoneLocalOcrUnknown), findsNothing);
+      expect(native.callsOf('setPolicies'), isEmpty);
+    });
+  }
 }

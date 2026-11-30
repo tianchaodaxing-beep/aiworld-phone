@@ -9,7 +9,6 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,7 +86,7 @@ void main() {
     }, createHttpClient: _Overrides(const OSError('Network is unreachable', 101)).createHttpClient);
   });
 
-  testWidgets('the market tab says so and offers 重试', (tester) async {
+  testWidgets('the disabled market never attempts the catalog fetch', (tester) async {
     usePhoneView(tester);
     final carrier = FakePluginCarrier();
     carrier.handlers['pluginManager/listBundles'] = (_) => sampleBundles;
@@ -111,12 +110,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('插件目录没打开'), findsOneWidget);
-    expect(find.text(_insecure), findsOneWidget);
+    expect(attempts, 0);
+    expect(find.text('插件市场'), findsNothing);
+    expect(find.text('插件目录没打开'), findsNothing);
+    expect(find.text(_insecure), findsNothing);
     expect(find.text('目录格式有误'), findsNothing);
-    await tester.tap(find.widgetWithText(OutlinedButton, '重试'));
-    await tester.pumpAndSettle();
-    expect(attempts, 2);
-    expect(find.text(_insecure), findsOneWidget);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 }

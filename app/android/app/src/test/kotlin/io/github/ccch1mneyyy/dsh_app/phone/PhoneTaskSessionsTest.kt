@@ -48,7 +48,7 @@ class PhoneTaskSessionsTest {
     @Volatile private var beforeRecoveryRead: () -> Unit = {}
     private val env = object : PhoneEnv {
         override fun enabled() = enabled
-        override fun policies() = PhonePolicies()
+        override fun policies() = PhonePolicies(builtInPackages = listOf("example.app"))
         override fun isLocked() = locked
         override fun gate() = object : UserGate {
             override fun confirm(request: ConfirmRequest) = this@PhoneTaskSessionsTest.confirm(request)
@@ -1023,12 +1023,12 @@ class PhoneTaskSessionsTest {
             try {
                 val admission = admit("policy-race")
                 admitted.countDown()
-                assertTrue(published.get().unlocks.secretFields)
+                assertEquals(listOf("com.example.blocked"), published.get().denyPackages)
                 sessions.run(admission, PhoneToolCatalog.APPS, emptyMap())
             } catch (e: Throwable) { failure.set(e); admitted.countDown() }
         }
         val writer = pool.submit<PhonePolicies?> {
-            sessions.updatePolicies(mapOf("unlocks" to mapOf("secretFields" to true)), published::get) { next ->
+            sessions.updatePolicies(mapOf("denyPackages" to listOf("com.example.blocked")), published::get) { next ->
                 insidePublish.countDown()
                 check(releasePublish.await(5, TimeUnit.SECONDS))
                 published.set(next)
@@ -1057,20 +1057,26 @@ class PhoneTaskSessionsTest {
         } finally { releasePublish.countDown(); caller.join(5_000) }
     }
 
-    @Test fun anAlreadyAdmittedTaskRejectsUnlockButStillAllowsRestoringRestrictions() {
-        val current = AtomicReference(PhonePolicies(unlocks = PhoneUnlocks(ownApp = true)))
+    @Test fun anAdmittedTaskCanUpdateAppRulesWithoutRestoringLegacyUnlocks() {
+        val current = AtomicReference(PhonePolicies())
         val admitted = admit("active")
         var writes = 0
-        assertNull(sessions.updatePolicies(mapOf("unlocks" to mapOf("secretFields" to true)), current::get) {
-            writes++; current.set(it)
-        })
-        assertEquals(0, writes)
-        assertFalse(current.get().unlocks.secretFields)
-        assertNotNull(sessions.updatePolicies(mapOf("unlocks" to mapOf("ownApp" to false)), current::get) {
+        assertNotNull(sessions.updatePolicies(mapOf(
+            "unlocks" to mapOf("secretFields" to true, "ownApp" to true),
+            "confirmMode" to "always",
+            "allowedPackages" to listOf("com.example.allowed"),
+        ), current::get) {
             writes++; current.set(it)
         })
         assertEquals(1, writes)
-        assertFalse(current.get().unlocks.ownApp)
+        assertFalse(current.get().unlocks.any)
+        assertEquals(ConfirmMode.ASK, current.get().confirmMode)
+        assertTrue(current.get().allows("com.example.allowed"))
+        assertNotNull(sessions.updatePolicies(mapOf("denyPackages" to listOf("com.example.allowed")), current::get) {
+            writes++; current.set(it)
+        })
+        assertEquals(2, writes)
+        assertFalse(current.get().allows("com.example.allowed"))
         assertFalse(sessions.run(admitted, PhoneToolCatalog.APPS, emptyMap()).isError)
     }
 

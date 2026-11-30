@@ -54,8 +54,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
     private lateinit var appContext: Context
     private lateinit var control: PhoneControl
-    private lateinit var companion: CompanionPhoneBridge
-    private lateinit var companionScreen: CompanionScreenBridge
     private var activity: ActivityPluginBinding? = null
     private var sink: ((Map<String, Any?>) -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
@@ -78,10 +76,8 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         (appContext as Application).registerActivityLifecycleCallbacks(previewLifecycle)
         promptOwner = Any()
         attached = true
-        companion = CompanionPhoneBridge(control, main, io, controlIo) { attached }
         control.background.restoreKeptChannel()
         methods = MethodChannel(binding.binaryMessenger, "dsh/phone").also { it.setMethodCallHandler(this) }
-        companionScreen = CompanionScreenBridge(appContext, control, binding.binaryMessenger)
         events = EventChannel(binding.binaryMessenger, "dsh/phone/events").also { it.setStreamHandler(this) }
         previewEvents = EventChannel(binding.binaryMessenger, "dsh/phone/preview").also { channel ->
             channel.setStreamHandler(object : EventChannel.StreamHandler {
@@ -110,8 +106,6 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         control.selfCheck.stop(promptOwner)
         attached = false
-        companion.detach()
-        companionScreen.close()
         skillSelectionRequest = Any()
         skillInspection = null
         skillClient?.let { control.skillReplaySelections.retireClient(it); control.skillDrafts.retireClient(it) }
@@ -194,40 +188,11 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (companion.handle(call, result)) return
         when (call.method) {
-            "companionScreenState" -> result.success(companionScreen.state(call.arguments as? Map<*, *>))
-            "companionScreenSample" -> async(result) { companionScreen.sample(call.arguments as? Map<*, *>) }
             "status" -> control.status { complete(result, it) }
-            "setCompanionSessions" -> result.success(control.setCompanionSessions((call.arguments as? Map<*, *>)?.get("ids")))
             "androidShellStatus" -> async(result, shortControl = true) { control.shell.status() }
-            "configureAndroidShell" -> {
-                val args = call.arguments as? Map<*, *>
-                val enabled = args?.get("enabled") as? Boolean
-                val backend = args?.get("backend") as? String
-                if (args?.keys != setOf("enabled", "backend") || enabled == null || backend !in setOf("shizuku", "adb")) {
-                    result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                } else if (enabled && !control.isEnabled()) {
-                    result.success(mapOf("ok" to false, "errorCode" to "disabled"))
-                } else async(result, shortControl = true) { control.shell.configure(enabled, backend!!) }
-            }
-            "androidShellRequestPermission" -> async(result) { control.shell.requestShizukuPermission() }
-            "androidShellStartPairing" -> async(result) { control.shell.startAdbPairing() }
-            "androidShellPair" -> {
-                val args = call.arguments as? Map<*, *>
-                val code = args?.get("code") as? String
-                val port = args?.get("port") as? Int
-                if (args == null || args.keys.any { it !in setOf("code", "port") } || code == null ||
-                    args["port"] != null && port == null) result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                else async(result) { control.shell.pairAdb(code, port) }
-            }
-            "androidShellConnect" -> {
-                val args = call.arguments as? Map<*, *>
-                val port = args?.get("port") as? Int
-                if (call.arguments != null && (args == null || args.keys.any { it != "port" } ||
-                    args["port"] != null && port == null)) result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
-                else async(result) { control.shell.connect(port) }
-            }
+            "configureAndroidShell", "androidShellRequestPermission", "androidShellStartPairing",
+            "androidShellPair", "androidShellConnect" -> result.success(mapOf("ok" to false, "errorCode" to "disabled"))
             "androidShellStop" -> { control.shell.cancelAll(); result.success(true) }
             "acknowledgeTaskInterruption" -> async(result) {
                 (call.argument<Any?>("batchToken") as? String)?.let(control::acknowledgeTaskInterruption) == true
@@ -317,15 +282,8 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 control.background.cancelUnwantedPending()
                 async(result) { if (live()) control.background.prepareRoot(live) else cancelledSelection() }
             }
-            "adbStartPairing" -> async(result) { control.background.adbStartPairing() }
-            "adbPair" -> async(result) {
-                val code = call.argument<String>("code")?.trim().orEmpty()
-                if (code.isEmpty()) mapOf("ok" to false, "reason" to AppStrings.get(appContext, R.string.pairing_enter_code_error)) else control.background.adbPair(code, call.argument<Int>("port"))
-            }
-            "adbConnect" -> {
-                val live = stillWanted(privilegedActions.snapshot())
-                async(result) { control.background.adbConnect(call.argument<Int>("port"), live) }
-            }
+            "adbStartPairing", "adbPair", "adbConnect" ->
+                result.success(mapOf("ok" to false, "reasonCode" to "disabled"))
             "getPolicies" -> async(result) { control.policiesMap() }
             "setPolicies" -> async(result) { control.setPolicies(call.arguments as? Map<*, *>) }
             "actionLog" -> result.success(control.log.toMaps(call.argument<Int>("limit") ?: 100))

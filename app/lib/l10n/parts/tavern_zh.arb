@@ -590,7 +590,7 @@
       }
     }
   },
-  "tavernStorybookMadeWith": "用 DSH Go 酒馆写成",
+  "tavernStorybookMadeWith": "用 AI世界手机端 酒馆写成",
   "tavernStorybookContents": "目录",
   "tavernStorybookChapter": "第 {n} 章",
   "@tavernStorybookChapter": {
@@ -609,7 +609,8 @@
   "tavernLive2dImported": "导入好了，切到视觉小说排版就能看到她。",
   "tavernLive2dReplace": "换一个",
   "tavernLive2dRemove": "去掉 Live2D 形象",
-  "tavernLive2dNoRuntime": "手机上还没有 Live2D 运行库：先在伙伴小屋装一个形象，或者导入完整的素材包。",
+  "tavernLive2dNoRuntime": "手机上还没有 Live2D 运行库，请导入完整的素材包。",
+  "tavernLive2dNoRuntimeWithCompanion": "手机上还没有 Live2D 运行库：先在伙伴小屋装一个形象，或者导入完整的素材包。",
   "tavernTextSize": "正文字号",
   "tavernTextSmall": "小",
   "tavernTextMedium": "中",
@@ -1252,7 +1253,7 @@
   "tavernChannelDeepSeekNote": "用 App 里填的 DeepSeek Key",
   "tavernChannelAdd": "添加渠道",
   "tavernChannelEdit": "编辑渠道",
-  "tavernChannelsNote": "兼容 OpenAI 接口的服务都能加：中转站、OpenRouter、自己电脑上跑的模型。Key 只存在这台手机的安全存储里。费用估算只认 DeepSeek 官方的价格，其他渠道只显示 token 数。",
+  "tavernChannelsNote": "支持兼容 OpenAI 接口的服务，例如 OpenRouter 或电脑上的模型。Key 保存在本机安全存储中。费用估算依据 DeepSeek 官方价格，其他渠道显示 token 用量。",
   "tavernChannelName": "名称",
   "tavernChannelNameHint": "不填就用网址",
   "tavernChannelBaseUrlInvalid": "要以 http:// 或 https:// 开头",
@@ -1268,7 +1269,7 @@
   "tavernChannelPickModel": "选模型",
   "tavernChannelSearchModels": "搜索模型",
   "tavernChannelDeepSeekApi": "按 DeepSeek 接口发送",
-  "tavernChannelDeepSeekApiNote": "用 DeepSeek 的续写方式和思考开关。只在 DeepSeek 官方或原样转发它的中转上打开。",
+  "tavernChannelDeepSeekApiNote": "使用 DeepSeek 的续写方式和思考开关。请确认服务支持这两项功能。",
   "tavernChannelDelete": "删除渠道",
   "tavernChannelDeleteTitle": "删除「{name}」？",
   "@tavernChannelDeleteTitle": {"placeholders": {"name": {"type": "String"}}},

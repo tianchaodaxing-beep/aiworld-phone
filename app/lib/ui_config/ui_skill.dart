@@ -26,6 +26,7 @@ import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import '../state/android_features.dart' show operatingSystemProvider;
 import '../state/hosts_state.dart';
+import '../state/product_features.dart';
 import 'ui_config_state.dart';
 
 const uiSkillName = 'dsh-go-ui';
@@ -180,8 +181,8 @@ final extraSkillLoadersProvider = Provider<List<UiSkillBundleLoader>>((ref) {
     () => loadUiSkillBundle(null, pluginSkillName),
     () => loadUiSkillBundle(null, guideSkillName, os),
     () => loadUiSkillBundle(null, supportSkillName),
-    () => loadUiSkillBundle(null, companionAdaptSkillName),
-    () => loadUiSkillBundle(null, petThemeSkillName),
+    if (ProductFeatures.companion) () => loadUiSkillBundle(null, companionAdaptSkillName),
+    if (ProductFeatures.pets) () => loadUiSkillBundle(null, petThemeSkillName),
   ];
 });
 
@@ -203,6 +204,12 @@ class UiSkillAutoInstaller extends Notifier<UiSkillInstallResult?> {
       resolve: r.watch(uiRootfsResolverProvider),
       primary: r.watch(uiSkillBundleLoaderProvider),
       extras: List.of(r.watch(extraSkillLoadersProvider)),
+      retiredSkills: [
+        if (r.watch(operatingSystemProvider) == 'android') ...[
+          if (!ProductFeatures.companion) companionAdaptSkillName,
+          if (!ProductFeatures.pets) petThemeSkillName,
+        ],
+      ],
       publish: (result) {
         if (r.mounted && identical(_drain, drain)) state = result;
       },
@@ -228,6 +235,7 @@ class _UiSkillDrain {
     required this.resolve,
     required this.primary,
     required this.extras,
+    required this.retiredSkills,
     required this.publish,
   });
 
@@ -236,6 +244,7 @@ class _UiSkillDrain {
   final Future<Directory?> Function() resolve;
   final UiSkillBundleLoader primary;
   final List<UiSkillBundleLoader> extras;
+  final List<String> retiredSkills;
   final void Function(UiSkillInstallResult) publish;
   final String _nonce = List.generate(4, (_) => Random.secure().nextInt(1 << 32).toRadixString(16)).join('-');
   int _serial = 0;
@@ -303,6 +312,13 @@ class _UiSkillDrain {
       try {
         final root = await resolve();
         if (root == null || !_current(batch)) continue;
+        // Retire stale app-managed copies before loading assets for this run.
+        // The same native transaction checks the runtime generation and ownership.
+        for (final name in retiredSkills) {
+          if (!_current(batch)) break;
+          await _install(batch, root, UiSkillBundle(const {}, name: name));
+        }
+        if (!_current(batch)) continue;
         final bundle = await primary();
         if (!_current(batch)) continue;
         final result = await _install(batch, root, bundle);

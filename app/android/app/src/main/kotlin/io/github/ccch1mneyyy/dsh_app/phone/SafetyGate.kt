@@ -1,106 +1,62 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
-/**
- * The person-editable part of the rules: apps the agent may neither read nor
- * operate, apps where every write is confirmed, how much is asked, and the hard rules the
- * person lifted ([unlocks]). Defaults ship with the APK.
- */
 data class PhonePolicies(
-    val denyPackages: List<String> = SafetyRules.DEFAULT_DENY,
-    val confirmEveryWritePackages: List<String> = SafetyRules.DEFAULT_CONFIRM_EVERY_WRITE,
+    val denyPackages: List<String> = emptyList(),
+    val confirmEveryWritePackages: List<String> = emptyList(),
+    val builtInPackages: List<String> = emptyList(),
     val confirmMode: ConfirmMode = ConfirmMode.ASK,
-    val unlocks: PhoneUnlocks = PhoneUnlocks(),
-    /** 始终允许: the master switch for [alwaysAllowPackages]. Off by default. */
-    val alwaysAllowEnabled: Boolean = false,
-    /** 始终允许的 App: set only from 设置 › 手机操控 › 始终允许, never from a confirmation. */
-    val alwaysAllowPackages: List<String> = emptyList(),
 ) {
+    val unlocks = PhoneUnlocks()
+
+    fun allows(pkg: String?): Boolean =
+        pkg != null && pkg !in denyPackages && (pkg in builtInPackages || pkg in confirmEveryWritePackages)
+
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
-        "confirmEveryWritePackages" to confirmEveryWritePackages,
+        "allowedPackages" to confirmEveryWritePackages,
+        "builtInPackages" to builtInPackages,
         "confirmMode" to confirmMode.wire,
         "unlocks" to unlocks.toMap(),
-        "alwaysAllowEnabled" to alwaysAllowEnabled,
-        "alwaysAllowPackages" to alwaysAllowPackages,
     )
 
     companion object {
-        /** Reads `setPolicies` arguments / the stored JSON; a missing entry keeps [base]'s value. */
         fun fromMap(map: Map<*, *>?, base: PhonePolicies = PhonePolicies()): PhonePolicies {
             fun list(key: String, keep: List<String>): List<String> {
                 val raw = map?.get(key) as? List<*> ?: return keep
                 return raw.mapNotNull { (it as? String)?.trim()?.takeIf { s -> PACKAGE.matches(s) } }.distinct()
             }
-            return PhonePolicies(
+            return base.copy(
                 denyPackages = list("denyPackages", base.denyPackages),
-                confirmEveryWritePackages = list("confirmEveryWritePackages", base.confirmEveryWritePackages),
-                confirmMode = ConfirmMode.fromWire(map?.get("confirmMode") as? String) ?: base.confirmMode,
-                unlocks = PhoneUnlocks.fromMap(map?.get("unlocks") as? Map<*, *>, base.unlocks),
-                alwaysAllowEnabled = map?.get("alwaysAllowEnabled") as? Boolean ?: base.alwaysAllowEnabled,
-                alwaysAllowPackages = list("alwaysAllowPackages", base.alwaysAllowPackages),
+                confirmEveryWritePackages = list("allowedPackages", base.confirmEveryWritePackages),
+                confirmMode = if (map?.containsKey("confirmMode") == true)
+                    ConfirmMode.fromWire(map["confirmMode"] as? String) ?: ConfirmMode.ASK
+                else base.confirmMode,
             )
         }
 
-        /** `setPolicies`: null when it would lift a hard rule while [busy] (some task may still act). */
-        fun update(map: Map<*, *>?, base: PhonePolicies, busy: () -> Boolean): PhonePolicies? =
-            fromMap(map, base).takeUnless { it.unlocks.lifts(base.unlocks) && busy() }
-
-        private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+        // Android package names: every segment starts with a letter (same rule as app_rules_page.dart).
+        private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     }
 }
 
-/**
- * 解除限制: hard rules the person lifted one by one, at their own risk, behind a confirmation
- * page in the app. Each is off by default, and anything missing or unreadable reads as off: a
- * value that isn't a boolean keeps [base]'s, and stored policies are read on top of the
- * defaults. Changed only by a `setPolicies` that names it (the app sends nothing else with it).
- */
-data class PhoneUnlocks(
-    /** System settings, permission controllers, installers, OEM security centres, SystemUI. */
-    val systemPages: Boolean = false,
-    /** Password, verification-code and payment-code inputs. Typed values never reach a log. */
-    val secretFields: Boolean = false,
-    /** DSH Go's own screens (not its overlay, which the screen reader never sees). */
-    val ownApp: Boolean = false,
-) {
-    val any: Boolean get() = systemPages || secretFields || ownApp
+/** Fixed native restrictions. Older persisted or incoming flags cannot lift them. */
+class PhoneUnlocks {
+    val systemPages = false
+    val secretFields = false
+    val ownApp = false
+    val any = false
 
-    /** Lifts some rule [before] kept; turning rules back on never counts. */
-    fun lifts(before: PhoneUnlocks): Boolean =
-        systemPages && !before.systemPages || secretFields && !before.secretFields || ownApp && !before.ownApp
-
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "systemPages" to systemPages,
-        "secretFields" to secretFields,
-        "ownApp" to ownApp,
+    fun toMap(): Map<String, Boolean> = mapOf(
+        "systemPages" to systemPages, "secretFields" to secretFields, "ownApp" to ownApp,
     )
-
-    companion object {
-        fun fromMap(map: Map<*, *>?, base: PhoneUnlocks = PhoneUnlocks()): PhoneUnlocks {
-            fun flag(key: String, keep: Boolean) = map?.get(key) as? Boolean ?: keep
-            return PhoneUnlocks(
-                flag("systemPages", base.systemPages),
-                flag("secretFields", base.secretFields),
-                flag("ownApp", base.ownApp),
-            )
-        }
-    }
 }
 
-/**
- * How much the person is asked. Whatever the mode, the hard refusals still apply (own app, deny
- * list, system pages, password / code fields) unless the person lifted them ([PhoneUnlocks]):
- * those are where one wrong tap costs money or an account, and what prompt injection aims at.
- */
 enum class ConfirmMode(val wire: String) {
     /** 每次都询问 (default): first step in each app, sensitive words, every-write apps, tap_xy. */
     ASK("ask"),
 
     /** 本轮允许 = 本轮不再询问: the same 本轮允许 button waives the rest of this turn. */
-    TASK("task"),
-
-    /** Confirmation waiver; hard rules still apply. */
-    ALWAYS("always");
+    TASK("task");
 
     companion object {
         fun fromWire(value: String?): ConfirmMode? = entries.firstOrNull { it.wire == value }
@@ -113,7 +69,7 @@ enum class ConfirmMode(val wire: String) {
  * the model, not this code). Public so the screen reader can mark `⚠` with the same word list.
  */
 object SafetyRules {
-    const val OWN_PACKAGE = "io.github.ccch1mneyyy.dsh_app"
+    const val OWN_PACKAGE = "com.pandao.aiworld.phone"
 
     /**
      * The word that makes tapping [label] sensitive, or null. Delegates to [SensitiveWords] (shared
@@ -153,24 +109,6 @@ object SafetyRules {
     )
 
     fun isSystemPackage(pkg: String?): Boolean = pkg != null && pkg in SYSTEM_PACKAGES
-
-    /** Banks, brokers, payment: neither read nor write by default. Wrong guesses just never match. */
-    val DEFAULT_DENY = listOf(
-        // payment
-        "com.eg.android.AlipayGphone", "com.unionpay", "com.chinatelecom.bestpayclient", "com.jd.jrapp",
-        "cn.gov.pbc.dcep", "com.paypal.android.p2pmobile", "com.mybank.android.phone", "com.webank.wemoney",
-        // banks
-        "com.icbc", "com.chinamworld.main", "com.android.bankabc", "com.chinamworld.bocmbci", "com.bankcomm.Bankcomm",
-        "cmb.pb", "com.cmbchina.ccd.pluto.cmbActivity", "com.yitong.mbank.psbc", "cn.com.spdb.mobilebank.per",
-        "cn.com.cmbc.newmbank", "com.ecitic.bank.mobile", "com.cebbank.mobile.cemb", "com.pingan.paces.ccms",
-        "com.cgbchina.xpt", "com.bankofbeijing.mobilebanking",
-        // brokers
-        "com.hexin.plat.android", "com.eastmoney.android.berlin", "com.lphtsccft", "com.xueqiu.android",
-        "cn.futu.trader", "com.tigerbrokers.stock",
-    )
-
-    /** WeChat: readable, every write confirmed. */
-    val DEFAULT_CONFIRM_EVERY_WRITE = listOf("com.tencent.mm")
 
     fun quoteText(text: String, max: Int = 60): String {
         val t = text.replace('\n', ' ').trim()
@@ -226,19 +164,14 @@ class SafetyGate(
         packages.firstNotNullOfOrNull { checkRead(p, it, null) }
 
     private fun checkRead(p: PhonePolicies, pkg: String?, appLabel: String?): Verdict.Refuse? {
-        if (pkg == ownPackage && !p.unlocks.ownApp) return Verdict.Refuse(OWN_APP, "own-app")
-        if (pkg != null && pkg in p.denyPackages) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "deny-list")
+        if (pkg == ownPackage || pkg == "$ownPackage.test") return Verdict.Refuse(OWN_APP, "own-app")
+        if (SafetyRules.isSystemPackage(pkg)) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "system-page")
+        if (!p.allows(pkg)) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "deny-list")
         return null
     }
 
     /** Opening an app (main or background screen). */
-    fun checkOpen(pkg: String, appLabel: String?): Verdict.Refuse? {
-        val p = policies()
-        // l10n:keep agent safety result
-        if (pkg == ownPackage && !p.unlocks.ownApp) return Verdict.Refuse("DSH 自己不需要用 open 打开。", "own-app")
-        if (pkg in p.denyPackages) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "deny-list")
-        return null
-    }
+    fun checkOpen(pkg: String, appLabel: String?): Verdict.Refuse? = checkRead(pkg, appLabel)
 
     /**
      * One write on a screen. [target] is the resolved element (null for tap_xy / key / scroll
@@ -256,23 +189,19 @@ class SafetyGate(
         screen: PhoneScreen = PhoneScreen.MAIN,
         visual: VisualTarget? = null,
     ): Verdict {
-        val app = labelOf(pkg, appLabel)
-        if (kind == WriteKind.KEY) return Verdict.Allow // back / home / recents / shade: always a way out
+        if (kind == WriteKind.KEY) return Verdict.Allow // back / home / recents / shade: always a way out (upstream rule)
         val p = policies()
-        val lifted = p.unlocks
-        if (pkg == ownPackage && !lifted.ownApp) return Verdict.Refuse(OWN_APP, "own-app")
-        if (pkg != null && pkg in p.denyPackages) return Verdict.Refuse(denied(app), "deny-list")
-        if (kind == WriteKind.SCROLL) return Verdict.Allow
-        if (SafetyRules.isSystemPackage(pkg) && !lifted.systemPages) {
-            // l10n:keep agent safety result
-            return Verdict.Refuse("系统设置 / 权限 / 安装页（「$app」）只看不动。请 handoff 让用户自己完成。", "system-page")
+        checkRead(p, pkg, appLabel)?.let { return it }
+        val targetPkg = target?.packageName
+        if (targetPkg != null && targetPkg != pkg) {
+            checkRead(p, targetPkg, target?.appLabel)?.let { return it }
         }
         val secret = SafetyRules.isSecretTarget(target)
-        if (secret && !lifted.secretFields) {
+        if (secret) {
             // l10n:keep agent safety result
             return Verdict.Refuse("密码 / 验证码 / 支付框不代填也不代点。请 handoff 让用户输入。", "secret-field")
         }
-        // Everything above is a hard rule (or one the person lifted); everything below only asks.
+        // The hard rules above apply even after a task approval.
         val eligibleVisual = kind == WriteKind.TAP_XY && coordinate != null && eligibleCoordinate(coordinate, visual, p)
         val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual
         val everyWrite = pkg != null && pkg in p.confirmEveryWritePackages
@@ -284,26 +213,22 @@ class SafetyGate(
             word != null -> "sensitive:$word"
             everyWrite -> "every-write"
             firstInApp -> "first-in-app"
-            else -> return Verdict.Allow
+            else -> "each-action"
         }
-        // A task/global waiver also answers coordinate questions; App grants stay scoped.
-        if (waived(p) || (!forceOnce && roundGranted(p, pkg, reason))) return Verdict.Allow
+        if (!forceOnce && !everyWrite && word == null && waived(p)) return Verdict.Allow
         val actionApp = appLabel ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
         val action = describe(kind, target, actionApp, if (secret) SafetyRules.MASK else typed, submit, point, coordinate) +
             if (kind == WriteKind.TAP_XY && screen == PhoneScreen.BACKGROUND)
                 uiText.get("phone_confirm_background_coordinate", "。这是最近后台截图的位置，请核对目标。此确认卡不含原截图。") else "" // l10n:keep test default
         val sentence = if (reason == "first-in-app") uiText.get("phone_confirm_first_app", "允许 DSH 在本任务中操作「%1\$s」？第一步：%2\$s", actionApp, action) else action // l10n:keep test default
         return Verdict.Confirm(
-            ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg, firstInApp = firstInApp),
+            ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg, firstInApp = firstInApp,
+                allowRound = p.confirmMode == ConfirmMode.TASK && !forceOnce && !everyWrite && word == null),
             pkg,
             reason,
             grant = PhoneTasks.grantKey(pkg, reason),
         )
     }
-
-    /** 本轮 → 始终: either grant answers without asking. */
-    private fun roundGranted(p: PhonePolicies, pkg: String?, reason: String): Boolean =
-        tasks.hasGrant(pkg, reason) || (p.alwaysAllowEnabled && pkg != null && pkg in p.alwaysAllowPackages)
 
     /** A driver proof never waives sensitive, per-write or non-tap policy. */
     private fun eligibleCoordinate(action: PhoneAction.TapXY, visual: VisualTarget?, policy: PhonePolicies): Boolean {
@@ -321,6 +246,7 @@ class SafetyGate(
             coordinate = action, point = action.x to action.y, screen = visual.scope.screen, visual = visual)
         if (ordinary is Verdict.Refuse) return ordinary
         if (ordinary is Verdict.Confirm && ordinary.reason == "tap_xy") return ordinary
+        if (policies().confirmMode == ConfirmMode.ASK) return ordinary
         if (waived() || tasks.hasVisualGrant(owner, visual.scope)) return Verdict.Allow
         val app = labelOf(visual.scope.packageName, t.appLabel)
         val sentence = if (visual.scope.screen == PhoneScreen.MAIN)
@@ -332,7 +258,7 @@ class SafetyGate(
 
     /** Nothing more to ask: 始终免确认, or 本任务免确认 already granted for this task. */
     fun waived(p: PhonePolicies = policies()): Boolean =
-        p.confirmMode == ConfirmMode.ALWAYS || (p.confirmMode == ConfirmMode.TASK && tasks.isWaived)
+        p.confirmMode == ConfirmMode.TASK && tasks.isWaived
 
     /**
      * A plain confirmation the core needs outside [checkWrite] (moving an app to the background
@@ -340,8 +266,9 @@ class SafetyGate(
      */
     fun confirmation(sentence: String, pkg: String?, appLabel: String?, reason: String): Verdict {
         val p = policies()
-        if (waived(p) || roundGranted(p, pkg, reason)) return Verdict.Allow
-        val request = ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg, firstInApp = false)
+        if (waived(p)) return Verdict.Allow
+        val request = ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg,
+            firstInApp = false, allowRound = p.confirmMode == ConfirmMode.TASK)
         return Verdict.Confirm(request, pkg, reason, grant = PhoneTasks.grantKey(pkg, reason))
     }
 
@@ -403,10 +330,10 @@ class SafetyGate(
     fun filterScreen(s: ScreenSnapshot): ScreenSnapshot = filterScreen(s, policies())
 
     internal fun filterScreen(s: ScreenSnapshot, p: PhonePolicies): ScreenSnapshot {
+        val foregroundRefusal = checkRead(p, s.packageName, s.appLabel)
         val sourceRefusal = s.readPackages.firstNotNullOfOrNull { checkRead(p, it, null) }
         val refusal = when {
-            s.packageName == ownPackage && !p.unlocks.ownApp -> OWN_APP
-            s.packageName != null && s.packageName in p.denyPackages -> denied(labelOf(s.packageName, s.appLabel))
+            foregroundRefusal != null -> foregroundRefusal.message
             sourceRefusal != null -> sourceRefusal.message
             // l10n:keep agent safety result
             s.secure -> "安全窗口（禁止截屏 / 读取）。要操作请 handoff。"

@@ -17,6 +17,7 @@ import '../../state/connection_state.dart';
 import '../../state/media_generation.dart';
 import '../../state/hosts_state.dart';
 import '../../state/plugins_state.dart';
+import '../../state/product_features.dart';
 import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
 import '../plugins/plugin_actions.dart' show installMarketEntry;
@@ -112,20 +113,22 @@ class MediaInstallPrompt extends ConsumerWidget {
     final l10n = context.l10n;
     final entry = ref.watch(mediaMarketEntryProvider);
     final job = entry == null ? null : ref.watch(pluginInstallsProvider.select((jobs) => jobs[entry.name]));
-    // Installed and off still has the plugin pages to go to; otherwise this engine has no way to get it.
-    final refused =
-        (ref.watch(pluginHostProvider)?.installRefused ?? false) &&
-        !(ref
-                .watch(installedPluginsProvider)
-                .value
-                ?.any((b) => isMediaPluginName(b.name) && (b.installed || b.availability == 'profile')) ??
-            false);
+    final listed =
+        ref
+            .watch(installedPluginsProvider)
+            .value
+            ?.any(
+              (bundle) => isMediaPluginName(bundle.name) && (bundle.installed || bundle.availability == 'profile'),
+            ) ??
+        false;
+    final refused = (ref.watch(pluginHostProvider)?.installRefused ?? false) && !listed;
+    final marketUnavailable = !ProductFeatures.pluginMarket && entry == null;
     return EmptyView(
       icon: AppIcons.generateMedia,
       compact: compact,
       title: l10n.mediaInstallTitle,
       message: refused ? l10n.marketInstallRefused : l10n.mediaInstallBody,
-      action: refused
+      action: refused || (marketUnavailable && !listed)
           ? null
           : job != null && job.isActive
           ? ConstrainedBox(
@@ -141,7 +144,7 @@ class MediaInstallPrompt extends ConsumerWidget {
                 minimumSize: Size(0, compact ? 38 : 44),
                 padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
-              child: Text(l10n.mediaInstallAction),
+              child: Text(listed ? l10n.mediaUnavailableAction : l10n.mediaInstallAction),
             ),
     );
   }

@@ -29,14 +29,14 @@
   "engineCapShellBuiltin": "{count} built-in commands",
   "engineCapShellSystem": "System",
   "engineCapNodeScripts": "Node scripts",
-  "engineCapMarket": "Market plugins",
+  "engineCapMarket": "Plugin index support",
   "engineCapBackground": "In the background",
   "engineCapMayFreeze": "May be paused by the system",
   "engineCapKeepsRunning": "Keeps running",
   "engineCapYes": "Available",
   "engineCapNone": "Unavailable",
-  "marketInstallRefused": "This engine can't install market plugins",
-  "localEnvChooseUseTitle": "How will you use dsh-Go?",
+  "marketInstallRefused": "This engine cannot install plugins",
+  "localEnvChooseUseTitle": "How will you use AI世界手机端?",
   "localEnvTavernTitle": "Chat with characters",
   "localEnvTavernDetail": "Bring DeepSeek chats over here too · nothing to install"
 }

@@ -1,6 +1,5 @@
-// Measured, not eyeballed (docs/design/polish-guide.md §1): the 解除限制
-// confirmation's hold key and disclaimer, the 「已解除限制」 tag, 确认方式's
-// 「这些由你来操作」 lines, and first run's 确认方式 sheet.
+// Measure the phone policy sheets' gutters and keep obsolete controls off
+// the normal phone settings and onboarding routes.
 
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
@@ -55,29 +54,22 @@ void main() {
     });
   }
 
-  testWidgets('the 「已解除限制」 tag: equal ends, everything on its centre line', (tester) async {
+  testWidgets('the overview has no unlocked tag even with legacy native data', (tester) async {
     await pumpPhone(
       tester,
       const PhoneControlScreen(),
       native: FakePhoneNative(
         policies: {
           ...defaultPolicies(),
-          'unlocks': {'ownApp': true},
+          'unlocks': {'ownApp': true, 'secretFields': true, 'systemPages': true},
         },
       ),
     );
-    final tag = tester.getRect(find.byKey(const ValueKey('unlocked-tag')));
-    final icon = tester.getRect(find.byKey(const ValueKey('unlocked-tag-icon')));
-    final chevron = tester.getRect(find.byKey(const ValueKey('unlocked-tag-chevron')));
-    final label = tester.getRect(find.text('已解除限制'));
-    expect(tag.height, UnlockedTag.height);
-    expect(icon.left - tag.left, UnlockedTag.pad);
-    expect(tag.right - chevron.right, UnlockedTag.pad);
-    for (final r in [icon, chevron, label]) {
-      expect(r.center.dy, closeTo(tag.center.dy, 0.5));
-    }
-    // On the overview card's left edge.
-    expect(tag.left, 16);
+    expect(phoneOf(tester).policies?.unlocks, isEmpty);
+    expect(find.byKey(const ValueKey('unlocked-tag')), findsNothing);
+    expect(find.byKey(const ValueKey('unlocked-tag-icon')), findsNothing);
+    expect(find.byKey(const ValueKey('unlocked-tag-chevron')), findsNothing);
+    expect(find.text('已解除限制'), findsNothing);
   });
 
   testWidgets('确认方式: 「这些由你来操作」 lines start where the rows\' titles do', (tester) async {
@@ -92,10 +84,10 @@ void main() {
     final mode = tester.getRect(find.descendant(of: find.byType(BottomSheet), matching: find.text('每次都询问')));
     expect(line.left, closeTo(row.left, 0.5));
     expect(line.left, closeTo(mode.left, 0.5));
-    expect(tester.widgetList(find.descendant(of: yours, matching: find.byType(ListPageRow))), hasLength(2));
+    expect(tester.widgetList(find.descendant(of: yours, matching: find.byType(ListPageRow))), hasLength(1));
   });
 
-  testWidgets('first run\'s 确认方式: the note and the key keep the sheet\'s gutters', (tester) async {
+  testWidgets('first run\'s 确认方式: the two choices and key keep the sheet\'s gutters', (tester) async {
     SharedPreferences.setMockInitialValues({PhoneController.disclosureKey: true});
     FakePhoneNative(status: phoneStatus(enabled: false)).install();
     usePhoneSurface(tester);
@@ -117,21 +109,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('access-feature-phone')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('phone-mode-always')));
+    final ask = find.widgetWithText(ListPageRow, '每次都询问');
+    final task = find.widgetWithText(ListPageRow, '本任务免确认');
+    final cardFinder = find.byKey(const ValueKey('phone-mode-choices'));
+    final keyFinder = find.widgetWithText(FilledButton, '确认');
+    expect(find.text('始终免确认'), findsNothing);
+    expect(tester.widget<FilledButton>(keyFinder).onPressed, isNull);
+
+    await tester.tap(task);
     await tester.pumpAndSettle();
-    final card = tester.getRect(find.byKey(const ValueKey('phone-mode-choices')));
-    final note = tester.getRect(find.byKey(const ValueKey('phone-mode-auto-note')));
-    final key = tester.getRect(find.byKey(const ValueKey('phone-mode-confirm')));
+    expect(tester.widget<FilledButton>(keyFinder).onPressed, isNotNull);
+    expect(find.descendant(of: task, matching: find.byIcon(Icons.check)), findsOneWidget);
+
+    final card = tester.getRect(cardFinder);
+    final key = tester.getRect(keyFinder);
     final sheet = tester.getRect(find.byType(BottomSheet));
-    // The note's box (its margin included) spans the sheet like the card's.
-    expect(note.left, sheet.left);
-    expect(note.right, sheet.right);
     expect(key.left - sheet.left, closeTo(sheet.right - key.right, 0.5));
     expect(card.left - sheet.left, closeTo(sheet.right - card.right, 0.5));
-    // Both marks on one vertical line, as far in as the icons start.
-    final ask = tester.getRect(find.byKey(const ValueKey('phone-mode-ask-mark')));
-    final auto = tester.getRect(find.byKey(const ValueKey('phone-mode-always-mark')));
-    expect(ask.center.dx, auto.center.dx);
+    expect(tester.getTopLeft(ask).dx, closeTo(tester.getTopLeft(task).dx, 0.5));
+    expect(tester.getTopRight(ask).dx, closeTo(tester.getTopRight(task).dx, 0.5));
     expect(tester.takeException(), isNull);
   });
 }

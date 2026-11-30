@@ -5,7 +5,7 @@ import 'package:dsh_app/ui/common/tile_grid.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
 import 'package:dsh_app/ui/files/files_page.dart';
-import 'package:dsh_app/ui/forum/forum_home_page.dart';
+import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/shell/session_search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,11 +27,8 @@ class _Inbox extends DsBotInboxController {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('论坛有原生入口，文件标题一致，搜索使用返回结果的 action', () {
-    final forum = item('forum');
-    expect(forum.title, '论坛');
-    expect(forum.native!(null), isA<ForumHomePage>());
-    expect(forum.web, isNull);
+  test('论坛入口停用，保留文件和会话搜索', () {
+    expect(featureSections.expand((section) => section.items).map((item) => item.id), isNot(contains('forum')));
     final files = item('files');
     expect(files.title, '文件');
     expect(files.native!('s1'), isA<WorkspaceFilesPage>());
@@ -50,7 +47,15 @@ void main() {
 
   testWidgets('DS Bot 徽标实时汇总未读，零隐藏，超过 99 封顶', (tester) async {
     final inbox = _Inbox();
-    final tile = FeatureTileFor(item: item('ds-bot'), tint: 2, onOpen: () {});
+    expect(featureSections.expand((section) => section.items).map((item) => item.id), isNot(contains('ds-bot')));
+    final fixture = FeatureItem.localized(
+      id: 'ds-bot',
+      title: (_) => 'DS Bot',
+      summary: (_) => 'Badge fixture',
+      icon: AppIcons.chat,
+      native: (_) => const SizedBox.shrink(),
+    );
+    final tile = FeatureTileFor(item: fixture, tint: 2, onOpen: () {});
     await tester.pumpWidget(
       goldenApp(
         brightness: Brightness.light,

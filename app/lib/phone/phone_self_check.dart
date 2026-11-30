@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../diagnostics/diagnostics_markdown.dart' show diagnosticsMarkdownBytes;
+import '../state/app_info.dart';
 import '../state/artifacts.dart' show FilesChannel;
 
 const phoneSelfCheckStages = <String>[
@@ -269,7 +270,7 @@ class PhoneSelfCheckController extends ChangeNotifier {
 
 /// Only this fixed whitelist is serialized. No raw map, handle, log, settings, or content path.
 String phoneSelfCheckMarkdown(PhoneSelfCheckSnapshot snapshot) {
-  final out = StringBuffer('# DSH local phone self-check\n\nCoverage: partial.\n');
+  final out = StringBuffer('# ${AppInfo.name} local phone self-check\n\nCoverage: partial.\n');
   out.writeln('Profile: ${snapshot.profile ?? "unknown"}');
   if (snapshot.profile == 'target_c1') {
     out.writeln('Only device, selected channel, ordinary display, fixed target launch/tree/tap and cleanup are covered.');

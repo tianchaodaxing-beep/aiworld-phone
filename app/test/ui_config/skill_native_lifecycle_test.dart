@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui_config/ui_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +30,8 @@ class Runtime extends LocalRuntimeController {
 }
 
 class Request {
-  Request(this.id, this.token, this.name, this.root, this.generation);
+  Request(this.id, this.token, this.name, this.root, this.generation, this.files);
+  final Map<String, String> files;
   final String id;
   final String token;
   final String name;
@@ -55,7 +57,7 @@ class Bridge extends RuntimeBridge {
     required String name,
     required Map<String, String> files,
   }) {
-    final request = Request(requestId, expectedToken, name, expectedRoot, expectedGeneration);
+    final request = Request(requestId, expectedToken, name, expectedRoot, expectedGeneration, files);
     requests.add(request);
     onRequest?.call(request);
     return request.completion.future;
@@ -71,9 +73,11 @@ class Harness {
     UiSkillBundleLoader? load,
     List<UiSkillBundleLoader> extras = const [],
     RuntimeBridge? bridgeOverride,
+    String? os,
   }) {
     c = ProviderContainer(
       overrides: [
+        if (os != null) operatingSystemProvider.overrideWithValue(os),
         localRuntimeProvider.overrideWith(() => runtime),
         runtimeBridgeProvider.overrideWithValue(bridgeOverride ?? bridge),
         uiRootfsResolverProvider.overrideWithValue(resolve ?? () async => root),
@@ -105,6 +109,22 @@ class Harness {
 }
 
 void main() {
+  test('Android retires closed managed skills in the runtime transaction before installing active skills', () async {
+    final defaults = ProviderContainer();
+    addTearDown(defaults.dispose);
+    expect(defaults.read(extraSkillLoadersProvider), hasLength(3));
+
+    final h = Harness(os: 'android');
+    addTearDown(h.c.dispose);
+    h.bridge.onRequest = (request) => request.complete();
+    h.runtime.emit(RuntimePhase.running);
+    await h.running;
+    final requests = h.bridge.requests;
+    expect(requests.map((request) => request.name), [companionAdaptSkillName, petThemeSkillName, uiSkillName]);
+    expect(requests.take(2).every((request) => request.files.isEmpty), isTrue);
+    expect(requests.last.files, contains('SKILL.md'));
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('running without a verified token has no local write fallback', () async {

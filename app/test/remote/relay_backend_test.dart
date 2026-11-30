@@ -5,8 +5,10 @@ import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/state/hosts_state.dart' show relayBackendProvider;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_relay.dart';
@@ -28,6 +30,26 @@ class _StatefulRelay extends FakeRelayBackend {
 }
 
 void main() {
+  test('phase one refuses relay sign-in and host connections', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final backend = container.read(relayBackendProvider);
+    final unavailable = throwsA(
+      isA<HostLinkError>().having((error) => error.kind, 'kind', HostLinkErrorKind.unavailable),
+    );
+
+    expect(backend.available, isFalse);
+    expect(await backend.currentUser(), isNull);
+    expect(await backend.loginProviders(), isEmpty);
+    expect(await backend.listHosts(refresh: true), isEmpty);
+    await expectLater(backend.login(), unavailable);
+    await expectLater(backend.loginWithPassword('fixture@example.invalid', 'test input'), unavailable);
+    await expectLater(
+      backend.connectHost(const RelayHost(id: 'fixture', name: 'Fixture host', online: true)),
+      unavailable,
+    );
+  });
+
   group('failure mapping', () {
     HostLinkError map(String code, {bool retryable = false}) =>
         DshRemoteRelayBackend.describe(remote.RemoteFailure(code, 'x', retryable: retryable), '家里的 Mac');
@@ -54,14 +76,14 @@ void main() {
       for (final code in ['PROTOCOL_MISMATCH', 'FRAME_TOO_LARGE']) {
         final e = map(code);
         expect(e.retryable, isFalse, reason: code);
-        expect(e.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+        expect(e.message, '版本不匹配，请更新 AI世界手机端 和主机上的远程插件');
         expect(e.detail, contains(code));
       }
       // Explicit incompatibility is final even when the transport called it retryable.
       for (final code in ['PROTOCOL_MISMATCH', 'UNSUPPORTED_VERSION', 'CAPABILITY_NOT_SUPPORTED']) {
         final e = map(code, retryable: true);
         expect(e.retryable, isFalse, reason: code);
-        expect(e.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+        expect(e.message, '版本不匹配，请更新 AI世界手机端 和主机上的远程插件');
       }
       final host = map('HARNESS_VERSION_INCOMPATIBLE', retryable: true);
       expect(host.retryable, isFalse);
@@ -215,7 +237,7 @@ void main() {
       relay.connectErrors.add(mismatch);
       await expectLater(link.open(), throwsA(isA<HostLinkError>()));
       expect(link.status.phase, HostLinkPhase.failed);
-      expect(link.status.error?.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+      expect(link.status.error?.message, '版本不匹配，请更新 AI世界手机端 和主机上的远程插件');
       expect(relay.connects, 1, reason: 'no backoff loop');
       link.kick();
       await Future<void>.delayed(const Duration(milliseconds: 30));

@@ -117,12 +117,9 @@ class BackgroundControl private constructor(context: Context) {
     @Volatile private var parallelLimit = parallelPrefs.getInt("limit", 1)
     @Volatile private var selectionChange: Any? = null
     private val keepPrefs = app.getSharedPreferences("phone-privileged-keep", Context.MODE_PRIVATE)
-    private val keep = PrivilegedKeepState(keepPrefs.getString("keptMode", "off") ?: "off",
+    private val keep = PrivilegedKeepState(keepPrefs.getString("keptMode", "off")?.takeIf { it in PrivilegedPathPolicy.modes } ?: "off",
         PhoneControl.switchedOn(app), Build.VERSION.SDK_INT >= BackgroundPolicy.MIN_SDK)
     private val recovery = Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-privileged-keep").apply { isDaemon = true } }
-    // Pairing from the App and from the notification share one queue: an older attempt can't
-    // stop a newer one's discovery, and its result can't replace the newer one's notification.
-    private val pairing = Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-adb-pair").apply { isDaemon = true } }
     @Volatile private var restoring: FutureTask<PrivilegedChannel?>? = null
     private var restoringTicket: PrivilegedKeepState.Ticket? = null
     private var restoreAgain = false
@@ -513,53 +510,12 @@ class BackgroundControl private constructor(context: Context) {
         } finally { endTransportUse() }
     }
 
-    fun adbStartPairing(): Map<String, Any?> {
-        if (!androidOk()) return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_requires_android))
-        return pairing.submit<Map<String, Any?>> {
-            AdbPairingNotification.show(app)
-            adb.startPairing()
-        }.get()
-    }
+    fun adbStartPairing(): Map<String, Any?> = adb.startPairing()
+    fun adbPair(code: String, port: Int?): Map<String, Any?> = adb.pair(code, port)
+    fun adbPairFromNotification(code: String) = Unit
+    fun adbConnect(port: Int? = null, mayStart: () -> Boolean = { true }): Map<String, Any?> =
+        adb.startPairing()
 
-    fun adbPair(code: String, port: Int?): Map<String, Any?> = pairing.submit<Map<String, Any?>> { adb.pair(code, port) }.get()
-
-    /** The code typed into the notification: paired after anything queued, its result shown from the queue. */
-    fun adbPairFromNotification(code: String) {
-        pairing.execute { AdbPairingNotification.showResult(app, adb.pair(code, null)) }
-    }
-
-    fun adbConnect(port: Int? = null, mayStart: () -> Boolean = { true }): Map<String, Any?> {
-        if (!beginTransportUse()) return transportBusy()
-        var ownsSelection = false
-        try {
-            if (!androidOk()) return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_requires_android))
-            if (port != null && port !in 1..65535)
-                return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_adb_invalid_port))
-            val original = synchronized(this) {
-                synchronized(keepGuard) {
-                    if (mode != "adb") null
-                    else taskResource.boundPeer ?: run {
-                        if (transportUsers != 1 || restoring?.isDone == false || selectionChange != null)
-                            return transportBusy()
-                        selectingResource = true
-                        ownsSelection = true
-                        null
-                    }
-                }
-            }
-            val connected = if (original != null) mayStart() && original.alive()
-                else adb.connect(port, mayStart = { mayStart() && !interruptRequested }) != null
-            return mapOf("ok" to connected, "reason" to if (connected) null else adb.reason())
-        } finally {
-            if (ownsSelection) synchronized(this) { selectingResource = false }
-            endTransportUse()
-            notifyChanged()
-        }
-    }
-
-    // ---- 自动恢复无障碍 (WRITE_SECURE_SETTINGS through the engine) -------------
-
-    /** The one-tap way to the permission right now ([SecureSettingsGrant.path]). */
     fun grantPath(granted: Boolean): String =
         if (granted) SecureSettingsGrant.GRANTED else SecureSettingsGrant.path(false, shizuku.status(), adb.status())
 
@@ -1076,7 +1032,6 @@ class BackgroundControl private constructor(context: Context) {
                     if (!facts.paired) { waiting = true; failure = "notPaired"; null }
                     else if (!wifiAvailable()) { waiting = true; failure = "networkUnavailable"; null }
                     else {
-                        enableWirelessOnce(ticket, facts.wirelessDebugging)
                         adb.connect(whenAvailable = { recoveryAvailable(ticket) }, mayStart = { allowed() })
                             .also { if (it == null) failure = "connectFailed" }
                     }
@@ -1138,11 +1093,6 @@ class BackgroundControl private constructor(context: Context) {
         cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
     }.getOrDefault(false)
 
-    private fun enableWirelessOnce(ticket: PrivilegedKeepState.Ticket, wireless: Boolean?) {
-        if (wireless == true || !secureSettingsGranted()) return
-        if (runCatching { Settings.Global.getInt(app.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) }.getOrDefault(0) != 1) return
-        if (keep.takeWirelessAttempt(ticket)) runCatching { Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 1) }
-    }
 
     private fun updateKeepListeners() {
         if (keep.enabled && mode in setOf("shizuku", "sui")) shizuku.ensureListeners()

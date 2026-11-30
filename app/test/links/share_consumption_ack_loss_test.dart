@@ -2,6 +2,8 @@
 // a claim that HMS/device packet loss has been measured.
 import 'dart:io';
 
+import '../support/native_private_fixture.dart';
+
 import 'package:dsh_app/links/share_intake.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +14,7 @@ void main() {
 
   test('native consumption followed by eight lost ACK replies does not reject the next valid share', () async {
     const channel = MethodChannel('test/share-ack-loss');
-    final root = await Directory.systemTemp.createTemp('share-ack-loss-');
+    final root = await nativePrivateFixture('share-ack-loss-');
     final paths = <String, String>{};
     final settled = <String>[];
     final acks = <Object?>[];

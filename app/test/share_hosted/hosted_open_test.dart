@@ -2,9 +2,7 @@
 // landing page on the share host (old github.io links still read), and the
 // two entries to 「我的分享链接」.
 
-import 'dart:convert';
-import 'dart:io';
-
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/links/share_intake.dart';
 import 'package:dsh_app/share_code/share_link.dart';
@@ -14,7 +12,7 @@ import 'package:dsh_app/share_hosted/hosted_crypto.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
 import 'package:dsh_app/share_hosted/hosted_links_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/replay/conversation_out.dart' show ManageLinksButton;
+import 'package:dsh_app/ui/replay/conversation_out.dart' show ManageLinksButton, conversationLinkMakerProvider;
 import 'package:dsh_app/ui/replay/replay_page.dart';
 import 'package:dsh_app/ui/share_hosted/hosted_links_page.dart';
 import 'package:dsh_app/ui/share_hosted/hosted_links_tile.dart';
@@ -26,88 +24,79 @@ import '../chat/support/harness.dart';
 import 'hosted_client_test.dart' show FakeHost;
 import 'hosted_links_state_test.dart' show MemoryStore, link;
 
-/// The conversation file the app wrote (the replay timeline fixture).
-final _fileText =
-    (jsonDecode(File('${Directory.current.path}/test/replay/fixtures/timeline.json').readAsStringSync()) as Map)['file']
-        as String;
-
 void main() {
   group('landing page', () {
-    test('lives on the share host; old github.io links still read', () {
-      expect(shareLandingUrl, '$shareHostOrigin/share/');
-      expect(shareLandingUrl, 'https://go.dshtui.com/share/');
+    test('phase one ships no public landing host and still reads old offline share codes', () {
+      expect(shareHostOrigin, isEmpty);
+      expect(Uri.parse(shareLandingUrl).hasAuthority, isFalse);
       const code = 'abc123.ABCDEFGH';
-      for (final base in [shareLandingUrl, ...legacyShareLandingUrls]) {
+      for (final base in legacyShareLandingUrls) {
         final uri = Uri.parse('$base#p=$code');
         expect(isLandingUri(uri), isTrue, reason: base);
         expect(ShareLink.parse(uri)?.code, code, reason: base);
         expect(ShareLink.find('看看这个 $base#p=$code 很好用')?.code, code, reason: base);
       }
+      expect(ShareLink.parse(Uri.parse('https://go.dshtui.com/share/#p=$code')), isNull);
+      expect(ShareLink.parse(Uri.parse('dshgo://share/plugin?p=$code'))?.code, code);
       expect(isLandingUri(Uri.parse('https://ccch1mneyyy.github.io/dsh-go/other/')), isFalse);
-      expect(isLandingUri(Uri.parse('https://go.dshtui.com/c/')), isFalse);
-      expect(
-        ShareLink.inline(ShareLink.parse(Uri.parse('dshgo://share/plugin?p=$code'))!.kind!, code).webLink,
-        startsWith('https://go.dshtui.com/share/#p='),
-      );
     });
   });
 
-  group('finding hosted links', () {
+  test('phase one does not create a hosted link maker', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(conversationLinkMakerProvider), isNull);
+  });
+
+  group('recognizing past hosted links', () {
     final key = encodeHostedKey(newHostedKey());
+    for (final scheme in ['https', 'dshgo']) {
+      test('$scheme historical hosted link is parsed as data but never selected by intake', () {
+        final url = '$scheme://go.dshtui.com/c/Ab3dE5gH9k#k=$key';
+        expect(parseHostedUrl(url)?.origin, 'https://go.dshtui.com');
+        expect(isHostedLink(Uri.parse(url)), isFalse);
+        expect(findHostedUrl('看这个：$url。'), isNull);
+        expect(IncomingShare(text: url).hostedLink, isNull);
+        expect(
+          IncomingShare(text: url, files: const [SharedFile(path: '/p', name: 'a.png')]).hostedLink,
+          isNull,
+        );
+      });
+    }
 
-    test('https and dshgo forms, on our host only', () {
-      expect(parseHostedUrl('dshgo://go.dshtui.com/c/Ab3dE5gH9k#k=$key')?.origin, 'https://go.dshtui.com');
-      expect(isHostedLink(Uri.parse('https://go.dshtui.com/c/Ab3dE5gH9k#k=$key')), isTrue);
-      expect(isHostedLink(Uri.parse('dshgo://go.dshtui.com/c/Ab3dE5gH9k#k=$key')), isTrue);
-      expect(isHostedLink(Uri.parse('https://evil.example/c/Ab3dE5gH9k#k=$key')), isFalse);
-      expect(isHostedLink(Uri.parse('https://go.dshtui.com:8443/c/Ab3dE5gH9k#k=$key')), isFalse);
-    });
-
-    test('in forwarded text, punctuation and all', () {
-      final url = 'https://go.dshtui.com/c/Ab3dE5gH9k#k=$key';
-      expect(findHostedUrl('「修复登录」· dsh-go 对话\n$url'), Uri.parse(url));
-      expect(findHostedUrl('看这个：$url。'), Uri.parse(url));
-      expect(findHostedUrl('dshgo://go.dshtui.com/c/Ab3dE5gH9k#k=$key'), Uri.parse(url));
-      expect(findHostedUrl('https://evil.example/c/Ab3dE5gH9k#k=$key'), isNull);
-      expect(findHostedUrl('https://go.dshtui.com/c/Ab3dE5gH9k#k=short'), isNull);
-      expect(findHostedUrl('https://go.dshtui.com/share/#p=a.b'), isNull);
-    });
-
-    test('a shared text with one goes to its replay, not the composer', () {
-      final url = 'https://go.dshtui.com/c/Ab3dE5gH9k#k=$key';
-      expect(IncomingShare(text: '「修复登录」· dsh-go 对话\n$url').hostedLink, Uri.parse(url));
-      expect(
-        IncomingShare(
-          text: url,
-          files: const [SharedFile(path: '/p', name: 'a.png')],
-        ).hostedLink,
-        isNull,
-      );
-      expect(IncomingShare(text: '随便聊聊').hostedLink, isNull);
+    test('foreign or malformed hosted URLs are never selected', () {
+      for (final url in [
+        'https://evil.example/c/Ab3dE5gH9k#k=$key',
+        'https://go.dshtui.com:8443/c/Ab3dE5gH9k#k=$key',
+        'https://go.dshtui.com/c/Ab3dE5gH9k#k=short',
+        '随便聊聊',
+      ]) {
+        expect(isHostedLink(Uri.parse(url)), isFalse);
+        expect(findHostedUrl(url), isNull);
+      }
     });
   });
 
   group('opening through the link router', () {
     late FakeHost host;
     late String key;
+    late LinkRouter router;
 
     Future<AppLinks> pumpHome(WidgetTester tester) async {
       usePhoneView(tester);
       host = FakeHost();
       final raw = newHostedKey();
       key = encodeHostedKey(raw);
-      host.blobs['M000000001'] = sealHosted(utf8.encode(_fileText), raw);
-      late AppLinks links;
+      final links = AppLinks();
+      router = LinkRouter(links.links, grace: Duration.zero);
+      addTearDown(links.dispose);
+      addTearDown(router.dispose);
       await tester.pumpWidget(
         testApp(
-          Consumer(
-            builder: (context, ref, _) {
-              links = ref.read(appLinksProvider);
-              return const Scaffold(body: LinkHost());
-            },
-          ),
+          const Scaffold(body: LinkHost()),
           overrides: [
             settingsProvider.overrideWith(() => TestSettings()),
+            linkRouterProvider.overrideWithValue(router),
             hostedShareClientProvider.overrideWithValue(HostedShareClient(client: host.client)),
             hostedLinkStoreProvider.overrideWithValue(MemoryStore()),
           ],
@@ -118,39 +107,23 @@ void main() {
     }
 
     for (final scheme in ['https', 'dshgo']) {
-      testWidgets('$scheme link → replay', (tester) async {
+      testWidgets('$scheme valid share is declined by the phase-one router', (tester) async {
         final links = await pumpHome(tester);
-        links.add(Uri.parse('$scheme://go.dshtui.com/c/M000000001#k=$key'));
-        for (var i = 0; i < 100 && find.byType(ReplayPage).evaluate().isEmpty; i++) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-          await tester.pump();
-        }
-        await pumpFrames(tester, 6);
-        expect(find.byType(ReplayPage), findsOneWidget);
-        expect(find.text('修复登录重复提交'), findsWidgets);
-        expect(host.requests.single.url.toString(), 'https://go.dshtui.com/api/v1/c/M000000001');
+        final uri = Uri.parse('$scheme://go.dshtui.com/c/M000000001#k=$key');
+        expect(parseHostedUrl(uri.toString())?.id, 'M000000001');
+        links.add(uri);
+        await pumpFrames(tester, 8);
+        expect(find.text(appL10n.stateLinkOpenFailed), findsOneWidget);
+        expect(find.byType(ReplayPage), findsNothing);
+        expect(host.requests, isEmpty);
       });
     }
-
-    testWidgets('a deleted link or a wrong key says so', (tester) async {
-      final links = await pumpHome(tester);
-      links.add(Uri.parse('https://go.dshtui.com/c/M000000002#k=$key'));
-      await pumpFrames(tester, 4);
-      expect(find.text('链接已过期或被删除'), findsOneWidget);
-      expect(find.byType(ReplayPage), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-      links.add(Uri.parse('https://go.dshtui.com/c/M000000001#k=${encodeHostedKey(newHostedKey())}'));
-      await pumpFrames(tester, 4);
-      expect(find.text('链接不完整或已损坏'), findsOneWidget);
-      expect(find.byType(ReplayPage), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-    });
   });
 
   group('entries to 「我的分享链接」', () {
     final saved = [link('M000000001'), link('M000000002')];
 
-    testWidgets('settings row shows the count and opens the page', (tester) async {
+    testWidgets('settings hides share management even when historical links are saved', (tester) async {
       usePhoneView(tester);
       await tester.pumpWidget(
         testApp(
@@ -159,12 +132,10 @@ void main() {
         ),
       );
       await pumpFrames(tester, 2);
-      expect(find.text('我的分享链接'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      await tester.tap(find.text('我的分享链接'));
-      await tester.pumpAndSettle();
-      expect(find.byType(HostedLinksPage), findsOneWidget);
-      expect(find.text(saved.first.title), findsOneWidget);
+      expect(find.text('我的分享链接'), findsNothing);
+      expect(find.text('2'), findsNothing);
+      expect(find.byType(HostedLinksPage), findsNothing);
+      expect(find.text(saved.first.title), findsNothing);
     });
 
     testWidgets('no count when there are none', (tester) async {
@@ -211,8 +182,10 @@ void main() {
     });
   });
 
-  test('a link this phone made reads back as hosted', () {
-    final made = link('A000000003');
-    expect(isHostedLink(Uri.parse(made.url.replaceFirst('https://go.example', shareHostOrigin))), isTrue);
+  test('a stored link never becomes a recognized hosted URL', () {
+    final saved = link('A000000003');
+    final url = saved.url.replaceFirst('https://go.example', 'https://go.dshtui.com');
+    expect(parseHostedUrl(url)?.id, saved.id);
+    expect(isHostedLink(Uri.parse(url)), isFalse);
   });
 }

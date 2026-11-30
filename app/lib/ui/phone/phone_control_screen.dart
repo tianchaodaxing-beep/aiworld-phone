@@ -17,10 +17,8 @@ import '../../state/phone_skills_state.dart';
 import '../../state/phone_state.dart';
 import '../../state/phone_turn_end.dart';
 import '../common/app_sheet.dart';
-import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
-import '../common/risk_notice.dart';
 import '../common/feature_tile.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/index/spots.dart';
@@ -32,16 +30,13 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'action_log_page.dart';
-import 'android_shell_page.dart';
 import 'a11y_restore_sheet.dart';
-import 'always_allow_page.dart';
 import 'app_rules_page.dart';
 import 'dnd_mode_page.dart';
-import 'ios_pet_pip_section.dart';
 import 'ios_phone_link_section.dart';
 import 'phone_disclosure_sheet.dart';
 import 'phone_background_guide.dart';
-import 'phone_unlock_page.dart';
+import 'phone_unlock_page.dart' show PhoneUnlockText;
 import 'phone_self_check_panel.dart';
 import '../chat/widgets/phone_skill_banner.dart';
 import 'phone_skills_page.dart';
@@ -53,24 +48,24 @@ extension PhoneConfirmModeText on PhoneConfirmMode {
   String get label => switch (this) {
     PhoneConfirmMode.ask => appL10n.phoneConfirmAsk,
     PhoneConfirmMode.task => appL10n.phoneConfirmTask,
-    PhoneConfirmMode.always => appL10n.phoneConfirmAlways,
+
   };
 
   String get detail => switch (this) {
     PhoneConfirmMode.ask => appL10n.phoneConfirmAskHint,
     PhoneConfirmMode.task => appL10n.phoneConfirmTaskHint,
-    PhoneConfirmMode.always => appL10n.phoneConfirmAlwaysHint,
+
   };
 
   IconData get icon => switch (this) {
     PhoneConfirmMode.ask => AppIcons.askFirst,
     PhoneConfirmMode.task => AppIcons.askPerTask,
-    PhoneConfirmMode.always => AppIcons.noConfirm,
+
   };
 }
 
 /// Where a row of 确认方式's 「这些由你来操作」 goes.
-enum _ConfirmLink { appRules, unlocks }
+enum _ConfirmLink { appRules }
 
 /// 设置 → 手机操控: the master switch behind
 /// the 显著披露, permission status with fixes, a test read, 不打扰模式, the app
@@ -94,7 +89,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   /// Came back from there still off: point at the restricted-settings guide.
   bool _a11yAttemptFailed = false;
   bool _testing = false;
-  bool _ocrSaving = false;
   bool _interruptionBusy = false;
   bool _backgroundGuideShown = false;
   int _resumeRead = 0;
@@ -131,15 +125,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       _awaitingA11y = false;
       _a11yAttemptFailed = !on;
     });
-  }
-
-  Future<void> _setLocalOcr(bool enabled) async {
-    if (_ocrSaving) return;
-    setState(() => _ocrSaving = true);
-    final ok = await ref.read(phoneProvider.notifier).setLocalOcrEnabled(enabled);
-    if (!mounted) return;
-    setState(() => _ocrSaving = false);
-    _toast(ok ? context.l10n.commonSaved : context.l10n.phoneActionFailedLater);
   }
 
   void _toast(String text) {
@@ -198,17 +183,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       case _ConfirmLink.appRules:
         _push(const PhoneAppRulesPage());
         return;
-      case _ConfirmLink.unlocks:
-        _push(const PhoneUnlockPage());
-        return;
     }
     final next = picked is PhoneConfirmMode ? picked : null;
     if (next == null || next == current) return;
     // 本任务免确认 needs no notice: each task still asks once, at its start.
-    if (next == PhoneConfirmMode.always) {
-      final ok = await confirmRisk(context, RiskNotices.phoneConfirmAlways);
-      if (!ok || !mounted) return;
-    }
     final done = await _phone.setConfirmMode(next);
     if (!done && mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.phoneConfirmSaveFailed)));
@@ -367,14 +345,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 )
               : Switch(value: status.enabled, onChanged: toggle),
         ),
-        if (state.policies?.unlocks.isNotEmpty ?? false)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: UnlockedTag(onTap: () => _push(const PhoneUnlockPage())),
-            ),
-          ),
         if (status.taskInterruption.visible) ...[
           const SizedBox(height: 12),
           ListPageCard(
@@ -551,24 +521,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 ],
               ),
               gap,
-              _localOcr(state),
-              gap,
-              ListPageCard(
-                children: [
-                  ListPageRow(
-                    key: const ValueKey('android-shell-entry'),
-                    icon: AppIcons.terminal,
-                    spot: SettingsIndex.entry(SettingsPageId.phoneAndroidShell),
-                    onTap: () => _push(const AndroidShellPage()),
-                  ),
-                ],
-              ),
-              gap,
               _recentActions(state),
             ],
           ),
-          // Said only while it is true: lifted rules are named by the tag above.
-          if (state.policies?.unlocks.isEmpty ?? true) PageFootnote(l10n.phoneSensitiveActionsNote),
+          PageFootnote(l10n.phoneSensitiveActionsNote),
         ],
       ],
     );
@@ -652,9 +608,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           const PhoneLinkSection(),
           PageFootnote(l10n.iosPhoneLinkIntro),
           const SizedBox(height: 24),
-          const IosPetPipSection(),
-          PageFootnote(l10n.iosPetPipHint),
-          const SizedBox(height: 24),
+
           ListPageCard(children: [returnRow]),
           const SizedBox(height: 24),
           const PhoneLinkExtrasSection(),
@@ -833,51 +787,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     );
   }
 
-  Widget _localOcr(PhoneState state) {
-    final enabled = state.policies?.localOcrEnabled;
-    final l10n = context.l10n;
-    return ListPageCard(
-      children: [
-        ListPageRow(
-          title: l10n.phoneLocalOcrTitle,
-          titleMaxLines: 2,
-          trailing: enabled == null
-              ? null
-              : Switch(
-                  key: const ValueKey('phone-local-ocr-switch'),
-                  value: enabled,
-                  onChanged: _ocrSaving ? null : (value) => unawaited(_setLocalOcr(value)),
-                ),
-          chevron: false,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            enabled == null ? l10n.phoneLocalOcrUnknown : l10n.phoneLocalOcrSummary,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const ValueKey('phone-local-ocr-privacy'),
-            onPressed: () => showAppDialog<void>(
-              context: context,
-              builder: (dialog) => AlertDialog(
-                title: Text(l10n.phoneLocalOcrPrivacyDetails),
-                content: SingleChildScrollView(
-                  child: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
-                ),
-                actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
-              ),
-            ),
-            child: Text(l10n.phoneLocalOcrPrivacyDetails),
-          ),
-        ),
-      ],
-    );
-  }
-
   List<Widget> _rules(PhoneState state) {
     final policies = state.policies;
     final apps = policies == null
@@ -902,19 +811,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             subtitle: policies?.confirmMode.label ?? context.l10n.phoneControlLoading,
             chevron: policies != null,
             onTap: policies == null ? null : () => _pickConfirmMode(policies.confirmMode),
-          ),
-          ListPageRow(
-            icon: AppIcons.unlocks,
-            iconColor: policies?.unlocks.isNotEmpty ?? false ? DshColors.of(context).warning : null,
-            spot: SettingsIndex.entry(SettingsPageId.phoneUnlocks),
-            subtitle: phoneUnlockSummary(context.l10n, policies) ?? context.l10n.phoneControlLoading,
-            onTap: () => _push(const PhoneUnlockPage()),
-          ),
-          ListPageRow(
-            icon: AppIcons.allowed,
-            spot: SettingsIndex.entry(SettingsPageId.phoneAlwaysAllow),
-            subtitle: phoneAlwaysAllowSummary(context.l10n, policies) ?? context.l10n.phoneControlLoading,
-            onTap: policies == null ? null : () => _push(const PhoneAlwaysAllowPage()),
           ),
         ],
       ),
@@ -1023,10 +919,8 @@ class _YoursGroup extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final policies = ref.watch(phoneProvider.select((s) => s.policies));
-    final lifted = policies?.unlocks ?? const <PhoneUnlock>{};
     final lines = [
-      for (final unlock in PhoneUnlock.values)
-        if (!lifted.contains(unlock)) unlock.yours(l10n),
+      for (final unlock in PhoneUnlock.values) unlock.yours(l10n),
       l10n.phoneYoursDenyList,
     ];
     return SheetGroup(
@@ -1073,12 +967,6 @@ class _YoursGroup extends ConsumerWidget {
               ? l10n.phoneControlLoading
               : l10n.phoneControlPolicySummary(policies.denyPackages.length, policies.confirmEveryWritePackages.length),
           onTap: () => onLink(_ConfirmLink.appRules),
-        ),
-        ListPageRow(
-          icon: AppIcons.unlocks,
-          spot: SettingsIndex.entry(SettingsPageId.phoneUnlocks),
-          subtitle: phoneUnlockSummary(l10n, policies) ?? l10n.phoneControlLoading,
-          onTap: () => onLink(_ConfirmLink.unlocks),
         ),
       ],
     );

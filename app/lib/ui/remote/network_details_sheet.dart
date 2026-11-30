@@ -6,6 +6,7 @@ import '../../remote/link_status.dart';
 import '../../state/android_features.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/product_features.dart';
 import '../common/app_sheet.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -92,7 +93,9 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
               padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 12),
               child: Text(
                 relay
-                    ? '${ohos ? l10n.harmonyNetworkRelayOnly : l10n.remoteNetworkAutomatic}\n${l10n.remoteNetworkSnapshotHint}'
+                    ? ProductFeatures.relay
+                          ? '${ohos ? l10n.harmonyNetworkRelayOnly : l10n.remoteNetworkAutomatic}\n${l10n.remoteNetworkSnapshotHint}'
+                          : l10n.remoteNetworkSnapshotHint
                     : l10n.hostDetailsSshNetworkHint,
                 style: TextStyle(color: colors.textTertiary),
               ),
@@ -100,7 +103,10 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
             SheetGroup(
               children: [
                 _NetworkValue(label: l10n.remoteHost, value: name),
-                _NetworkValue(label: l10n.hostDetailsConnectionType, value: relay ? 'DSH Remote' : 'SSH'),
+                if (!relay)
+                  _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'SSH')
+                else if (ProductFeatures.relay)
+                  _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'DSH Remote'),
                 _NetworkValue(label: l10n.commonStatus, value: status.summary),
                 _NetworkValue(
                   label: l10n.remoteNetworkCurrentPath,
@@ -178,15 +184,18 @@ class _NetworkValue extends StatelessWidget {
   );
 }
 
-String _fallbackLabel(L10n l10n, String code, {required bool ohos}) => switch (code) {
-  'webrtcUnavailable' when ohos => l10n.harmonyNetworkFallbackRelayOnly,
-  'webrtcUnavailable' => l10n.remoteNetworkFallbackWebrtcUnavailable,
-  'directFailed' => l10n.remoteNetworkFallbackDirectFailed,
-  'directTimeout' => l10n.remoteNetworkFallbackDirectTimeout,
-  'directRecentlyFailed' => l10n.remoteNetworkFallbackDirectRecentlyFailed,
-  'turnUnavailable' => l10n.remoteNetworkFallbackTurnUnavailable,
-  'turnFailed' => l10n.remoteNetworkFallbackTurnFailed,
-  'turnTimeout' => l10n.remoteNetworkFallbackTurnTimeout,
-  'pathUnverified' => l10n.remoteNetworkFallbackPathUnverified,
-  _ => l10n.remoteNetworkFallbackUnknown,
-};
+String _fallbackLabel(L10n l10n, String code, {required bool ohos}) {
+  if (!ProductFeatures.relay) return l10n.remoteNetworkFallbackUnknown;
+  return switch (code) {
+    'webrtcUnavailable' when ohos => l10n.harmonyNetworkFallbackRelayOnly,
+    'webrtcUnavailable' => l10n.remoteNetworkFallbackWebrtcUnavailable,
+    'directFailed' => l10n.remoteNetworkFallbackDirectFailed,
+    'directTimeout' => l10n.remoteNetworkFallbackDirectTimeout,
+    'directRecentlyFailed' => l10n.remoteNetworkFallbackDirectRecentlyFailed,
+    'turnUnavailable' => l10n.remoteNetworkFallbackTurnUnavailable,
+    'turnFailed' => l10n.remoteNetworkFallbackTurnFailed,
+    'turnTimeout' => l10n.remoteNetworkFallbackTurnTimeout,
+    'pathUnverified' => l10n.remoteNetworkFallbackPathUnverified,
+    _ => l10n.remoteNetworkFallbackUnknown,
+  };
+}

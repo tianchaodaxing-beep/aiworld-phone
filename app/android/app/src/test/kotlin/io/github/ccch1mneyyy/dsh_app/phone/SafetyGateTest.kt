@@ -7,104 +7,87 @@ class SafetyGateTest {
     private fun target(label: String = "打开", password: Boolean = false, secret: Boolean = false) =
         TargetInfo("s1", 1, "按钮", label, "example.app", "Example", password, secret, password || secret)
 
-    @Test fun hardRulesRefuseWhileLockedEvenWhenConfirmationsAreWaived() {
-        for (mode in listOf(ConfirmMode.ASK, ConfirmMode.ALWAYS)) {
-            val gate = SafetyGate({ PhonePolicies(confirmMode = mode) }, PhoneTasks(), { null })
-            fun rule(pkg: String, target: TargetInfo = target()) =
+    private val ordinary = listOf("example.app", "other.app")
+    private val builtIns = listOf("com.android.calendar", "com.android.deskclock")
+
+    @Test fun legacyFlagsCannotUnlockProtectedScreensOrFields() {
+        for (mode in ConfirmMode.entries) {
+            val policy = PhonePolicies.fromMap(
+                mapOf(
+                    "allowedPackages" to (ordinary + SafetyRules.OWN_PACKAGE + SafetyRules.SYSTEM_PACKAGES),
+                    "unlocks" to mapOf("systemPages" to true, "secretFields" to true, "ownApp" to true),
+                ),
+                PhonePolicies(confirmMode = mode),
+            )
+            assertEquals(mapOf("systemPages" to false, "secretFields" to false, "ownApp" to false),
+                policy.toMap()["unlocks"])
+            val tasks = PhoneTasks().apply { begin(); waive() }
+            val gate = SafetyGate({ policy }, tasks, { null })
+            fun rule(pkg: String, target: TargetInfo? = null) =
                 (gate.checkWrite(WriteKind.TAP, target, pkg, null) as SafetyGate.Verdict.Refuse).rule
-            assertEquals("deny-list", rule("com.icbc"))
             assertEquals("own-app", rule(SafetyRules.OWN_PACKAGE))
-            assertEquals("system-page", rule("com.android.settings"))
-            assertEquals("secret-field", rule("example.app", target(password = true)))
-            assertEquals("secret-field", rule("example.app", target(secret = true)))
-            assertEquals("deny-list", gate.checkRead("com.icbc", null)?.rule)
-            assertEquals("own-app", gate.checkRead(SafetyRules.OWN_PACKAGE, null)?.rule)
             assertEquals("own-app", gate.checkOpen(SafetyRules.OWN_PACKAGE, null)?.rule)
+            for (pkg in listOf("com.android.settings", "com.android.systemui")) {
+                assertEquals("system-page", rule(pkg))
+                assertEquals("system-page", gate.checkRead(pkg, null)?.rule)
+            }
+            for (field in listOf(target(password = true), target(secret = true))) {
+                val verdict = gate.checkWrite(WriteKind.TYPE, field, "example.app", null, typed = "fixture-value")
+                assertEquals("secret-field", (verdict as SafetyGate.Verdict.Refuse).rule)
+                assertFalse(verdict.message.contains("fixture-value"))
+            }
+            val screen = ScreenSnapshot("s1", "private screen", "AI World", SafetyRules.OWN_PACKAGE)
+            assertFalse(gate.filterScreen(screen).text.contains(screen.text))
         }
     }
 
-    @Test fun eachLiftedRuleLetsOnlyItsOwnKindThrough() {
-        val all = PhoneUnlocks(systemPages = true, secretFields = true, ownApp = true)
-        for (mode in listOf(ConfirmMode.ASK, ConfirmMode.ALWAYS)) {
-            fun gate(unlocks: PhoneUnlocks) = SafetyGate({ PhonePolicies(confirmMode = mode, unlocks = unlocks) }, PhoneTasks(), { null })
-            fun verdict(unlocks: PhoneUnlocks, pkg: String, target: TargetInfo = target()) =
-                gate(unlocks).checkWrite(WriteKind.TAP, target, pkg, null)
-            fun refused(v: SafetyGate.Verdict) = (v as? SafetyGate.Verdict.Refuse)?.rule
+    @Test fun packageListsAcceptValidAndroidNamesAndRejectMalformedEntries() {
+        val packages = listOf("com.example.app", " org.example.app_2 ", "com.example.app", "one",
+            "com..app", "com.app.", "1com.example", "com.example-app", "com.example app", "com/example/app", 42)
+        val policy = PhonePolicies.fromMap(mapOf("allowedPackages" to packages, "denyPackages" to packages))
+        val valid = listOf("com.example.app", "org.example.app_2")
+        assertEquals(valid, policy.confirmEveryWritePackages)
+        assertEquals(valid, policy.denyPackages)
+    }
 
-            // System pages: through once lifted (asked like any app in ASK, straight in ALWAYS).
-            assertNull(refused(verdict(PhoneUnlocks(systemPages = true), "com.android.settings")))
-            assertNull(refused(verdict(PhoneUnlocks(systemPages = true), "com.android.systemui")))
-            assertEquals("secret-field", refused(verdict(PhoneUnlocks(systemPages = true), "example.app", target(password = true))))
-            assertEquals("own-app", refused(verdict(PhoneUnlocks(systemPages = true), SafetyRules.OWN_PACKAGE)))
+    @Test fun packageParserRejectsDigitLedLaterSegment() {
+        val invalid = "com.1example.app"
+        val parsed = PhonePolicies.fromMap(mapOf("allowedPackages" to listOf(invalid)))
+        // Android application ID segments must start with a letter.
+        assertFalse(parsed.allows(invalid))
+    }
 
-            // Password and code fields.
-            for (t in listOf(target(password = true), target(secret = true))) {
-                assertNull(refused(verdict(PhoneUnlocks(secretFields = true), "example.app", t)))
-            }
-            assertEquals("system-page", refused(verdict(PhoneUnlocks(secretFields = true), "com.android.settings")))
-
-            // DSH Go itself: read, open, write, and its screens come back whole.
-            val own = gate(PhoneUnlocks(ownApp = true))
-            assertNull(refused(own.checkWrite(WriteKind.TAP, target(), SafetyRules.OWN_PACKAGE, null)))
-            assertNull(own.checkRead(SafetyRules.OWN_PACKAGE, null))
-            assertNull(own.checkOpen(SafetyRules.OWN_PACKAGE, null))
-            val screen = ScreenSnapshot("s1", "对话列表", "DSH Go", SafetyRules.OWN_PACKAGE)
-            assertSame(screen, own.filterScreen(screen))
-            assertEquals("system-page", refused(own.checkWrite(WriteKind.TAP, target(), "com.android.settings", null)))
-
-            // The 不碰 list is the person's own list, not one of these: it still refuses.
-            assertEquals("deny-list", refused(verdict(all, "com.icbc")))
-            assertEquals("deny-list", gate(all).checkRead("com.icbc", null)?.rule)
-            if (mode == ConfirmMode.ALWAYS) {
-                assertSame(SafetyGate.Verdict.Allow, verdict(all, "com.android.settings"))
-                assertSame(SafetyGate.Verdict.Allow, verdict(all, "example.app", target(password = true)))
-            }
+    @Test fun explicitAllowAndDenyApplyToReadsOpensAndWritesIncludingBuiltIns() {
+        val defaults = PhonePolicies(builtInPackages = builtIns)
+        var policy = defaults
+        val gate = SafetyGate({ policy }, PhoneTasks(), { null })
+        for (pkg in builtIns) {
+            assertNull(gate.checkRead(pkg, null))
+            assertNull(gate.checkOpen(pkg, null))
+        }
+        assertEquals("deny-list", gate.checkRead("com.example.app", null)?.rule)
+        policy = PhonePolicies.fromMap(mapOf("allowedPackages" to listOf("com.example.app")), defaults)
+        assertNull(gate.checkRead("com.example.app", null))
+        assertNull(gate.checkOpen("com.example.app", null))
+        val write = gate.checkWrite(WriteKind.TAP, null, "com.example.app", null) as SafetyGate.Verdict.Confirm
+        assertEquals("every-write", write.reason)
+        policy = PhonePolicies.fromMap(mapOf("denyPackages" to (builtIns + "com.example.app")), policy)
+        for (pkg in builtIns + "com.example.app") {
+            assertEquals("deny-list", gate.checkRead(pkg, null)?.rule)
+            assertEquals("deny-list", gate.checkOpen(pkg, null)?.rule)
+            assertEquals("deny-list",
+                (gate.checkWrite(WriteKind.TAP, null, pkg, null) as SafetyGate.Verdict.Refuse).rule)
         }
     }
 
-    @Test fun aSecretTypedOnceAllowedIsMaskedInItsConfirmation() {
-        val tasks = PhoneTasks()
-        tasks.begin()
-        val gate = SafetyGate({ PhonePolicies(unlocks = PhoneUnlocks(secretFields = true)) }, tasks, { null })
-        val field = TargetInfo("s1", 2, "输入框", "支付密码", "example.app", "Example", true, true, true)
-        val v = gate.checkWrite(WriteKind.TYPE, field, "example.app", "Example", typed = "135790", submit = true) as SafetyGate.Verdict.Confirm
-        assertFalse(v.request.sentence.contains("135790"))
-        assertTrue(v.request.sentence.contains(SafetyRules.MASK))
-    }
-
-    @Test fun unlocksReadAsOffUnlessStoredAsTrue() {
-        assertFalse(PhonePolicies().unlocks.any)
-        assertFalse(PhonePolicies.fromMap(null).unlocks.any)
-        assertFalse(PhonePolicies.fromMap(mapOf("unlocks" to "yes")).unlocks.any)
-        val odd = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("systemPages" to "true", "secretFields" to 1, "ownApp" to null)))
-        assertEquals(PhoneUnlocks(), odd.unlocks)
-        // A partial update keeps what it doesn't name, the other way round too.
-        val one = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("secretFields" to true)))
-        assertEquals(PhoneUnlocks(secretFields = true), one.unlocks)
-        val both = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to true)), base = one)
-        assertEquals(PhoneUnlocks(secretFields = true, ownApp = true), both.unlocks)
-        val off = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("secretFields" to false)), base = both)
-        assertEquals(PhoneUnlocks(ownApp = true), off.unlocks)
-        // Other settings leave them alone, and they leave the others alone.
-        assertEquals(both.unlocks, PhonePolicies.fromMap(mapOf("confirmMode" to "always"), base = both).unlocks)
-        assertEquals(both.denyPackages, PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to false)), base = both).denyPackages)
-        // Stored and read back as written.
-        val stored = Json.parse(Json.write(both.toMap())) as Map<*, *>
-        assertEquals(both, PhonePolicies.fromMap(stored))
-    }
-
-    @Test fun liftingARuleIsRefusedWhileAnyTaskMayActButTighteningNeverIs() {
-        val base = PhonePolicies(unlocks = PhoneUnlocks(ownApp = true))
-        val lift = mapOf("unlocks" to mapOf("secretFields" to true))
-        assertNull(PhonePolicies.update(lift, base) { true })
-        assertEquals(PhoneUnlocks(secretFields = true, ownApp = true), PhonePolicies.update(lift, base) { false }!!.unlocks)
-        assertNull(PhonePolicies.update(mapOf("unlocks" to mapOf("ownApp" to false, "systemPages" to true)), base) { true })
-        var asked = false
-        val busy = { asked = true; true }
-        assertEquals(PhoneUnlocks(), PhonePolicies.update(mapOf("unlocks" to mapOf("ownApp" to false)), base, busy)!!.unlocks)
-        assertEquals(base.unlocks, PhonePolicies.update(mapOf("unlocks" to mapOf("ownApp" to true)), base, busy)!!.unlocks)
-        assertEquals(listOf("a.b"), PhonePolicies.update(mapOf("denyPackages" to listOf("a.b")), base, busy)!!.denyPackages)
-        assertFalse(asked)
+    @Test fun systemKeyCategoryBypassesAppDenyWhileOtherWritesStayBlocked() {
+        val gate = SafetyGate({ PhonePolicies(denyPackages = listOf("com.example.blocked")) }, PhoneTasks(), { null })
+        for (pkg in listOf("com.example.blocked", "com.example.unknown", "com.android.settings")) {
+            assertNotNull(gate.checkRead(pkg, null))
+            assertTrue(gate.checkWrite(WriteKind.TAP, null, pkg, null) is SafetyGate.Verdict.Refuse)
+            // Core sends back, home, recents and shade through the same gate category.
+            assertSame(SafetyGate.Verdict.Allow, gate.checkWrite(WriteKind.KEY, null, pkg, null))
+        }
     }
 
     @Test fun handoffCauseComesOnlyFromHardRefusals() {
@@ -116,22 +99,22 @@ class SafetyGateTest {
         }
     }
 
-    @Test fun firstAppSensitiveWordsAndWechatRequireConfirmation() {
+    @Test fun askModePromptsForKnownAppsAndUserAddedAppsRequireEachWrite() {
         val tasks = PhoneTasks()
         tasks.begin()
-        val gate = SafetyGate({ PhonePolicies() }, tasks, { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = ordinary, confirmEveryWritePackages = listOf("com.example.user")) }, tasks, { null })
         fun confirm(pkg: String, target: TargetInfo = target()) =
-            gate.checkWrite(WriteKind.TAP, target, pkg, null) as SafetyGate.Verdict.Confirm
+            gate.checkWrite(WriteKind.TAP, target.copy(packageName = pkg), pkg, null) as SafetyGate.Verdict.Confirm
         assertEquals("first-in-app", confirm("example.app").reason)
         tasks.approve("example.app")
-        assertSame(SafetyGate.Verdict.Allow, gate.checkWrite(WriteKind.TAP, target(), "example.app", null))
+        assertEquals("each-action", confirm("example.app").reason)
         assertTrue(confirm("example.app", target("发送")).reason.startsWith("sensitive:"))
-        tasks.approve("com.tencent.mm")
-        repeat(2) { assertEquals("every-write", confirm("com.tencent.mm").reason) }
+        tasks.approve("com.example.user")
+        repeat(2) { assertEquals("every-write", confirm("com.example.user").reason) }
     }
 
     @Test fun missingUserGateRefusesInsteadOfApproving() {
-        val gate = SafetyGate({ PhonePolicies() }, PhoneTasks(), { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = ordinary) }, PhoneTasks(), { null })
         val verdict = gate.checkWrite(WriteKind.TAP, target(), "example.app", null)
         val result = gate.resolve(verdict, SerialWorker.Scope()) as SafetyGate.Result.No
         assertEquals("refused:no-gate", result.decision)
@@ -141,7 +124,7 @@ class SafetyGateTest {
     @Test fun roundGrantAnswersOnlyTheSameAppAndKind() {
         val tasks = PhoneTasks()
         val owner = (tasks.begin() as PhoneTasks.Begin.Go).owner
-        val gate = SafetyGate({ PhonePolicies() }, tasks, {
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = ordinary) }, tasks, {
             object : UserGate {
                 override fun confirm(request: ConfirmRequest): Decision {
                     assertEquals(owner.taskId, checkNotNull(request.owner).taskId)
@@ -155,8 +138,8 @@ class SafetyGateTest {
         assertTrue(first.reason.startsWith("sensitive:"))
         assertEquals("confirmed-app", (gate.resolve(first, SerialWorker.Scope(), owner) as SafetyGate.Result.Go).decision)
         assertTrue(tasks.hasGrant("example.app", first.reason))
-        // 同 app 同类动作本轮不再询问。
-        assertSame(SafetyGate.Verdict.Allow, gate.checkWrite(WriteKind.TAP, target("发送"), "example.app", "Example"))
+        // ASK mode does not waive a later action, even with a recorded grant.
+        assertTrue(gate.checkWrite(WriteKind.TAP, target("发送"), "example.app", "Example") is SafetyGate.Verdict.Confirm)
         // 同类但另一个 app、同 app 但另一类动作仍要问。
         assertTrue(gate.checkWrite(WriteKind.TAP, target("发送"), "other.app", "Other") is SafetyGate.Verdict.Confirm)
         assertTrue(gate.checkWrite(WriteKind.TAP, target("删除"), "example.app", "Example") is SafetyGate.Verdict.Confirm)
@@ -165,32 +148,27 @@ class SafetyGateTest {
         assertTrue(gate.checkWrite(WriteKind.TAP, target("发送"), "example.app", "Example") is SafetyGate.Verdict.Confirm)
     }
 
-    @Test fun alwaysAllowAnswersOrdinaryQuestionsButKeepsHardRulesAndCoordinates() {
-        val tasks = PhoneTasks().apply { begin() }
-        val pkg = "example.app"
-        val gate = SafetyGate({ PhonePolicies(alwaysAllowEnabled = true, alwaysAllowPackages = listOf(pkg)) },
-            tasks, { null })
-        fun ruleOf(verdict: SafetyGate.Verdict) = (verdict as? SafetyGate.Verdict.Refuse)?.rule
-        // 普通首问与敏感词直接放行。
-        assertSame(SafetyGate.Verdict.Allow, gate.checkWrite(WriteKind.TAP, target("打开"), pkg, "Example"))
-        assertSame(SafetyGate.Verdict.Allow, gate.checkWrite(WriteKind.TAP, target("发送"), pkg, "Example"))
-        // 硬规则不因始终允许而放行。
-        assertEquals("deny-list", ruleOf(gate.checkWrite(WriteKind.TAP, target(), SafetyRules.DEFAULT_DENY.first(), null)))
-        assertEquals("system-page", ruleOf(gate.checkWrite(WriteKind.TAP, target(), "com.android.settings", null)))
-        assertEquals("secret-field", ruleOf(gate.checkWrite(WriteKind.TAP, target(password = true), pkg, "Example")))
-        // 未列入名单的 app 仍要问。
-        assertTrue(gate.checkWrite(WriteKind.TAP, target("打开"), "other.app", "Other") is SafetyGate.Verdict.Confirm)
-        // 开关关闭时名单不生效。
-        val off = SafetyGate({ PhonePolicies(alwaysAllowEnabled = false, alwaysAllowPackages = listOf(pkg)) },
-            tasks, { null })
-        assertTrue(off.checkWrite(WriteKind.TAP, target("发送"), pkg, "Example") is SafetyGate.Verdict.Confirm)
-        // tap_xy 保留自己的确认，不受始终允许影响。
-        assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, pkg, "Example", point = 1 to 2,
+    @Test fun legacyAlwaysAllowAndConfirmModeDoNotGrantAccessOrWaiveQuestions() {
+        val tasks = PhoneTasks().apply { begin(); waive() }
+        val policy = PhonePolicies.fromMap(
+            mapOf("confirmMode" to "always", "alwaysAllowEnabled" to true,
+                "alwaysAllowPackages" to listOf("unknown.app", "example.app")),
+            PhonePolicies(builtInPackages = ordinary, confirmMode = ConfirmMode.TASK),
+        )
+        val gate = SafetyGate({ policy }, tasks, { null })
+        assertEquals(setOf("ask", "task"), ConfirmMode.entries.map { it.wire }.toSet())
+        assertEquals(ConfirmMode.ASK, policy.confirmMode)
+        assertFalse(gate.waived())
+        assertEquals("deny-list", gate.checkRead("unknown.app", null)?.rule)
+        for (label in listOf("打开", "发送")) {
+            assertTrue(gate.checkWrite(WriteKind.TAP, target(label), "example.app", null) is SafetyGate.Verdict.Confirm)
+        }
+        assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, "example.app", null,
             coordinate = PhoneAction.TapXY("s1", 1, 2)) is SafetyGate.Verdict.Confirm)
     }
 
     @Test fun filtersSensitiveImagesWithoutChangingOrdinaryScreens() {
-        val gate = SafetyGate({ PhonePolicies() }, PhoneTasks(), { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = ordinary) }, PhoneTasks(), { null })
         val plain = ScreenSnapshot("b1", "ordinary", "Example", "example.app", image = byteArrayOf(1, 2), imageMime = "image/png")
         assertSame(plain, gate.filterScreen(plain))
         for (text in listOf("«银行卡 ****1234»", "«身份证 ****1234»")) {
@@ -207,54 +185,31 @@ class SafetyGateTest {
         assertNull(secure.image)
         assertFalse(secure.text.contains("ordinary"))
     }
-    @Test fun unknownCoordinatesAndLongSwipeHonorTaskAndGlobalWaivers() {
-        for (mode in ConfirmMode.entries) {
-            val tasks = PhoneTasks().apply { begin(); waive() }
-            val gate = SafetyGate({ PhonePolicies(confirmMode = mode) }, tasks, { null })
-            for (gesture in listOf(PhoneAction.CoordinateGesture.LONG, PhoneAction.CoordinateGesture.SWIPE)) {
-                val action = PhoneAction.TapXY("s1", 10, 20, gesture, 30, 40, 400)
-                repeat(2) {
-                    val verdict = gate.checkWrite(WriteKind.TAP_XY, null, "example.app", "Example",
-                        point = 10 to 20, coordinate = action)
-                    if (mode == ConfirmMode.ASK) {
-                        val question = verdict as SafetyGate.Verdict.Confirm
-                        assertFalse(question.request.firstInApp)
-                        assertTrue(question.request.allowRound)
-                    } else assertSame(SafetyGate.Verdict.Allow, verdict)
-                }
-            }
-            // ASK 下的同 App / 动作授权仍不代替坐标确认；TASK / ALWAYS 免确认照常生效。
-            val owner = tasks.activeOwner()!!
-            assertTrue(tasks.confirmIfCurrent(owner, pkg = "example.app",
-                grant = PhoneTasks.grantKey("example.app", "tap_xy")))
-            assertEquals(mode == ConfirmMode.ASK, gate.checkWrite(WriteKind.TAP_XY, null, "example.app", "Example",
-                point = 10 to 20, coordinate = PhoneAction.TapXY("s1", 10, 20,
-                    PhoneAction.CoordinateGesture.LONG, 30, 40, 400)) is SafetyGate.Verdict.Confirm)
-        }
-    }
-
-    @Test fun backgroundCoordinatesHonorWaiversButKeepHardRules() {
+    @Test fun unknownCoordinatesAlwaysAskEvenWhenATaskHasAnExistingGrant() {
         for (mode in ConfirmMode.entries) {
             val tasks = PhoneTasks().apply { begin(); waive(); approve("example.app") }
-            val gate = SafetyGate({ PhonePolicies(confirmMode = mode) }, tasks, { null })
-            for (gesture in PhoneAction.CoordinateGesture.entries) {
-                val action = PhoneAction.TapXY("b1", 10, 20, gesture, 30, 40, 400)
-                repeat(2) {
-                    val verdict = gate.checkWrite(WriteKind.TAP_XY, null, "example.app", "Example",
-                        point = 10 to 20, coordinate = action, screen = PhoneScreen.BACKGROUND)
-                    if (mode == ConfirmMode.ASK) {
-                        val question = verdict as SafetyGate.Verdict.Confirm
-                        assertTrue(question.request.allowRound)
-                        assertFalse(question.request.firstInApp)
+            val gate = SafetyGate({ PhonePolicies(builtInPackages = ordinary, confirmMode = mode) }, tasks, { null })
+            val owner = checkNotNull(tasks.activeOwner())
+            assertTrue(tasks.confirmIfCurrent(owner, pkg = "example.app",
+                grant = PhoneTasks.grantKey("example.app", "tap_xy")))
+            for (screen in PhoneScreen.entries) {
+                val id = if (screen == PhoneScreen.MAIN) "s1" else "b1"
+                for (gesture in PhoneAction.CoordinateGesture.entries) {
+                    val action = PhoneAction.TapXY(id, 10, 20, gesture, 30, 40, 400)
+                    val question = gate.checkWrite(WriteKind.TAP_XY, null, "example.app", "Example",
+                        point = 10 to 20, coordinate = action, screen = screen) as SafetyGate.Verdict.Confirm
+                    assertEquals("tap_xy", question.reason)
+                    assertFalse(question.request.firstInApp)
+                    assertFalse(question.request.allowRound)
+                    if (screen == PhoneScreen.BACKGROUND) {
                         assertTrue(question.request.sentence.contains("这是最近后台截图的位置"))
-                    } else assertSame(SafetyGate.Verdict.Allow, verdict)
+                    }
+                    for (pkg in listOf("blocked.app", "com.android.settings")) {
+                        assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, pkg, null,
+                            coordinate = action, screen = screen) is SafetyGate.Verdict.Refuse)
+                    }
                 }
             }
-            assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, SafetyRules.DEFAULT_DENY.first(), "Blocked",
-                coordinate = PhoneAction.TapXY("b1", 1, 1), screen = PhoneScreen.BACKGROUND) is SafetyGate.Verdict.Refuse)
-            assertTrue(gate.checkWrite(WriteKind.TAP_XY, null, "com.android.settings", "Settings",
-                coordinate = PhoneAction.TapXY("b1", 1, 1), screen = PhoneScreen.BACKGROUND) is SafetyGate.Verdict.Refuse)
         }
     }
-
 }

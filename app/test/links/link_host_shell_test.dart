@@ -192,11 +192,16 @@ void main() {
     });
   }
 
-  testWidgets('the landing web link opens through the registered router', (tester) async {
+  testWidgets('phase one declines the old external landing URL but keeps in-app codes', (tester) async {
     final native = _FakeLinksNative(tester);
     final link = ShareLink.inline(ShareKind.plugin, encodeShareCode(const PluginShare(_plugin)));
-    await native.arrive(link.webLink.toString());
+    final external = Uri.parse('${legacyShareLandingUrls.single}#p=${link.code}');
+    expect(ShareLink.parse(external)?.code, link.code);
+    await native.arrive(external.toString());
     await tester.pumpWidget(_shell(extra: _shareOverrides(FakeEngine())));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text('安装插件'), findsNothing);
+    await native.arrive(link.appLink.toString());
     await _waitFor(tester, find.text('安装插件'));
   });
 

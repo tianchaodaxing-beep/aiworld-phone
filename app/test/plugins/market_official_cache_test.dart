@@ -139,17 +139,28 @@ void main() {
       expect(server.requests, hasLength(2));
     });
 
-    test('the provider: the first read may use the copy, a re-read (pull, 重试) asks', () async {
+    test('both market providers are empty even with a saved catalog or a retry', () async {
       final server = _Server();
       await fetchOfficialMarket(get: server.get);
       server.requests.clear();
-      final container = ProviderContainer(overrides: [marketFileFetcherProvider.overrideWithValue(server.get)]);
+      var indexRequests = 0;
+      final container = ProviderContainer(overrides: [
+        marketFileFetcherProvider.overrideWithValue(server.get),
+        marketIndexFetcherProvider.overrideWithValue((_) async {
+          indexRequests++;
+          throw StateError('the market must not fetch an index');
+        }),
+      ]);
       addTearDown(container.dispose);
-      await container.read(officialMarketProvider.future);
-      expect(server.requests, isEmpty);
+
+      expect((await container.read(officialMarketProvider.future)).entries, isEmpty);
+      expect((await container.read(marketCatalogProvider.future)).entries, isEmpty);
       container.invalidate(officialMarketProvider);
-      await container.read(officialMarketProvider.future);
-      expect(server.requests, hasLength(2));
+      container.invalidate(marketCatalogProvider);
+      expect((await container.read(officialMarketProvider.future)).entries, isEmpty);
+      expect((await container.read(marketCatalogProvider.future)).entries, isEmpty);
+      expect(server.requests, isEmpty);
+      expect(indexRequests, 0);
     });
   });
 

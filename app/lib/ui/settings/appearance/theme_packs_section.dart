@@ -13,6 +13,8 @@ import '../../../l10n/l10n.dart';
 import '../../../state/appearance_state.dart';
 import '../../../state/artifacts.dart' show filesChannelProvider;
 import '../../../state/workshop_catalog_state.dart';
+import '../../../state/product_features.dart';
+import '../../../state/workshop_dependencies.dart';
 import '../../../themes/theme_library.dart';
 import '../../common/app_sheet.dart';
 import '../../common/brief_notice.dart';
@@ -177,7 +179,6 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
     final lang = english ? 'en' : 'zh';
     final activeId = ref.watch(appearanceProvider.select((s) => s.themePackId));
     final userThemes = ref.watch(userThemesProvider).value ?? const <ThemePack>[];
-    final workshopAvailable = ref.watch(workshopAvailableProvider);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -239,7 +240,7 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
               : '导入含 theme.json、自定义字体或插画的主题压缩包',
           onTap: _busy ? null : () => unawaited(_importZip()),
         ),
-        if (workshopAvailable) ...[
+        if (ProductFeatures.workshop(ref.watch(workshopOriginProvider))) ...[
           const SizedBox(height: 2),
           ListPageRow(
             key: const ValueKey('theme-pack-workshop'),

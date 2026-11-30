@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'dart:convert';
 
 
@@ -9,7 +11,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/relay_login_sheet.dart';
-import 'package:dsh_app/ui/remote/remote_screen.dart';
+import 'support/relay_login_fixture.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -106,7 +108,7 @@ Future<void> _emailLogin(
   String password,
 ) async {
   await tester.runAsync(
-    () => tester.tap(find.text(appL10n.remoteSelfHostedEmailSignIn)),
+    () => tester.tap(find.byKey(RelayLoginFixture.emailKey)),
   );
   await _frames(tester);
   final fields = find.descendant(
@@ -155,6 +157,12 @@ void main() {
           overrides: [
             secretStoreProvider.overrideWithValue(secrets),
             relayServerProvider.overrideWith(_ObservedServer.new),
+            relayBackendProvider.overrideWith((ref) {
+              final origin = ref.watch(relayServerProvider) ?? defaultRelayServer;
+              final backend = DshRemoteRelayBackend(secrets: secrets, serverUrl: origin);
+              ref.onDispose(backend.close);
+              return backend;
+            }),
             relayAccountProvider.overrideWith(_ObservedAccount.new),
             localConnectionProvider.overrideWith(_NoLocal.new),
             networkKicksProvider.overrideWithValue(const Stream<void>.empty()),
@@ -190,7 +198,7 @@ void main() {
               locale: const Locale('zh', 'CN'),
               supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              home: const RemoteScreen(),
+              home: const RelayLoginFixture(),
             ),
           ),
         );
@@ -231,11 +239,10 @@ void main() {
           pollEntered.complete();
           await pollRelease.future;
         };
-        final browserButton = find.widgetWithText(
-          FilledButton,
-          appL10n.remoteSignInWithProvider('GitHub'),
-        );
-        await tester.runAsync(() => tester.tap(browserButton));
+        expect(find.text(appL10n.remoteSignInWithProvider('GitHub')), findsNothing);
+        await tester.runAsync(() async {
+          unawaited(c.read(relayAccountProvider.notifier).login(providerId: 'github'));
+        });
         late Uri loginUrl;
         await driveRealIo(tester, () async {
           loginUrl = await opened.future.timeout(_guard);
@@ -352,7 +359,7 @@ void main() {
         expect(coldRestoreError, 'none');
         expect(coldApiError, 'none');
         expect(coldCloseError, 'none');
-        expect(find.text(FakeRemoteServer.account), findsOneWidget);
+        expect(find.text(FakeRemoteServer.account), findsNothing, reason: 'The retired relay account stays hidden');
         expect(b.devices.length, 1);
         expect(c.read(relayAccountProvider).value!.signedIn, isTrue);
       } finally {

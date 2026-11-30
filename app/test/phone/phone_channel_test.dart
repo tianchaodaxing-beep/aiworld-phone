@@ -174,12 +174,10 @@ void main() {
     expect(native.callsOf('adbPair').single.arguments, {'code': '482913', 'port': 37123});
     expect(native.callsOf('adbConnect').single.arguments, {'port': 45269});
     expect(native.callsOf('actionLog').single.arguments, {'limit': 7});
-    // The two lists, 始终允许 and the confirm mode go over the wire.
+    // Only the deny list, allow list, and confirmation mode reach native.
     expect(native.callsOf('setPolicies').single.arguments, {
       'denyPackages': ['cmb.pb'],
-      'confirmEveryWritePackages': ['com.tencent.mm'],
-      'alwaysAllowEnabled': false,
-      'alwaysAllowPackages': <String>[],
+      'allowedPackages': ['com.tencent.mm'],
       'confirmMode': 'ask',
     });
   });
@@ -191,23 +189,25 @@ void main() {
         'labels': {'com.unionpay': '云闪付 App'},
         'defaults': {
           'denyPackages': ['com.eg.android.AlipayGphone', 'com.unionpay'],
-          'confirmEveryWritePackages': ['com.tencent.mm'],
+          'builtInPackages': ['com.android.calendar', 'com.android.deskclock'],
         },
       },
     ).install();
     final p = (await channel.getPolicies())!;
     expect(p.ruleFor('com.eg.android.AlipayGphone'), AppRule.deny);
     expect(p.ruleFor('com.tencent.mm'), AppRule.confirmEachStep);
-    expect(p.ruleFor('com.taobao.taobao'), AppRule.normal);
+    expect(p.ruleFor('com.taobao.taobao'), AppRule.deny);
+    expect(p.ruleFor('com.android.calendar'), AppRule.normal);
+    expect(p.ruleFor('com.android.deskclock'), AppRule.normal);
     expect(p.labelFor('com.unionpay'), '云闪付 App'); // native label wins
-    expect(p.labelFor('com.tencent.mm'), '微信'); // built-in fallback
+    expect(p.labelFor('com.tencent.mm'), 'com.tencent.mm'); // no legacy built-in label
     expect(p.labelFor('org.example.x'), 'org.example.x');
-    expect(p.defaultRuleFor('com.tencent.mm'), AppRule.confirmEachStep);
+    expect(p.defaultRuleFor('com.tencent.mm'), AppRule.deny);
 
     final edited = p.withRule('com.tencent.mm', AppRule.normal).withRule('com.taobao.taobao', AppRule.deny);
     expect(edited.confirmEveryWritePackages, isEmpty);
     expect(edited.denyPackages, contains('com.taobao.taobao'));
-    expect(edited.defaultConfirm, ['com.tencent.mm']);
+    expect(edited.defaultConfirm, ['com.android.calendar', 'com.android.deskclock']);
   });
 
   test('action log entries tolerate time formats and odd decisions', () async {

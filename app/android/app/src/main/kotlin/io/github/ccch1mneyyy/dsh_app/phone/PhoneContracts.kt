@@ -68,7 +68,7 @@ data class TargetInfo(
     val isSecretField: Boolean,
     val isEditable: Boolean,
     /**
-     * Resource id (`com.tencent.mm:id/btn_send`), when known. Added by the core so the gate's
+     * Resource id (`com.example.chat:id/btn_send`), when known. Added by the core so the gate's
      * check `SensitiveWords.confirmHit(label, viewId)` is the same one the screen reader uses
      * for `⚠`: an icon-only send button whose id says "send" is marked AND confirmed.
      * When a driver leaves it null, only the label counts.

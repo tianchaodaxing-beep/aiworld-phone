@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/share_hosted/hosted_client.dart';
@@ -16,6 +15,41 @@ class FakeHost {
   final requests = <http.Request>[];
   int? failWith;
   var _n = 0;
+
+  // Storage tests inject completed operations, independent of the retail network gate.
+  HostedShareClient storageFixture({String origin = 'https://go.example'}) => StorageFixtureClient(
+    onUpload: (file, ttl, title) async {
+      final key = newHostedKey();
+      final response = await client.post(
+        Uri.parse('$origin/api/v1/c?ttl=${ttl.wire}'),
+        headers: {'Content-Type': 'application/octet-stream'},
+        body: sealHosted(file, key),
+      );
+      if (response.statusCode != 201) {
+        throw const HostedShareException(HostedShareError.unavailable);
+      }
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return HostedLink(
+        id: data['id'] as String,
+        key: encodeHostedKey(key),
+        deleteToken: data['deleteToken'] as String,
+        title: title ?? '对话',
+        createdAt: DateTime.utc(2026, 10, 25),
+        expiresAt: DateTime.tryParse('${data['expiresAt']}'),
+        ttl: ttl,
+        origin: origin,
+      );
+    },
+    onDelete: (link) async {
+      final response = await client.delete(
+        Uri.parse('${link.origin}/api/v1/c/${link.id}'),
+        headers: {'Authorization': 'Bearer ${link.deleteToken}'},
+      );
+      if (response.statusCode != 204 && response.statusCode != 404) {
+        throw const HostedShareException(HostedShareError.unavailable);
+      }
+    },
+  );
 
   late final client = MockClient((request) async {
     requests.add(request);
@@ -58,115 +92,71 @@ class FakeHost {
   });
 }
 
+class StorageFixtureClient extends HostedShareClient {
+  StorageFixtureClient({this.onUpload, this.onDelete});
+
+  final Future<HostedLink> Function(Uint8List, HostedTtl, String?)? onUpload;
+  final Future<void> Function(HostedLink)? onDelete;
+
+  @override
+  Future<HostedLink> upload(Uint8List file, HostedTtl ttl, {String? title}) =>
+      onUpload == null ? super.upload(file, ttl, title: title) : onUpload!(file, ttl, title);
+
+  @override
+  Future<void> delete(HostedLink link) => onDelete == null ? super.delete(link) : onDelete!(link);
+}
+
 void main() {
-  final file = Uint8List.fromList(utf8.encode('{"dshgo":2,"kind":"conversation","name":"修复登录"}'));
+  final file = Uint8List.fromList(utf8.encode('{"dshgo":2,"kind":"conversation","name":"Fixture"}'));
   final now = DateTime.utc(2026, 10, 25, 8);
+  final link = HostedLink(
+    id: 'M000000001',
+    key: encodeHostedKey(newHostedKey()),
+    deleteToken: 'fixture',
+    title: 'Fixture',
+    createdAt: now,
+    ttl: HostedTtl.month,
+    origin: 'https://go.example',
+  );
+  final requests = <http.Request>[];
+  late HostedShareClient client;
 
-  test('upload: only ciphertext leaves, and the link opens it', () async {
-    final host = FakeHost();
-    final client = HostedShareClient(client: host.client, origin: 'https://go.example', clock: () => now);
-    final link = await client.upload(file, HostedTtl.week, title: '  修复登录  ');
-    final sent = host.requests.single;
-    expect(sent.url.toString(), 'https://go.example/api/v1/c?ttl=7d');
-    expect(sent.bodyBytes.sublist(0, 4), hostedMagic);
-    expect(utf8.decode(sent.bodyBytes, allowMalformed: true), isNot(contains('修复登录')));
-    expect(sent.url.toString(), isNot(contains(link.key)));
+  Matcher error(HostedShareError kind) =>
+      throwsA(isA<HostedShareException>().having((exception) => exception.kind, 'kind', kind));
 
-    expect(link.id, 'A000000001');
-    expect(link.title, '修复登录');
-    expect(link.createdAt, now);
-    expect(link.expiresAt, DateTime.utc(2026, 11, 24));
-    expect(link.url, startsWith('https://go.example/c/A000000001#k='));
-    final ref = parseHostedUrl(link.url)!;
-    expect(openHosted(host.blobs[ref.id]!, decodeHostedKey(ref.key)!), file);
-
-    expect(await client.download(link.url), file);
+  setUp(() {
+    requests.clear();
+    final transport = MockClient((request) async {
+      requests.add(request);
+      return http.Response('{}', 503);
+    });
+    addTearDown(transport.close);
+    client = HostedShareClient(client: transport, origin: link.origin, clock: () => now);
   });
 
-  test('upload: forever has no expiry; each link has its own key', () async {
-    final host = FakeHost();
-    final client = HostedShareClient(client: host.client, origin: 'https://go.example');
-    final a = await client.upload(file, HostedTtl.forever);
-    final b = await client.upload(file, HostedTtl.month);
-    expect(a.expiresAt, isNull);
-    expect(a.title, '对话');
-    expect(host.requests.last.url.queryParameters['ttl'], '30d');
-    expect(a.key, isNot(b.key));
-  });
-
-  test('errors map to short messages', () async {
-    final host = FakeHost();
-    final client = HostedShareClient(client: host.client, origin: 'https://go.example');
-    Future<HostedShareException> failing(int status) async {
-      host.failWith = status;
-      try {
-        await client.upload(file, HostedTtl.month);
-      } on HostedShareException catch (e) {
-        return e;
-      }
-      fail('no exception for $status');
+  test('upload is unavailable for every retention period before sending any bytes', () async {
+    for (final ttl in HostedTtl.values) {
+      await expectLater(client.upload(file, ttl, title: 'Fixture'), error(HostedShareError.unavailable));
     }
-
-    expect((await failing(413)).kind, HostedShareError.tooLarge);
-    final limited = await failing(429);
-    expect(limited.kind, HostedShareError.rateLimited);
-    expect(limited.retryAfter, const Duration(seconds: 120));
-    expect(limited.message, '分享太频繁，稍后再试');
-    expect((await failing(503)).kind, HostedShareError.unavailable);
-    expect((await failing(400)).kind, HostedShareError.rejected);
-    expect((await failing(415)).message, '没能生成链接');
+    expect(requests, isEmpty);
   });
 
-  test('network trouble is one error', () async {
-    for (final error in [
-      const SocketException('down'),
-      http.ClientException('reset'),
-      const HandshakeException('tls'),
-    ]) {
-      final client = HostedShareClient(client: MockClient((_) async => throw error), origin: 'https://go.example');
-      await expectLater(
-        client.upload(file, HostedTtl.month),
-        throwsA(isA<HostedShareException>().having((e) => e.kind, 'kind', HostedShareError.network)),
-      );
+  test('opening a valid historical share link sends no request', () async {
+    expect(parseHostedUrl(link.url)?.id, link.id);
+    await expectLater(client.download(link.url), error(HostedShareError.unavailable));
+    expect(requests, isEmpty);
+  });
+
+  test('deleting a historical share link sends neither a request nor its deletion credential', () async {
+    await expectLater(client.delete(link), error(HostedShareError.unavailable));
+    expect(requests, isEmpty);
+  });
+
+  test('broken and foreign links are still rejected locally', () async {
+    for (final url in ['invalid', link.url.replaceFirst('go.example', 'other.example')]) {
+      await expectLater(client.download(url), error(HostedShareError.broken));
     }
-  });
-
-  test('a malformed answer is not a link', () async {
-    for (final body in ['nope', '{"id":"../x","deleteToken":"t"}', '{"id":"A000000001"}', '[]']) {
-      final client = HostedShareClient(
-        client: MockClient((_) async => http.Response(body, 201)),
-        origin: 'https://go.example',
-      );
-      await expectLater(client.upload(file, HostedTtl.month), throwsA(isA<HostedShareException>()));
-    }
-  });
-
-  test('delete: the token works, a gone link counts as deleted', () async {
-    final host = FakeHost();
-    final client = HostedShareClient(client: host.client, origin: 'https://go.example');
-    final link = await client.upload(file, HostedTtl.month);
-    final other = await client.upload(file, HostedTtl.month);
-    final forged = HostedLink(
-      id: link.id,
-      key: link.key,
-      deleteToken: other.deleteToken,
-      title: 't',
-      createdAt: now,
-      ttl: HostedTtl.month,
-      origin: link.origin,
-    );
-    await expectLater(
-      client.delete(forged),
-      throwsA(isA<HostedShareException>().having((e) => e.kind, 'kind', HostedShareError.forbidden)),
-    );
-    await client.delete(link);
-    expect(host.blobs.containsKey(link.id), isFalse);
-    expect(host.requests.last.headers['Authorization'], 'Bearer ${link.deleteToken}');
-    await client.delete(link); // 404: already gone
-    await expectLater(
-      client.download(link.url),
-      throwsA(isA<HostedShareException>().having((e) => e.kind, 'kind', HostedShareError.gone)),
-    );
+    expect(requests, isEmpty);
   });
 
   test('links survive a round trip through storage', () {
@@ -187,6 +177,6 @@ void main() {
     expect(back.ttl, HostedTtl.month);
     expect(HostedLink.fromJson({'id': 'bad'}), isNull);
     expect(HostedLink.fromJson({...link.toJson(), 'k': 'short'}), isNull);
-    expect(HostedLink.fromJson({...link.toJson(), 'origin': 'http://evil'})!.origin, 'https://go.dshtui.com');
+    expect(HostedLink.fromJson({...link.toJson(), 'origin': 'http://evil'})!.origin, isEmpty);
   });
 }

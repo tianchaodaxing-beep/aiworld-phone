@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:dsh_app/share_hosted/hosted_client.dart';
 import 'package:dsh_app/share_hosted/hosted_crypto.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
 import 'package:dsh_app/share_hosted/hosted_links_state.dart';
@@ -42,7 +41,7 @@ class _Rig {
   final _FirstRead firstRead;
   final host = FakeHost();
   final store = const SecureHostedLinkStore();
-  late final client = HostedShareClient(client: host.client, origin: 'https://go.example');
+  late final client = host.storageFixture();
   final containers = <ProviderContainer>[];
   String? stored;
   int reads = 0;

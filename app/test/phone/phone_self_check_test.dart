@@ -234,6 +234,7 @@ void main() {
         ..['settings'] = private,
     );
     final report = phoneSelfCheckMarkdown(snapshot);
+    expect(report, startsWith('# AI世界手机端 local phone self-check\n'));
     expect(report, contains('Coverage: partial'));
     expect(report, contains('| input_probe | pass | true |'));
     expect(report, contains('| cleanup | fail | true | other |'));
@@ -457,7 +458,7 @@ void main() {
     await copied.future;
     expect(await File(path!).exists(), isTrue);
     expect(content, isNot(contains('never-export')));
-    reply.complete('Download/DSH-Go/dsh-phone-self-check.md');
+    reply.complete('Download/AIWorld-Phone/dsh-phone-self-check.md');
     await done;
     expect(await File(path!).exists(), isFalse);
     expect(await root.list().toList(), isEmpty);
@@ -472,7 +473,7 @@ void main() {
     });
     final exporter = PhoneSelfCheckReport(cacheRoot: () async => root);
     await expectLater(exporter.save(PhoneSelfCheckSnapshot.parse(_reply('done'))), throwsA(isA<PlatformException>()));
-    expect(await root.list().map((f) => f.path).toList(), [sibling.path]);
+    expect(await root.list().map((f) => f.uri).toList(), [sibling.uri]);
     await root.delete(recursive: true);
   });
 

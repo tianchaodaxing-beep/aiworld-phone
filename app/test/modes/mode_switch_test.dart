@@ -48,6 +48,19 @@ void main() {
     expect(find.byType(TavernHomePage), findsNothing);
   });
 
+  testWidgets('a legacy companion startup returns to work and cannot be selected again', (tester) async {
+    SharedPreferences.setMockInitialValues({AppModeController.key: 'companion'});
+    await tester.pumpWidget(_app(const ModeLaunch(child: Text('工作首页'))));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(ModeLaunch)));
+    expect(container.read(appModeProvider).startup, AppMode.work);
+    expect(find.text('工作首页'), findsOneWidget);
+    await container.read(appModeProvider.notifier).setStartup(AppMode.companion);
+    expect(container.read(appModeProvider).startup, AppMode.work);
+    expect(appModePage(AppMode.companion), isA<SizedBox>());
+  });
+
   testWidgets('the 模式 sheet opens a mode and keeps the startup choice', (tester) async {
     SharedPreferences.setMockInitialValues({});
     AppMode? opened;
@@ -61,7 +74,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('工作'), findsWidgets);
-    expect(find.text('伙伴小屋'), findsOneWidget);
+    expect(find.text('伙伴小屋'), findsNothing);
+    expect(find.byKey(const ValueKey('mode-row-companion')), findsNothing);
     expect(find.text('酒馆'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('mode-row-tavern')));

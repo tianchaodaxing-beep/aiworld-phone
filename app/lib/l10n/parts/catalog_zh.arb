@@ -39,7 +39,7 @@
   "catalogWebSearch": "联网搜索",
   "catalogWebSearchSummary": "搜索服务与预算",
   "catalogPlugins": "插件",
-  "catalogPluginsSummary": "已安装与插件市场",
+  "catalogPluginsSummary": "管理已安装的插件",
   "catalogPluginInventory": "插件清单",
   "catalogPluginInventorySummary": "已加载的全部插件",
   "catalogCordisSummary": "插件创建的动态面板",

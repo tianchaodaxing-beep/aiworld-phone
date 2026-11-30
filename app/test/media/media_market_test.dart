@@ -57,36 +57,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the generate install prompt installs the official pinned package', (tester) async {
+  testWidgets('generate cannot install the official market package in phase one', (tester) async {
     await pump(tester);
     final container = ProviderScope.containerOf(tester.element(find.byType(MediaInstallPrompt)));
-    expect(container.read(mediaPluginProvider), MediaPluginState.installable);
-    await tester.tap(find.text('在此主机上安装'));
-    await tester.pumpAndSettle();
-    expect(carrier.argsOf('pluginManager/installBundle').single['spec'], '@dsh-go/media@0.2.0');
+    expect(container.read(mediaPluginProvider), MediaPluginState.absent);
+    expect(find.text('在此主机上安装'), findsNothing);
+    expect(find.byType(PluginsScreen), findsNothing);
+    expect(find.byType(MarketPluginSheet), findsNothing);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 
-  testWidgets('media settings still offers installation when no plugin serves settings', (tester) async {
+  testWidgets('media settings cannot install a package from the disabled market', (tester) async {
     await pump(tester, settings: true);
     expect(find.byType(MediaInstallPrompt), findsOneWidget);
-    await tester.tap(find.text('在此主机上安装'));
-    await tester.pumpAndSettle();
-    expect(carrier.argsOf('pluginManager/installBundle').single['spec'], '@dsh-go/media@0.2.0');
+    expect(find.text('在此主机上安装'), findsNothing);
+    expect(find.byType(PluginsScreen), findsNothing);
+    expect(find.byType(MarketPluginSheet), findsNothing);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 
-  testWidgets('an old app reaches the detail with a disabled install action', (tester) async {
+  testWidgets('app version cannot reopen a market package detail', (tester) async {
     await pump(tester, appVersion: '1.0.1');
-    await tester.tap(find.text('在此主机上安装'));
-    await tester.pumpAndSettle();
-    expect(find.byType(MarketPluginSheet), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '需要 DSH Go 1.0.2 或更高版本')).onPressed, isNull);
+    expect(find.text('在此主机上安装'), findsNothing);
+    expect(find.byType(PluginsScreen), findsNothing);
+    expect(find.byType(MarketPluginSheet), findsNothing);
     expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 
   testWidgets('a disabled installed media plugin opens management without reinstalling', (tester) async {
     carrier.handlers['pluginManager/listBundles'] = (_) => [bundleJson('@dsh-go/media', enabled: false)];
     await pump(tester);
-    await tester.tap(find.text('在此主机上安装'));
+    await tester.tap(find.text('管理插件'));
     await tester.pumpAndSettle();
     expect(find.byType(PluginsScreen), findsOneWidget);
     expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);

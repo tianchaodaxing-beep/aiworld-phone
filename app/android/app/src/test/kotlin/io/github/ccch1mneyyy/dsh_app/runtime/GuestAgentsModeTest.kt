@@ -14,18 +14,21 @@ class GuestAgentsModeTest {
             val file = File(root, "root/.dsh/AGENTS.md")
             GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true)
             val original = file.readBytes()
-            assertTrue(file.readText().contains("# 运行环境（DSH 手机版）"))
+            assertTrue(file.readText().contains("# 运行环境（AI世界手机端）"))
 
+            // An installed file from the old app name must still be managed.
+            file.writeText("<!-- dsh-app:managed — Remove this line to prevent DSH App from overwriting this file -->\n" +
+                "# Runtime environment (DSH mobile app)\n")
             GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, nativeLocale = "en")
             val english = file.readText()
-            assertTrue(english.contains("# Runtime environment (DSH mobile app)"))
+            assertTrue(english.contains("# Runtime environment (AI世界手机端)"))
             assertTrue(english.contains("## Interface and skills"))
             assertTrue(english.contains("## Visual replies (dsh-ui)"))
             assertTrue(english.contains("## Phone control"))
             assertTrue(english.contains("## Local diagnostics"))
             assertTrue(english.contains("Ubuntu 24.04 environment (proot, no root required)"))
-            assertTrue(english.contains("`/sdcard/Download/DSH-Go/`"))
-            assertFalse(english.contains("# 运行环境（DSH 手机版）"))
+            assertTrue(english.contains("`/sdcard/Download/AIWorld-Phone/`"))
+            assertFalse(english.contains("# 运行环境（AI世界手机端）"))
 
             GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = true, nativeLocale = "en")
             val direct = file.readText()
@@ -110,7 +113,7 @@ class GuestAgentsModeTest {
             assertEquals(modified, obj.lastModified())
             GuestSetup.writeAgentsMd(root, phoneStorage = true)
             assertFalse(Files.isSymbolicLink(file.toPath()))
-            assertTrue(file.readText().contains("`/sdcard/Download/DSH-Go/`"))
+            assertTrue(file.readText().contains("`/sdcard/Download/AIWorld-Phone/`"))
             assertArrayEquals(original, obj.readBytes())
             assertEquals("tawcroot:link:123", Files.readSymbolicLink(File(root, "root/agents-backup.md").toPath()).toString())
         } finally { base.deleteRecursively() }
@@ -161,13 +164,13 @@ class GuestAgentsModeTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun phoneStorageSendsOutputsToTheDshGoFolder() {
+    @Test fun phoneStorageSendsOutputsToTheAiWorldPhoneFolder() {
         val root = kotlin.io.path.createTempDirectory("agents-storage").toFile()
         try {
             GuestSetup.writeAgentsMd(root, phoneStorage = true)
             val text = File(root, "root/.dsh/AGENTS.md").readText()
             // The folder FilesPlugin saves into and lists, with no space to quote in shell commands.
-            assertTrue(text.contains("给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"))
+            assertTrue(text.contains("给用户的产出文件放到 `/sdcard/Download/AIWorld-Phone/`。"))
             assertFalse(text.contains("/sdcard/Download/DSH/"))
         } finally { root.deleteRecursively() }
     }

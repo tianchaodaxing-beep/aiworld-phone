@@ -73,7 +73,7 @@ Future<void> downloadVoiceFiles(
   final client = (clientFactory ?? HttpClient.new)()
     ..connectionTimeout = const Duration(seconds: 20)
     ..idleTimeout = const Duration(seconds: 5)
-    ..userAgent = 'dsh-go';
+    ..userAgent = 'AIWorld-Phone';
   bool stop() => cancelled?.call() ?? false;
   var finished = 0;
   var last = DateTime.fromMillisecondsSinceEpoch(0);

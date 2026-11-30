@@ -38,7 +38,8 @@ void main() {
       expect(feed.revision, greaterThanOrEqualTo(1));
       expect(feed.plugins, isNotEmpty);
       expect(feed.prompts, hasLength(6));
-      expect(feed.groups.map((g) => g.title), ['问题反馈']);
+      expect(feed.groups, isEmpty);
+      expect(feed.updates.every((update) => update.url == null), isTrue);
     });
 
     test('wrong schema, missing revision or bad JSON are refused', () {

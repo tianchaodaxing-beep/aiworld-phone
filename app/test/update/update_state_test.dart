@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/update/installer.dart';
 import 'package:dsh_app/update/release.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/update_http.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,11 +15,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
-const _m1 = UpdateMirror(id: 'm1', label: 'mirror-one.example', prefix: 'https://mirror-one.example/');
-const _sources = UpdateSources(mirrors: [UpdateMirror.github, _m1]);
-const _api = 'https://api.github.com/repos/ccch1mneyyy/dsh-go/releases/latest';
-const _manifest = 'https://github.com/ccch1mneyyy/dsh-go/releases/latest/download/update.json';
-const _apkUrl = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/dsh-go-1.2.0-arm64.apk';
+final _sources = signedSources(fixtureFeed, [_mirrorFeed]);
+const _mirrorFeed = 'https://mirror-one.example.invalid/update.json';
+const _mirrorApk = 'https://mirror-one.example.invalid/dsh-go-1.2.0-arm64.apk';
+const _manifest = fixtureFeed;
+const _apkUrl = 'https://updates.example.invalid/dsh-go-1.2.0-arm64.apk';
 
 final _apk = utf8.encode('PK pretend this is DSH 1.2.0 for arm64');
 
@@ -87,7 +87,7 @@ void main() {
 
     setUp(() {
       dir = Directory.systemTemp.createTempSync('dsh_update_state');
-      http = FakeHttp();
+      http = FakeHttp.signed(null, [_manifest, _mirrorFeed]);
       installer = FakeInstaller();
       now = DateTime(2026, 11, 2, 9);
       flavor = 'arm64';
@@ -95,7 +95,7 @@ void main() {
     });
     tearDown(() => dir.deleteSync(recursive: true));
 
-    ProviderContainer container() {
+    ProviderContainer container({FilesChannel? files}) {
       final c = ProviderContainer(
         overrides: [
           updateHttpProvider.overrideWithValue(http),
@@ -104,6 +104,7 @@ void main() {
           updateClockProvider.overrideWithValue(() => now),
           updateFlavorNameProvider.overrideWithValue(flavor),
           updateDirectoryProvider.overrideWithValue(() async => dir),
+          if (files != null) filesChannelProvider.overrideWithValue(files),
         ],
       );
       addTearDown(c.dispose);
@@ -129,8 +130,7 @@ void main() {
     });
 
     test('daily auto check: offers once, then waits a day', () async {
-      const m1 = 'https://mirror-one.example/$_manifest';
-      http.routes[m1] = (_, _) => textResponse(jsonEncode(_release()));
+      http.routes[_mirrorFeed] = (_, _) => textResponse(jsonEncode(_release()));
       final c = container();
       final controller = await ready(c);
 
@@ -139,7 +139,7 @@ void main() {
       expect(state.check, UpdateCheckPhase.available);
       expect(state.latest!.version.name, '1.2.0');
       expect(state.asset!.name, 'dsh-go-1.2.0-arm64.apk');
-      expect(http.urls, [_manifest, _api, m1]);
+      expect(http.urls, [_manifest, _mirrorFeed, '$_mirrorFeed.sig']);
 
       now = now.add(const Duration(hours: 5));
       expect(await controller.autoCheckIfDue(), isFalse);
@@ -148,7 +148,7 @@ void main() {
       now = now.add(const Duration(hours: 20));
       http.requests.clear();
       expect(await controller.autoCheckIfDue(), isTrue);
-      expect(http.urls, [_manifest, _api, m1]);
+      expect(http.urls, [_manifest, _mirrorFeed, '$_mirrorFeed.sig']);
     });
 
     test('a build without the APK installer (HarmonyOS) never checks or offers', () async {
@@ -198,7 +198,7 @@ void main() {
     });
 
     test('a skipped version is not offered again, a newer one is; a manual check still shows it', () async {
-      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json'));
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
       final c = container();
       final controller = await ready(c);
       expect(await controller.autoCheckIfDue(), isTrue);
@@ -209,7 +209,7 @@ void main() {
       expect(await controller.autoCheckIfDue(), isFalse);
       expect(await controller.check(), UpdateCheckPhase.available);
 
-      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json').replaceAll('1.2.0', '1.2.1'));
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release(version: '1.2.1')));
       now = now.add(const Duration(days: 1));
       expect(await controller.autoCheckIfDue(), isTrue);
       expect(c.read(appUpdateProvider).latest!.version.name, '1.2.1');
@@ -230,7 +230,7 @@ void main() {
 
     test('same version as installed → up to date', () async {
       installer.app = const InstalledApp(versionName: '1.2.0', versionCode: 7, abi: 'arm64');
-      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json'));
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
       final c = container();
       final controller = await ready(c);
       expect(await controller.check(), UpdateCheckPhase.upToDate);
@@ -245,7 +245,7 @@ void main() {
     });
 
     test('an offline automatic check does not offer the cached release as a fresh result', () async {
-      SharedPreferences.setMockInitialValues({'update_latest': jsonEncode(_release())});
+      SharedPreferences.setMockInitialValues({signedOfferKey: await signedOffer(_release())});
       final c = container();
       final controller = await ready(c);
       expect(await controller.autoCheckIfDue(), isFalse);
@@ -255,7 +255,7 @@ void main() {
 
     test('the last offer survives a restart without the network, and is dropped once installed', () async {
       SharedPreferences.setMockInitialValues({
-        'update_latest': jsonEncode(_release()),
+        signedOfferKey: await signedOffer(_release()),
         'update_last_checked': now.millisecondsSinceEpoch,
         'update_last_attempt': now.millisecondsSinceEpoch,
       });
@@ -269,20 +269,21 @@ void main() {
       final after = container();
       await ready(after);
       expect(after.read(appUpdateProvider).hasUpdate, isFalse);
-      expect((await SharedPreferences.getInstance()).getString('update_latest'), isNull);
+      expect((await SharedPreferences.getInstance()).getString(signedOfferKey), isNull);
     });
 
     test('download → no install permission → settings → back → install', () async {
       http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
       http.routes[_apkUrl] = fileRoute(_apk);
       installer.canInstall = false;
-      final c = container();
+      final c = container(files: _ExportFiles());
       final controller = await ready(c);
       await controller.check();
 
       await controller.startDownload();
       expect(c.read(appUpdateProvider).task, UpdateTaskPhase.ready);
       expect(File('${dir.path}/dsh-go-1.2.0-arm64.apk').readAsBytesSync(), _apk);
+      expect(await controller.exportApk(), 'Download/AIWorld-Phone/aiworld-phone-1.2.0-arm64.apk');
 
       await controller.install();
       expect(c.read(appUpdateProvider).task, UpdateTaskPhase.needsPermission);
@@ -299,15 +300,15 @@ void main() {
       expect(c.read(appUpdateProvider).task, UpdateTaskPhase.idle);
     });
 
-    test('download prefers the mirror that answered the check', () async {
-      http.routes['https://mirror-one.example/$_manifest'] = (_, _) => textResponse(jsonEncode(_release()));
-      http.routes['https://mirror-one.example/$_apkUrl'] = fileRoute(_apk);
+    test('download uses the mirror APK named by the signed manifest', () async {
+      http.routes[_mirrorFeed] = (_, _) => textResponse(jsonEncode(_release()));
+      http.routes[_mirrorApk] = fileRoute(_apk);
       final c = container();
       final controller = await ready(c);
       await controller.check();
       http.requests.clear();
       await controller.startDownload();
-      expect(http.urls.first, 'https://mirror-one.example/$_apkUrl');
+      expect(http.urls.first, _mirrorApk);
       expect(c.read(appUpdateProvider).task, UpdateTaskPhase.ready);
     });
 
@@ -325,15 +326,14 @@ void main() {
       expect(installer.calls, isNot(contains('install')));
     });
 
-    test('no checksum anywhere → refuses to download', () async {
-      http.routes[_api] = (_, _) => textResponse(fixture('github_release.json'));
-      flavor = 'x64'; // the fixture's x64 asset has no digest, and there is no SHA256SUMS route
+    test('a signed manifest missing the APK digest is refused before download', () async {
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release(sha: '')));
       final c = container();
       final controller = await ready(c);
-      await controller.check();
+      expect(await controller.check(), UpdateCheckPhase.unavailable);
       await controller.startDownload();
-      expect(c.read(appUpdateProvider).problem, UpdateProblem.noChecksum);
-      expect(http.urls.where((u) => u.endsWith('.apk')), isEmpty);
+      expect(c.read(appUpdateProvider).asset, isNull);
+      expect(http.urls.where((u) => u.endsWith('.apk') || u.endsWith('SHA256SUMS')), isEmpty);
     });
 
     test('a different signing key is caught before the system installer', () async {
@@ -422,4 +422,13 @@ void main() {
       expect(c.read(appUpdateProvider).task, UpdateTaskPhase.ready);
     });
   });
+}
+
+class _ExportFiles extends FilesChannel {
+  @override
+  Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) async {
+    expect(File(hostPath).readAsBytesSync(), _apk);
+    expect(mime, 'application/vnd.android.package-archive');
+    return 'Download/AIWorld-Phone/$name';
+  }
 }

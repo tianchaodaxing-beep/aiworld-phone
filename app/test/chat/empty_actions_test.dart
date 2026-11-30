@@ -4,6 +4,7 @@
 // eyeballed; goldens in light and dark. Regenerate with
 // `flutter test --update-goldens test/chat/empty_actions_test.dart`.
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
@@ -11,7 +12,6 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/empty_actions.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
-import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -74,7 +74,7 @@ bool _cut(WidgetTester tester, String text) => tester.renderObject<RenderParagra
 void main() {
   setUpAll(() async {
     await loadTestFonts();
-    await WhaleSprites.load();
+
     chatClock = () => DateTime(2026, 10, 23, 15, 20);
     tipStart = (_) => 0;
   });
@@ -350,6 +350,9 @@ void main() {
       await _pumpState(tester, ChatEmptyState(connected: true, onSuggestion: (_) {}));
       final tips = defaultTips();
       expect(tips.toSet(), hasLength(tips.length));
+      expect(tips, isNot(contains(appL10n.viewTipPetBubble)));
+      expect(tips, isNot(contains(appL10n.viewTipPetPlay)));
+      expect(tips, isNot(contains(appL10n.viewTipCompanion)));
       for (var i = 0; i < tips.length; i++) {
         expect(find.text(tips[i]), findsOneWidget);
         expect(_cut(tester, tips[i]), isFalse, reason: tips[i]);

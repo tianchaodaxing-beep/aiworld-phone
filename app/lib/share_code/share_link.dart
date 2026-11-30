@@ -16,6 +16,7 @@ import 'share_models.dart';
 /// hosted conversation links (docs/design/share-links.md). App Links would
 /// also need the manifest and an assetlinks.json on that domain.
 const shareLandingUrl = '$shareHostOrigin/share/';
+const hasShareLanding = shareHostOrigin != '';
 
 /// Where the landing page used to live. That site stays up, so links made
 /// there keep opening in browsers, and the app still reads them.
@@ -71,6 +72,9 @@ class ShareLink {
 
   /// The landing page link (for chats, QR codes, browsers).
   String get webLink => isGist ? '$shareLandingUrl#gist=$gistId&c=$gistSum' : '$shareLandingUrl#p=$code';
+
+  /// A shareable URL even when this build has no landing page.
+  String get outgoingLink => hasShareLanding ? webLink : appLink.toString();
 
   /// Reads an app link or a landing link; null for anything else.
   static ShareLink? parse(Uri uri) {

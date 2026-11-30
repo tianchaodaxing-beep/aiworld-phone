@@ -52,9 +52,10 @@ void main() {
       containsAll(['SKILL.md', 'README.md', 'zh/04-phone-control.md', 'en/04-phone-control.md']),
     );
     expect(guide.writeOrder.last.key, 'SKILL.md');
-    expect(guide.skillMd.split('\n').first, '---');
+    final skillLines = const LineSplitter().convert(guide.skillMd);
+    expect(skillLines.first, '---');
     expect(isManagedUiSkill(guide.skillMd), isTrue);
-    expect(guide.skillMd, contains('name: $guideSkillName\n'));
+    expect(skillLines, contains('name: $guideSkillName'));
 
     Set<String> pages(String locale) => {
       for (final path in guide.files.keys)
@@ -91,7 +92,7 @@ void main() {
     // The person deletes the managed line: the folder is theirs from now on.
     final skill = File('${installed().path}/SKILL.md');
     skill.writeAsStringSync(
-      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), ''),
+      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), ''),
     );
     page.writeAsStringSync('my notes');
     expect(await installUiSkill(root, guide), UiSkillInstallResult.userOwned);

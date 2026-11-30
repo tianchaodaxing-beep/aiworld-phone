@@ -14,7 +14,6 @@ import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/update/update_sheet.dart';
 import 'package:dsh_app/update/installer.dart';
 import 'package:dsh_app/update/release.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,7 +28,6 @@ const _apk = 'dsh-go-1.2.0-arm64.apk';
 const _patchName = 'dsh-go-1.0.0-to-1.2.0-arm64.dshdlt';
 const _feed = 'https://dl.dshtui.com/update.json';
 const _dl = 'https://dl.dshtui.com/download/1.2.0';
-const _github = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0';
 
 final _old = utf8.encode('PK the installed 1.0.0, ${'resources ' * 300}${'classes ' * 300}');
 final _new = [..._old.sublist(0, 2000), ...utf8.encode('the 1.2.0 code'), ..._old.sublist(2400)];
@@ -81,7 +79,7 @@ void main() {
   setUp(() {
     dir = Directory.systemTemp.createTempSync('dsh_update_delta');
     installed = File('${dir.path}/base.apk')..writeAsBytesSync(_old);
-    http = FakeHttp({_feed: (_, _) => textResponse(jsonEncode(_manifest())), '$_dl/$_apk': fileRoute(_new)});
+    http = FakeHttp.signed({_feed: (_, _) => textResponse(jsonEncode(_manifest())), '$_dl/$_apk': fileRoute(_new)}, [_feed]);
     installer = FakeInstaller(app: app());
     SharedPreferences.setMockInitialValues({});
   });
@@ -96,7 +94,7 @@ void main() {
       overrides: [
         updateHttpProvider.overrideWithValue(http),
         updateInstallerProvider.overrideWithValue(installer),
-        updateSourcesProvider.overrideWithValue(buildUpdateSources()),
+        updateSourcesProvider.overrideWithValue(signedSources(_feed)),
         updateClockProvider.overrideWithValue(() => DateTime(2026, 11, 2, 9)),
         updateFlavorNameProvider.overrideWithValue('arm64'),
         updateDirectoryProvider.overrideWithValue(() async => downloads()),
@@ -137,18 +135,16 @@ void main() {
     expect(installer.calls, containsAllInOrder(['inspect', 'install']));
   });
 
-  test('the patch goes through the mirrors and resumes like the APK', () async {
+  test('the signed patch URL resumes a partial transfer', () async {
     var calls = 0;
     final dropping = fileRoute(_patch, dropAfter: 40);
     final full = fileRoute(_patch);
-    // Our copy doesn't have it; GitHub drops once.
-    http.routes['$_dl/$_patchName'] = (_, _) => textResponse('Not Found', status: 404);
-    http.routes['$_github/$_patchName'] = (url, headers) => calls++ == 0 ? dropping(url, headers) : full(url, headers);
+    http.routes['$_dl/$_patchName'] = (url, headers) => calls++ == 0 ? dropping(url, headers) : full(url, headers);
     final (c, controller) = await checked();
     await controller.startDownload();
     expect(c.read(appUpdateProvider).task, UpdateTaskPhase.ready);
     expect(built().readAsBytesSync(), _new);
-    expect(http.requests.where((r) => r.$1.toString() == '$_github/$_patchName').last.$2['range'], 'bytes=40-');
+    expect(http.requests.where((r) => r.$1.toString() == '$_dl/$_patchName').last.$2['range'], 'bytes=40-');
     expect(asked(_apk), isEmpty);
   });
 
@@ -221,7 +217,7 @@ void main() {
     expect(http.urls.where((url) => url.endsWith('.apk')), ['$_dl/$_apk']);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('update_installed_sha256'), isNull);
-    expect(jsonDecode(prefs.getString('update_latest')!), isNot(contains('patches')));
+    expect(signedOfferBody(prefs.getString(signedOfferKey)!), isNot(contains('patches')));
   });
 
   test('the installed APK is hashed once per installed build', () async {

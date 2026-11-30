@@ -6,12 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../pets/pet_signals.dart' show petTakesWhaleProvider;
+import '../../state/product_features.dart';
 import '../common/expand_reveal.dart';
 import '../common/fade_in.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'empty_actions.dart';
-import 'widgets/whale_tail.dart';
+import '../shell/brand_mark.dart';
 
 /// 一条建议:一枚带色底的线性小图标 + 标题 + 一行说明,点了把 [prompt] 填进输入条。
 class ChatSuggestion {
@@ -86,8 +87,8 @@ List<String> defaultTips() => [
   appL10n.viewTipSwitchHost,
   appL10n.viewTipPasteImage,
   appL10n.viewTipLauncher,
-  appL10n.viewTipPetBubble,
-  appL10n.viewTipPetPlay,
+  if (ProductFeatures.pets) appL10n.viewTipPetBubble,
+  if (ProductFeatures.pets) appL10n.viewTipPetPlay,
   appL10n.viewTipActivityStrip,
   appL10n.viewTipImageZoom,
   appL10n.viewTipQueuedRecall,
@@ -96,7 +97,7 @@ List<String> defaultTips() => [
   appL10n.viewTipShareSelect,
   appL10n.viewTipChartDrag,
   appL10n.viewTipCopyPath,
-  appL10n.viewTipCompanion,
+  if (ProductFeatures.companion) appL10n.viewTipCompanion,
   appL10n.viewTipAnswerInline,
   appL10n.viewTipWallpaper,
 ];
@@ -306,7 +307,7 @@ class ChatEmptyState extends StatelessWidget {
                 enter(
                   Consumer(
                     builder: (context, ref, child) => AnimatedOpacity(
-                      opacity: ref.watch(petTakesWhaleProvider) ? 0 : 1,
+                      opacity: ProductFeatures.pets && ref.watch(petTakesWhaleProvider) ? 0 : 1,
                       duration: AppMotion.of(context, AppMotion.standard),
                       curve: AppMotion.std,
                       child: child,
@@ -423,7 +424,7 @@ class ChatEmptyState extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.all((compact ? 8 : 10) * scale),
-        child: WhaleTail(still: true, height: (compact ? 20 : 26) * scale, color: scheme.primary),
+        child: BrandMark(size: (compact ? 20 : 26) * scale),
       ),
     );
     final glyph = emptySpec.heroGlyph;
@@ -431,14 +432,7 @@ class ChatEmptyState extends StatelessWidget {
     TextStyle glyphStyle(double size, Color color) =>
         theme.textTheme.displaySmall!.copyWith(fontSize: size * scale, height: 1.1, color: color);
     return switch (emptySpec.heroStyle) {
-      ThemeHeroStyle.whale => WhaleTail(
-        still: true,
-        height: (compact ? 30 : 40) * scale,
-        // Under a pack the tail takes the pack's colour; lifted on dark, where 0.4 sinks into the page.
-        color: themeStyle.pack == null
-            ? whaleColorFor(theme.brightness).withValues(alpha: 0.4)
-            : scheme.primary.withValues(alpha: theme.brightness == Brightness.dark ? 0.6 : 0.45),
-      ),
+      ThemeHeroStyle.whale => BrandMark(size: (compact ? 30 : 40) * scale),
       ThemeHeroStyle.glyph when glyph != null => Text(glyph, style: glyphStyle(compact ? 32 : 40, scheme.primary)),
       ThemeHeroStyle.seal when glyph != null => Transform.rotate(
         angle: -4 * math.pi / 180,

@@ -1,6 +1,6 @@
 // 设置 › 能力 › 图像与视频 (media-generation §5.8, M6 first version): indexed
 // with its synonyms, a hub row, the plugin's own form when the host has it,
-// 「在此主机上安装」 when it doesn't.
+// a message when the plugin is absent.
 
 import 'dart:convert';
 import 'dart:io';
@@ -35,7 +35,7 @@ void main() {
     });
   }
 
-  testWidgets('no plugin on the host: 在此主机上安装', (tester) async {
+  testWidgets('no plugin on the host: no installation action', (tester) async {
     final client = await fakeClient(FakeSettingsHost());
     await pumpPage(
       tester,
@@ -43,7 +43,7 @@ void main() {
       overrides: [...engineOverrides(client), mediaPluginProvider.overrideWithValue(MediaPluginState.absent)],
     );
     expect(find.text('这台主机还没有图像与视频插件'), findsOneWidget);
-    expect(find.text('在此主机上安装'), findsOneWidget);
+    expect(find.text('在此主机上安装'), findsNothing);
   });
 
   testWidgets('with the plugin: the curated page, with a word for a missing catalogue', (tester) async {

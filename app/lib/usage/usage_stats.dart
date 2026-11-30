@@ -46,7 +46,7 @@ class UsageStatsState {
 
   /// The full statistics: switched on. Android daily activity is counted
   /// either way (see [UsageStatsController.observesDaily]).
-  bool get collecting => loaded && enabled;
+  bool get collecting => false;
 
   UsageStatsState copyWith({bool? loaded, bool? enabled, bool? noticed, bool? v4Noticed}) => UsageStatsState(
     loaded: loaded ?? this.loaded,
@@ -59,7 +59,7 @@ class UsageStatsState {
 // Seams: tests set the clock, the network, the phone and the app's front.
 final usageClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 final usageHttpProvider = Provider<UsageHttp>((ref) => const IoUsageHttp());
-final usageEndpointProvider = Provider<Uri>((ref) => usageEndpoint);
+final usageEndpointProvider = Provider<Uri?>((ref) => usageEndpoint);
 final usageV4EndpointProvider = Provider<Uri?>((ref) => usageV4Endpoint);
 final usageDeviceProvider = Provider<Future<UsageDevice> Function()>((ref) => const UsageDeviceChannel().read);
 final usageLanguageProvider = Provider<String Function()>(
@@ -128,7 +128,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
 
   /// Android's daily activity: counted for every install, whatever the switch
   /// says. With the switch off only the foreground flags go out.
-  bool get observesDaily => UsageBuild.active && _v4Platform;
+  bool get observesDaily => UsageBuild.active && _v4Platform && state.collecting;
 
   /// Model usage and operation results: the full statistics are on.
   bool get observesChatLogUsage => observesDaily && state.collecting;
@@ -144,7 +144,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!ref.mounted) return;
-      final enabled = prefs.getBool(enabledKey) ?? true;
+      final enabled = UsageBuild.active && (prefs.getBool(enabledKey) ?? false);
       DateTime? time(String key) => switch (prefs.getInt(key)) {
         final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
         null => null,
@@ -506,8 +506,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     if (!live() || device.app.isEmpty) return;
     final http = ref.read(usageHttpProvider);
     for (final day in due) {
-      // Switched off, the day goes as a daily-activity report: the base row only.
-      final body = ledger.days[day]!.seal(day, device, dailyOnly: !state.collecting);
+      final body = ledger.days[day]!.seal(day, device, dailyOnly: false);
       ledger.sealedThrough = day;
       await _saveV4();
       if (!live()) return;
@@ -564,6 +563,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     final iid = _currentIid(now);
     final http = ref.read(usageHttpProvider);
     final endpoint = ref.read(usageEndpointProvider);
+    if (endpoint == null) return;
     final lang = ref.read(usageLanguageProvider)();
     for (final day in due) {
       final record = _ledger.days[day];

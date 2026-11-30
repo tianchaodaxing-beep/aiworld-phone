@@ -1,161 +1,137 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
+
 import 'release.dart';
 import 'update_config.dart';
 import 'update_http.dart';
 
-/// Why no endpoint could say what the latest release is. All of them read
-/// "暂时检查不了更新" to the person; the kind is for logs and tests.
-enum CheckFailure {
-  /// No connection, DNS, timeout, TLS.
-  network,
-
-  /// GitHub API rate limit (403/429 with the limit spent).
-  rateLimited,
-
-  /// 404 everywhere: no release yet, or the repository is private.
-  noRelease,
-
-  /// Answered, but not with a usable release.
-  badResponse,
-}
+enum CheckFailure { network, rateLimited, noRelease, badResponse }
 
 sealed class CheckResult {
   const CheckResult();
 }
 
 final class CheckFound extends CheckResult {
-  const CheckFound(this.release, this.endpoint);
-
+  const CheckFound(this.release, this.signed);
   final ReleaseInfo release;
-
-  /// The endpoint that reported the selected release.
-  final UpdateEndpoint endpoint;
+  final SignedUpdateManifest signed;
 }
 
 final class CheckFailed extends CheckResult {
   const CheckFailed(this.failure, {this.attempts = const []});
-
   final CheckFailure failure;
-
-  /// Endpoint id → what went wrong, in order.
   final List<(String, CheckFailure)> attempts;
 }
 
-/// Finds the newest release reported by the available metadata endpoints.
+/// Keep the exact signed bytes so a cached offer undergoes the same checks as
+/// a fresh response. Older unsigned caches fail closed.
+final class SignedUpdateManifest {
+  const SignedUpdateManifest(this.feed, this.bytes, this.signature);
+
+  final Uri feed;
+  final List<int> bytes;
+  final String signature;
+
+  String encode() => jsonEncode({'feed': '$feed', 'bytes': base64Encode(bytes), 'signature': signature});
+
+  static SignedUpdateManifest decode(String text) {
+    final map = jsonDecode(text) as Map<String, dynamic>;
+    return SignedUpdateManifest(
+      Uri.parse(map['feed'] as String),
+      base64Decode(map['bytes'] as String),
+      map['signature'] as String,
+    );
+  }
+}
+
 class UpdateChecker {
-  const UpdateChecker({required this.http, required this.sources, this.userAgent});
+  const UpdateChecker({required this.http, required this.sources});
 
   final UpdateHttp http;
   final UpdateSources sources;
-
-  /// Sent to the beta channel only ([updaterUserAgent]); the other sources
-  /// get the plain [updaterAgent].
-  final String? userAgent;
-
   static const _timeout = Duration(seconds: 12);
 
-  Future<CheckResult> check({String? preferred}) async {
-    final endpoints = sources.metadataEndpoints(preferred: preferred);
+  List<int>? get _key {
+    try {
+      final bytes = base64Decode(sources.publicKey);
+      return bytes.length == 32 ? bytes : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<ReleaseInfo> verify(SignedUpdateManifest signed) async {
+    final key = _key;
+    if (key == null || !sources.feeds.contains(signed.feed) || !sources.allows(signed.feed)) {
+      throw const FormatException('update source or verification key is not configured');
+    }
+    final signature = base64Decode(signed.signature.trim());
+    if (signature.length != 64 ||
+        !await Ed25519().verify(
+          signed.bytes,
+          signature: Signature(signature, publicKey: SimplePublicKey(key, type: KeyPairType.ed25519)),
+        )) {
+      throw const FormatException('update manifest signature invalid');
+    }
+
+    final release = parseUpdateManifest(jsonDecode(utf8.decode(signed.bytes)), base: signed.feed);
+    final page = release.pageUrl;
+    if (release.apks.values.any((asset) => asset.sha256 == null || !sources.allows(asset.url)) ||
+        (page != null && !sources.allows(page))) {
+      throw const FormatException('update manifest has an untrusted asset or page');
+    }
+    return release;
+  }
+
+  Future<CheckResult> check() async {
+    if (sources.feeds.isEmpty) return const CheckFailed(CheckFailure.noRelease);
+    if (_key == null) return const CheckFailed(CheckFailure.badResponse);
     final attempts = <(String, CheckFailure)>[];
     CheckFound? latest;
-
-    void collect(UpdateEndpoint endpoint, Object outcome) {
-      switch (outcome) {
-        case ReleaseInfo release:
-          if (latest == null || release.version.isNewerThan(latest!.release.version)) {
-            latest = CheckFound(release, endpoint);
-          }
-        case CheckFailure failure:
-          attempts.add((endpoint.id, failure));
+    for (final feed in sources.feeds) {
+      try {
+        final bytes = await _fetch(feed, maxBytes: 2 * 1024 * 1024);
+        final signatureUrl = feed.replace(path: '${feed.path}.sig');
+        final sig = ascii.decode(await _fetch(signatureUrl, maxBytes: 256));
+        final manifest = SignedUpdateManifest(feed, bytes, sig);
+        final release = await verify(manifest);
+        if (latest == null || release.version.isNewerThan(latest.release.version)) {
+          latest = CheckFound(release, manifest);
+        }
+      } on CheckFailure catch (failure) {
+        attempts.add((feed.host, failure));
+      } on Object {
+        attempts.add((feed.host, CheckFailure.badResponse));
       }
     }
-
-    // Compare official manifests in parallel. A stale but reachable source
-    // must not hide a newer release from another official source.
-    final official = endpoints.where((e) => e.kind == EndpointKind.manifest && !e.isAccelerator).toList();
-    final results = await Future.wait(official.map(_try));
-    for (var i = 0; i < official.length; i++) {
-      collect(official[i], results[i]);
-    }
-    // The API and the direct GitHub manifest point to the same release. Only
-    // spend API quota when GitHub's manifest was unavailable.
-    final githubAnswered = official.indexWhere((e) => e.mirrorId == UpdateMirror.github.id);
-    if (githubAnswered < 0 || results[githubAnswered] is! ReleaseInfo) {
-      for (final endpoint in endpoints.where((e) => e.kind == EndpointKind.githubApi)) {
-        collect(endpoint, await _try(endpoint));
-      }
-    }
-    // Unofficial mirrors keep checks working when all official routes fail,
-    // but cannot override a release established by an official source.
-    if (latest == null) {
-      final mirrors = endpoints.where((e) => e.isAccelerator).toList();
-      final results = await Future.wait(mirrors.map(_try));
-      for (var i = 0; i < mirrors.length; i++) {
-        collect(mirrors[i], results[i]);
-      }
-    }
-    return latest ?? CheckFailed(_summarize(attempts.map((a) => a.$2)), attempts: attempts);
+    return latest ?? CheckFailed(
+      attempts.map((entry) => entry.$2).firstWhere(
+        (failure) => failure != CheckFailure.noRelease,
+        orElse: () => CheckFailure.noRelease,
+      ),
+      attempts: attempts,
+    );
   }
 
-  /// Rate limiting wins (it tells the person "later" for sure); 404 only
-  /// when every endpoint said so; otherwise network unless something answered
-  /// with garbage.
-  static CheckFailure _summarize(Iterable<CheckFailure> failures) {
-    final all = failures.toSet();
-    if (all.contains(CheckFailure.rateLimited)) return CheckFailure.rateLimited;
-    if (all.length == 1 && all.single == CheckFailure.noRelease) return CheckFailure.noRelease;
-    if (all.contains(CheckFailure.badResponse)) return CheckFailure.badResponse;
-    if (all.isEmpty) return CheckFailure.noRelease;
-    return CheckFailure.network;
-  }
-
-  Future<Object> _try(UpdateEndpoint endpoint) async {
+  Future<List<int>> _fetch(Uri url, {required int maxBytes}) async {
+    if (!sources.allows(url)) throw CheckFailure.badResponse;
     final UpdateHttpResponse response;
     try {
-      response = await http.get(
-        endpoint.url,
-        headers: {
-          ...endpoint.kind == EndpointKind.githubApi
-              ? const {'accept': 'application/vnd.github+json', 'x-github-api-version': '2022-11-28'}
-              : const {'accept': 'application/json'},
-          'cache-control': 'no-cache',
-          ...endpoint.headers,
-          if (userAgent case final agent? when endpoint.id == UpdateChannel.endpointId) 'user-agent': agent,
-        },
-        timeout: _timeout,
-      );
+      response = await http.get(url, headers: const {'cache-control': 'no-cache'}, timeout: _timeout);
     } on Object {
-      // SocketException, TimeoutException, HandshakeException, HttpException…
-      return CheckFailure.network;
+      throw CheckFailure.network;
     }
     if (response.status != HttpStatus.ok) {
       await response.discard();
-      return switch (response.status) {
-        403 ||
-        429 when response.headers['x-ratelimit-remaining'] == '0' || response.status == 429 => CheckFailure.rateLimited,
+      throw switch (response.status) {
         404 => CheckFailure.noRelease,
+        429 => CheckFailure.rateLimited,
         >= 500 => CheckFailure.network,
         _ => CheckFailure.badResponse,
       };
     }
-    final String body;
-    try {
-      body = await response.text(timeout: _timeout);
-    } on Object {
-      return CheckFailure.network;
-    }
-    try {
-      final json = jsonDecode(body);
-      return switch (endpoint.kind) {
-        EndpointKind.githubApi => parseGithubRelease(json),
-        EndpointKind.manifest => parseUpdateManifest(json, base: endpoint.url),
-      };
-    } on Object {
-      // FormatException, or a TypeError from a field of the wrong type. Some
-      // mirrors answer 200 with an HTML error page.
-      return CheckFailure.badResponse;
-    }
+    return response.bytes(maxBytes: maxBytes, timeout: _timeout);
   }
 }

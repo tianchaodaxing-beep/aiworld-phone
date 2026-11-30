@@ -221,7 +221,7 @@ void main() {
       expect(md, r'1\. 不是列表 \# 也不是标题 \[x\](y) \$5');
     });
 
-    test('share links become install cards (link, plain text, onebox)', () {
+    test('only the explicit app share code parses when the hosted origin is retired', () {
       final link = samplePluginLink();
       final cooked =
           '<p>看这个：<a href="${link.webLink}">插件：ModSearch</a></p>'
@@ -229,9 +229,9 @@ void main() {
           '<aside class="onebox" data-onebox-src="${link.webLink}"><header class="source"><a href="${link.webLink}">x</a></header></aside>';
       final blocks = parseCooked(cooked, base: forumBase);
       final shares = blocks.whereType<CookedShare>().toList();
-      expect(shares, hasLength(3));
-      expect(shares.first.label, '插件：ModSearch');
-      expect((blocks.first as CookedMarkdown).markdown, '看这个：');
+      expect(shares, hasLength(1));
+      expect(shares.single.link.code, link.code);
+      expect((blocks.first as CookedMarkdown).markdown, contains('看这个：'));
       final summary = summarizeShareLink(shares.first.link);
       expect(summary.kind, ShareKind.plugin);
       expect(summary.title, 'ModSearch 联网搜索');

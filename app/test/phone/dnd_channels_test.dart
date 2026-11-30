@@ -7,7 +7,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/phone/background_preview.dart';
 import 'package:dsh_app/state/phone_state.dart';
-import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
@@ -53,17 +52,15 @@ void main() {
     };
   }
 
-  testWidgets('a root risk confirmation cannot dispatch after status becomes unavailable', (tester) async {
+  testWidgets('the disabled Root and self-ADB modes cannot be picked after status is lost', (tester) async {
     final native = FakePhoneNative(status: {...privilegedStatus(), 'statusRevision': 1});
     await pumpPhone(tester, const PhoneDndPage(), native: native);
-    await open(tester, 'Root');
-    await tester.tap(find.text('用 Root 开启'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RiskNoticeSheet), findsOneWidget);
+    expect(find.text('Root'), findsNothing);
+    expect(find.text('自连 ADB'), findsNothing);
     native.onStatus = () async => throw PlatformException(code: 'offline');
     expect(await containerOf(tester).read(phoneProvider.notifier).refreshStatus(), isFalse);
-    await tester.tap(find.byKey(const ValueKey('risk-confirm')));
     await tester.pumpAndSettle();
+    expect(find.byType(RiskNoticeSheet), findsNothing);
     expect(acting(native), isEmpty);
   });
 
@@ -175,7 +172,7 @@ void main() {
       ),
     );
     expect(channel('Shizuku'), findsOneWidget);
-    expect(channel('自连 ADB'), findsOneWidget);
+    expect(find.text('自连 ADB'), findsNothing);
     expect(find.text('Root'), findsNothing);
     expect(find.text('Sui'), findsNothing);
     expect(find.text('装了 Shizuku App 的手机'), findsNothing);
@@ -191,41 +188,21 @@ void main() {
     expect(find.text('自连 ADB'), findsNothing);
   });
 
-  testWidgets('root not tried yet is 尚未检查, and opening or refreshing never runs su', (tester) async {
+  testWidgets('an old recommendation and paired state do not reopen Root or self-ADB', (tester) async {
     final h = await pumpPhone(tester, const PhoneDndPage(), native: FakePhoneNative(status: privilegedStatus()));
     expect(PhoneStatus.fromMap(h.native!.status).background.root.available, isNull);
     expect(find.text('Root'), findsNothing);
-    expect(find.text('未连接'), findsNothing);
-    expect(find.byType(PhoneNote), findsNothing);
+    expect(find.text('自连 ADB'), findsNothing);
 
     h.native!.push(privilegedStatus(recommended: 'adb', paired: true));
     await settlePhone(tester);
     await leaveAndResume(tester);
-    await open(tester, 'Root');
-    expect(find.textContaining('只有主动选择后才首次执行 root 命令'), findsOneWidget);
-    expect(acting(h.native!), isEmpty);
-  });
 
-  testWidgets('root is picked only after its notice, then the root manager asks', (tester) async {
-    final h = await pumpPhone(tester, const PhoneDndPage(), native: FakePhoneNative(status: privilegedStatus()));
-    await open(tester, 'Root');
-
-    // Closing the notice picks nothing.
-    await tester.tap(find.text('用 Root 开启'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RiskNoticeSheet), findsOneWidget);
-    expect(find.textContaining('root 管理器（Magisk、KernelSU 或 APatch）会弹窗问你'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
-    await tester.pumpAndSettle();
+    expect(find.text('Root'), findsNothing);
+    expect(find.text('自连 ADB'), findsNothing);
+    expect(find.text('用 Root 开启'), findsNothing);
+    expect(find.text('用自连 ADB 开启'), findsNothing);
     expect(acting(h.native!), isEmpty);
-
-    await tester.tap(find.text('用 Root 开启'));
-    await tester.pumpAndSettle();
-    expect(acting(h.native!), isEmpty);
-    await tester.tap(find.byKey(const ValueKey('risk-confirm')));
-    await tester.pumpAndSettle();
-    expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'root'});
-    expect(h.native!.callsOf('prepareRoot'), isEmpty);
   });
 
   testWidgets('waiting for the root manager is not a failure, and 关闭 still cancels it', (tester) async {
@@ -297,8 +274,8 @@ void main() {
 
     await open(tester, 'Sui');
     expect(find.text('Sui 接口可用'), findsNothing);
-    expect(find.text('授权给 DSH Go'), findsOneWidget);
-    await tester.tap(find.text('授权给 DSH Go'));
+    expect(find.text('授权给 AI世界手机端'), findsOneWidget);
+    await tester.tap(find.text('授权给 AI世界手机端'));
     await tester.pumpAndSettle();
     expect(h.native!.callsOf('requestShizukuPermission').single.arguments, {'provider': 'sui'});
     expect(h.native!.callsOf('setBackgroundMode'), isEmpty);
@@ -310,12 +287,12 @@ void main() {
     expect(find.text('Sui'), findsNothing);
     await open(tester, 'Sui');
     expect(find.textContaining('没有检测到 Sui'), findsOneWidget);
-    expect(find.text('授权给 DSH Go'), findsNothing);
+    expect(find.text('授权给 AI世界手机端'), findsNothing);
     await open(tester, 'Shizuku');
     expect(find.text('打开 Shizuku 官网'), findsOneWidget);
   });
 
-  testWidgets('an old native module keeps the three-way page, with nothing for Sui or root', (tester) async {
+  testWidgets('an old native module still offers Shizuku while disabled entries stay hidden', (tester) async {
     final h = await pumpPhone(
       tester,
       const PhoneDndPage(),
@@ -324,7 +301,7 @@ void main() {
       ),
     );
     expect(channel('Shizuku'), findsOneWidget);
-    expect(channel('自连 ADB'), findsOneWidget);
+    expect(find.text('自连 ADB'), findsNothing);
     expect(find.text('Sui'), findsNothing);
     expect(find.text('Root'), findsNothing);
     await open(tester, 'Shizuku');

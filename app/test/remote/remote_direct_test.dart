@@ -1,32 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/relay/relay_backend.dart';
-import 'package:dsh_app/remote/relay/webrtc_peer.dart';
 import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 
 import 'support/fake_relay.dart';
 
-import 'package:dsh_app/remote/secret_store.dart';
 
 void main() {
   for (final legacy in <bool?>[null, false, true]) {
-    test('automatic transport is enabled immediately, including legacy preference $legacy', () async {
+    test('a legacy direct setting does not enable relay transport: $legacy', () async {
       SharedPreferences.setMockInitialValues({'remote_direct_p2p': ?legacy});
-      final c = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(MemorySecretStore())]);
-      addTearDown(c.dispose);
-      final backend = c.read(relayBackendProvider) as DshRemoteRelayBackend;
-      expect(backend.peerConnector, flutterPeerConnector);
-      expect(
-        backend.account.peerConnector,
-        flutterPeerConnector,
-        reason: 'first connect does not wait for preferences',
-      );
-      await pumpEventQueue();
-      expect((await SharedPreferences.getInstance()).containsKey('remote_direct_p2p'), isFalse);
-      expect(identical(c.read(relayBackendProvider), backend), isTrue);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final backend = container.read(relayBackendProvider);
+      expect(backend, isA<UnavailableRelayBackend>());
+      final account = await container.read(relayAccountProvider.future);
+      expect(account.available, isFalse);
+      expect(account.hosts, isEmpty);
+      expect((await SharedPreferences.getInstance()).getBool('remote_direct_p2p'), legacy);
+      expect(container.read(relayBackendProvider), same(backend));
     });
   }
   test('a connected Remote link reports the actual selected path', () async {

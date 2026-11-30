@@ -52,8 +52,8 @@ import '../../shell/golden_harness.dart';
 /// Rows that carry no spot on purpose, by page: a choice in a list (the
 /// list's spot covers it) or a row that only shows for a moment.
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
-  // The author's profiles are links, not settings to look up.
-  SettingsPageId.about: [(_) => AppInfo.author, (l) => l.hubAboutBilibili, (l) => l.hubAboutX, (l) => l.hubAboutGithub],
+  // Upstream attribution is not a setting.
+  SettingsPageId.about: [(_) => AppInfo.author, (l) => l.hubAboutGithub, (l) => l.hubAboutForkNotice],
   SettingsPageId.performance: [
     (l) => l.performanceAuto,
     (l) => l.performanceFull,
@@ -219,7 +219,7 @@ void main() {
         ],
       ),
       // HarmonyOS's own pages: 系统操作 stands in for 手机操控, Linux 环境 is extra.
-      absent: {'page:systemActions', 'page:linuxEnvironment'},
+      absent: {'page:systemActions', 'page:linuxEnvironment', 'page:pets'},
     );
   });
 
@@ -233,7 +233,7 @@ void main() {
     );
   });
 
-  testWidgets('关于 DSH Go', (tester) async {
+  testWidgets('关于 AI世界手机端', (tester) async {
     await _check(tester, SettingsPageId.about, () => _app(tester, const AboutPage(), _running()));
   });
 
@@ -246,8 +246,8 @@ void main() {
       tester,
       SettingsPageId.pets,
       () => _app(tester, const PetSettingsPage(), _running()),
-      // Once 「App 外显示」 is on.
-      absent: {'pet-display-when', 'pet-overlay-shows', 'pet-overlay-framing'},
+      // Phase one hides the overlay entry and its dependent controls.
+      absent: {'pet-outside-app', 'pet-display-when', 'pet-overlay-shows', 'pet-overlay-framing'},
     );
   });
 

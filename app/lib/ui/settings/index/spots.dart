@@ -8,6 +8,7 @@
 // row can import it.
 
 import '../../../l10n/l10n.dart';
+import '../../../state/product_features.dart';
 
 /// A piece of UI text, resolved in a given language.
 typedef Label = String Function(L10n l10n);
@@ -55,7 +56,7 @@ enum SpotCondition {
     engineField => l10n.searchNeedsEngineField,
     openChat => l10n.searchNeedsChat,
     animationsOn => l10n.searchNeedsAnimations,
-    workshopBuilt => l10n.searchNeedsWorkshop,
+    workshopBuilt => (ProductFeatures.workshop() ? l10n.searchNeedsWorkshop : ''),
   };
 }
 
@@ -69,11 +70,8 @@ enum SettingsPageId {
   agentPresets,
   phone,
   phoneAppRules,
-  phoneAlwaysAllow,
-  phoneAndroidShell,
   phoneDnd,
   phoneSkills,
-  phoneUnlocks,
   systemActions,
   linuxEnvironment,
   webSearch,
@@ -89,7 +87,6 @@ enum SettingsPageId {
   background,
   systemAccess,
   privacy,
-  sharedLinks,
   engine,
   remote,
   engineParams,
@@ -315,7 +312,6 @@ abstract final class SettingsIndex {
 
   static const _ohosLinks = {
     'phone': 'system-actions',
-    'phone-unlocks': 'system-actions',
     'phone-confirm': 'permission',
   };
 
@@ -454,18 +450,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwAppRules,
   ),
   SettingsPageMeta(
-    SettingsPageId.phoneAlwaysAllow,
-    title: (l) => l.phoneAlwaysAllowTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.phoneAlwaysAllowSwitchHint,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAndroidShell,
-    title: (l) => l.androidShellTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.androidShellEntryHint,
-  ),
-  SettingsPageMeta(
     SettingsPageId.phoneDnd,
     title: (l) => l.phoneDndTitle,
     parent: SettingsPageId.phone,
@@ -478,14 +462,6 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.phone,
     keywords: (l) => l.searchKwPhoneSkills,
     condition: SpotCondition.phoneControlOn,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneUnlocks,
-    title: (l) => l.phoneUnlockTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwPhoneUnlock,
-    // The overlay's 「已解除限制」 tag opens it through this link.
-    links: const ['phone-unlocks'],
   ),
   SettingsPageMeta(
     SettingsPageId.webSearch,
@@ -522,12 +498,11 @@ final _pages = <SettingsPageMeta>[
   ),
   SettingsPageMeta(
     SettingsPageId.pets,
-    title: (l) => l.botsPets,
+    title: (l) => (ProductFeatures.pets ? l.botsPets : ''),
     group: _look,
-    keywords: (l) => l.searchKwPets,
-    ohosKeywords: (l) => l.harmonyKwPets,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
+    ohosKeywords: (l) => (ProductFeatures.pets ? l.harmonyKwPets : ''),
     freq: Freq.medium,
-    links: const ['pets'],
   ),
   // 通用
   SettingsPageMeta(
@@ -591,13 +566,6 @@ final _pages = <SettingsPageMeta>[
     group: _general,
     keywords: (l) => l.searchKwPrivacy,
     links: const ['privacy'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.sharedLinks,
-    title: (l) => l.remoteHostedMyLinks,
-    parent: SettingsPageId.privacy,
-    keywords: (l) => l.searchKwSharedLinks,
-    links: const ['shared-links'],
   ),
   // 主机
   SettingsPageMeta(
@@ -834,8 +802,8 @@ abstract final class Spots {
   static final pluginsMarket = SettingSpot(
     'plugins-market',
     page: SettingsPageId.plugins,
-    title: (l) => l.pluginsMarketTitle,
-    keywords: (l) => l.searchKwPluginsMarket,
+    title: (l) => (ProductFeatures.pluginMarket ? l.pluginsMarketTitle : ''),
+    keywords: (l) => (ProductFeatures.pluginMarket ? l.searchKwPluginsMarket : ''),
   );
 
   // 联网搜索 (drawn from the engine's schema).
@@ -901,19 +869,19 @@ abstract final class Spots {
     'pet-size',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetSize,
-    keywords: (l) => l.searchKwPetSize,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetSize : ''),
   );
   static final petQuiet = SettingSpot(
     'pet-quiet',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetQuiet,
-    keywords: (l) => l.searchKwPetQuiet,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetQuiet : ''),
   );
   static final petOutsideApp = SettingSpot(
     'pet-outside-app',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOutsideApp,
-    keywords: (l) => l.searchKwPetOutside,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOutside : ''),
     androidOnly: true,
     iosToo: true,
   );
@@ -921,7 +889,7 @@ abstract final class Spots {
     'pet-display-when',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetDisplayWhen,
-    keywords: (l) => l.searchKwPetDisplayWhen,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetDisplayWhen : ''),
     androidOnly: true,
     iosToo: true,
   );
@@ -929,7 +897,7 @@ abstract final class Spots {
     'pet-overlay-shows',
     page: SettingsPageId.pets,
     title: (l) => l.botsPetOverlayShows,
-    keywords: (l) => l.searchKwPetOverlayShows,
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPetOverlayShows : ''),
     androidOnly: true,
   );
   static final petOverlayFraming = SettingSpot(
@@ -942,14 +910,14 @@ abstract final class Spots {
   static final petMake = SettingSpot(
     'pet-make',
     page: SettingsPageId.pets,
-    title: (l) => l.botsPetMake,
-    keywords: (l) => l.searchKwPets,
+    title: (l) => (ProductFeatures.pets ? l.botsPetMake : ''),
+    keywords: (l) => (ProductFeatures.pets ? l.searchKwPets : ''),
   );
   static final workshop = SettingSpot(
     'workshop',
     page: SettingsPageId.pets,
-    title: (l) => l.workshopTitle,
-    keywords: (l) => l.searchKwWorkshop,
+    title: (l) => (ProductFeatures.workshop() ? l.workshopTitle : ''),
+    keywords: (l) => (ProductFeatures.workshop() ? l.searchKwWorkshop : ''),
     condition: SpotCondition.workshopBuilt,
   );
 
@@ -1261,7 +1229,6 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
-  Spots.community,
   Spots.addProvider,
   Spots.permissionCurrent,
   Spots.permissionDefault,
@@ -1275,7 +1242,6 @@ final _rows = <SettingSpot>[
   Spots.phoneSystemIsland,
   Spots.phoneReturn,
   Spots.phoneBackgroundGuide,
-  Spots.pluginsMarket,
   Spots.webSearchKey,
   Spots.darkMode,
   Spots.accent,
@@ -1284,14 +1250,11 @@ final _rows = <SettingSpot>[
   Spots.iconShortcut,
   Spots.launchScreen,
   Spots.wallpaper,
-  Spots.petSize,
-  Spots.petQuiet,
   Spots.petOutsideApp,
   Spots.petDisplayWhen,
   Spots.petOverlayShows,
   Spots.petOverlayFraming,
   Spots.petMake,
-  Spots.workshop,
   Spots.uiMode,
   Spots.hardwareEnterSends,
   Spots.chatSuggestions,
@@ -1315,7 +1278,6 @@ final _rows = <SettingSpot>[
   Spots.notifyLive,
   Spots.notifySystem,
   Spots.shareConfig,
-  Spots.usageStats,
   Spots.chatLogUpload,
   Spots.autoStart,
   Spots.autoSafe,
@@ -1326,13 +1288,12 @@ final _rows = <SettingSpot>[
   Spots.addSshHost,
   Spots.remoteAutoConnect,
   Spots.remoteCompactHistory,
-  Spots.remoteSessionBackup,
+  if (ProductFeatures.relay) Spots.remoteSessionBackup,
   Spots.subagentDepth,
   Spots.parallelCalls,
   Spots.commandTimeout,
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,
-  Spots.star,
   Spots.licenses,
 ];

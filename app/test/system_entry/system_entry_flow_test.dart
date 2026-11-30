@@ -512,7 +512,7 @@ void main() {
       ],
     });
     await _settle(tester, () => opened.isNotEmpty);
-    expect(opened.single.toFilePath(), code.path);
+    expect(opened.single, code.absolute.uri);
     expect(container.read(currentSessionProvider), 's1');
     expect(code.existsSync(), isTrue);
     await _unmount(tester);
@@ -614,7 +614,7 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('a pet screenshot opens an editable image draft without sending or losing text', (tester) async {
+  testWidgets('a retired screenshot is refused and the same PNG is an editable ordinary attachment', (tester) async {
     natives(tester);
     final image = cached('screenshot.png', tinyPng);
     final harness = ChatHarness(session: 's1', states: {'s1': const ChatState(loading: false, running: true)});
@@ -624,6 +624,18 @@ void main() {
     container.read(draftStoreProvider.notifier).save('new', 'existing question', const []);
 
     await _entries.push({'kind': 'screenshot', 'path': image.path});
+    await pumpFrames(tester);
+    expect(container.read(currentSessionProvider), 's1');
+    expect(_composerText(tester), 'old chat draft');
+    expect(_tray(tester), isEmpty);
+    expect(image.existsSync(), isTrue);
+    expect(container.read(draftStoreProvider).drafts['new']!.attachments, isEmpty);
+
+    await _shares.push({
+      'files': [
+        {'path': image.path, 'name': 'screenshot.png', 'mime': 'image/png'},
+      ],
+    });
     await _settle(tester, () => _tray(tester).isNotEmpty);
 
     expect(container.read(currentSessionProvider), isNull);
@@ -643,32 +655,32 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('a screenshot waiting at startup is attached once when the composer is ready', (tester) async {
+  testWidgets('a retired screenshot queued at startup leaves the current chat alone', (tester) async {
     natives(tester);
     final image = cached('startup-screen.png', tinyPng);
     await _entries.push({'kind': 'screenshot', 'path': image.path});
     final harness = ChatHarness(session: 's1');
     final container = await _pump(tester, harness);
-    await _settle(tester, () => _tray(tester).isNotEmpty);
+    await pumpFrames(tester);
 
-    expect(container.read(currentSessionProvider), isNull);
-    expect(_tray(tester), ['startup-screen.png']);
+    expect(container.read(currentSessionProvider), 's1');
+    expect(_tray(tester), isEmpty);
     expect(_composerText(tester), isEmpty);
-    expect(_composerFocused(tester), isTrue);
-    expect(image.existsSync(), isFalse);
+    expect(image.existsSync(), isTrue);
     expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
     await _unmount(tester);
   });
 
-  testWidgets('an unreadable screenshot reports the problem rather than submitting a message', (tester) async {
+  testWidgets('an unreadable retired screenshot is refused without changing the chat', (tester) async {
     natives(tester);
     final harness = ChatHarness(session: 's1');
     final container = await _pump(tester, harness);
     await _entries.push({'kind': 'screenshot', 'path': '${dir.path}/missing.png'});
-    await _settle(tester, () => container.read(currentSessionProvider) == null);
+    await pumpFrames(tester);
 
+    expect(container.read(currentSessionProvider), 's1');
     expect(_tray(tester), isEmpty);
-    expect(find.text('没能读取「missing.png」'), findsOneWidget);
+    expect(find.text('没能读取「missing.png」'), findsNothing);
     expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
     await _unmount(tester);
   });
@@ -690,7 +702,7 @@ void main() {
     container.read(appLinksProvider).add(Uri.file(notes.path));
     await _settle(tester, () => _tray(tester).isNotEmpty);
     expect(container.read(currentSessionProvider), isNull);
-    expect(_tray(tester), ['notes.md']);
+    expect(_tray(tester).map((name) => File(name).uri.pathSegments.last), ['notes.md']);
     await _unmount(tester);
   });
 

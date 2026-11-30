@@ -35,9 +35,13 @@ class _Navigation extends NavigatorObserver {
 class _Downloaded extends HostedShareClient {
   _Downloaded(this.bytes);
   final Uint8List bytes;
+  var downloads = 0;
 
   @override
-  Future<Uint8List> download(String url) async => bytes;
+  Future<Uint8List> download(String url) async {
+    downloads++;
+    return bytes;
+  }
 }
 
 void main() {
@@ -51,7 +55,8 @@ void main() {
   final bytes = utf8.encode(encodeConversationFile(share, const [], code: code));
 
   for (final hosted in [false, true]) {
-    testWidgets('${hosted ? 'hosted' : 'inline'} decoding lets a queued UI event run before replay navigation', (
+    testWidgets(hosted ? 'refused hosting leaves the UI queue free without navigating' :
+        'inline decoding lets a queued UI event run before replay navigation', (
       tester,
     ) async {
       usePhoneView(tester);
@@ -82,13 +87,21 @@ void main() {
         Timer.run(() => observer.eventDelivered = true);
         if (hosted) {
           final key = encodeHostedKey(Uint8List(32));
-          unawaited(openHostedLink(opener, Uri.parse('https://go.dshtui.com/c/M000000001#k=$key')));
+          expect(await openHostedLink(opener, Uri.parse('https://go.dshtui.com/c/M000000001#k=$key')), isFalse);
+          await Future<void>.delayed(Duration.zero);
         } else {
           unawaited(openShareLink(opener, ShareLink.inline(ShareKind.conversation, code)));
+          await observer.replayPushed.future.timeout(const Duration(seconds: 10));
         }
-        await observer.replayPushed.future.timeout(const Duration(seconds: 10));
       });
-      expect(observer.eventBeforeReplay, isTrue);
+      if (hosted) {
+        expect(observer.eventDelivered, isTrue);
+        expect(observer.eventBeforeReplay, isNull);
+        expect(observer.replayPushed.isCompleted, isFalse);
+        expect(downloaded.downloads, 0);
+      } else {
+        expect(observer.eventBeforeReplay, isTrue);
+      }
       // Navigation is the end of this scheduling check; replay rendering has
       // separate real-widget coverage and is not part of the timing claim.
       await tester.pumpWidget(const SizedBox.shrink());

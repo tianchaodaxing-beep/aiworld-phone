@@ -17,7 +17,7 @@ class PhoneCoordinateImageCommitTest {
         var textOnlyCandidate = false
         var confirmations = 0
         var performed = 0
-        var policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+        var policy = PhonePolicies(builtInPackages = listOf("example.app"), confirmMode = ConfirmMode.TASK)
         private val physical = object : PhoneDriver {
             override val screen = physicalScreen
             override fun availability() = Availability(true)
@@ -46,7 +46,7 @@ class PhoneCoordinateImageCommitTest {
                     confirmations++
                     // In ASK mode an unknown coordinate has no visual scope to inherit.
                     assertNull(request.visualScope)
-                    assertTrue(request.allowRound)
+                    assertFalse(request.allowRound)
                     return Decision.ALLOW_ONCE
                 }
                 override fun handoff(reason: String, timeoutMs: Long): HandoffResult = error("unused")
@@ -66,14 +66,14 @@ class PhoneCoordinateImageCommitTest {
         override fun close() { core.worker.shutdown() }
     }
 
-    @Test fun retainedImageCommitsThroughRealOwnerLedgerAndWaivedTapSkipsConfirmation() {
+    @Test fun retainedImageCommitsThroughRealOwnerLedgerAndUnknownTapStillAsks() {
         Fixture().use { f ->
             assertFalse(f.read().isError)
             assertEquals(1, f.acceptCalls)
             assertFalse(f.tap().isError)
-            assertEquals(0, f.confirmations)
+            assertEquals(1, f.confirmations)
             assertTrue(f.tap().isError) // Same image cannot authorize a second action.
-            assertEquals(0, f.confirmations)
+            assertEquals(1, f.confirmations)
         }
     }
 
@@ -83,7 +83,7 @@ class PhoneCoordinateImageCommitTest {
                 "card" -> f.next.copy(text = "«银行卡 ****1234»")
                 "secure" -> f.next.copy(secure = true)
                 "own" -> f.next.copy(packageName = SafetyRules.OWN_PACKAGE)
-                "deny" -> f.next.copy(packageName = SafetyRules.DEFAULT_DENY.first())
+                "deny" -> f.next.copy(packageName = "blocked.app")
                 else -> f.next.copy(image = null, imageMime = null)
             }
             val output = f.read()

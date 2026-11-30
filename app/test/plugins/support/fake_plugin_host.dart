@@ -6,7 +6,10 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
+import 'package:dsh_app/ui/plugins/market_tab.dart';
+import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -151,6 +154,23 @@ List<Override> pluginOverrides(
   marketIndexFetcherProvider.overrideWithValue((url) async => parseMarketIndex(index ?? sampleIndex, url)),
   officialMarketFetcherProvider.overrideWithValue(official ?? () async => emptyOfficialMarket),
   npmIntegrityProvider.overrideWithValue(npmIntegrity ?? (_, _) async => null),
+];
+
+/// Mount the dormant market component with the same mock catalogs the tests
+/// used before its production route was retired.
+class MarketComponentFixture extends StatelessWidget {
+  const MarketComponentFixture({super.key});
+
+  @override
+  Widget build(BuildContext context) => const AppPage(title: 'Plugins', slivers: [MarketSliver()]);
+}
+
+List<Override> get marketFixtureProviders => [
+  marketCatalogProvider.overrideWith((ref) async {
+    final index = await ref.watch(marketIndexFetcherProvider)(Uri.parse('https://market.test/catalog'));
+    return MarketCatalog(index);
+  }),
+  officialMarketProvider.overrideWith((ref) => ref.watch(officialMarketFetcherProvider)()),
 ];
 
 /// The official market before anything is published (index.json is a 404).

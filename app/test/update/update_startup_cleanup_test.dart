@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dsh_app/state/update_state.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,8 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support.dart';
 
 const _name = 'dsh-go-1.2.0-arm64.apk';
-const _manifest = 'https://github.com/ccch1mneyyy/dsh-go/releases/latest/download/update.json';
-const _asset = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/$_name';
+const _manifest = fixtureFeed;
+const _asset = 'https://updates.example.invalid/$_name';
 final _bytes = utf8.encode('PK fixed startup-cleanup regression payload');
 
 Map<String, Object?> _release({String version = '1.2.0'}) => {
@@ -60,9 +59,14 @@ class _HeldCleanup implements Directory {
 }
 
 class _Rig {
-  _Rig({String? cachedVersion, bool holdCleanup = true}) {
+  static Future<_Rig> create({String? cachedVersion, bool holdCleanup = true}) async {
+    final cached = cachedVersion == null ? null : await signedOffer(_release(version: cachedVersion));
+    return _Rig(cached: cached, holdCleanup: holdCleanup);
+  }
+
+  _Rig({String? cached, required bool holdCleanup}) {
     SharedPreferences.setMockInitialValues({
-      if (cachedVersion != null) 'update_latest': jsonEncode(_release(version: cachedVersion)),
+      signedOfferKey: ?cached,
     });
     cleanup = _HeldCleanup(directory);
     http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
@@ -71,7 +75,7 @@ class _Rig {
       overrides: [
         updateHttpProvider.overrideWithValue(http),
         updateInstallerProvider.overrideWithValue(FakeInstaller()),
-        updateSourcesProvider.overrideWithValue(const UpdateSources(mirrors: [UpdateMirror.github])),
+        updateSourcesProvider.overrideWithValue(signedSources()),
         updateFlavorNameProvider.overrideWithValue('arm64'),
         updateDirectoryProvider.overrideWithValue(() async {
           directoryReads++;
@@ -88,7 +92,7 @@ class _Rig {
   }
 
   final directory = Directory.systemTemp.createTempSync('update-startup-cleanup-');
-  final http = FakeHttp();
+  final http = FakeHttp.signed();
   late final _HeldCleanup cleanup;
   late final ProviderContainer container;
   late final AppUpdateController controller;
@@ -114,7 +118,7 @@ Future<void> _drainMicrotasks() async {
 void main() {
   for (final cachedVersion in <String?>[null, '1.0.0']) {
     test('startup cleanup cannot erase a new verified APK; cached=$cachedVersion', () async {
-      final r = _Rig(cachedVersion: cachedVersion);
+      final r = await _Rig.create(cachedVersion: cachedVersion);
       await r.cleanup.entered.future;
       final downloading = r.checkAndDownload();
       await _drainMicrotasks();
@@ -140,7 +144,7 @@ void main() {
   }
 
   test('startup still removes obsolete downloads when no new offer is requested', () async {
-    final r = _Rig(cachedVersion: '1.0.0');
+    final r = await _Rig.create(cachedVersion: '1.0.0');
     final obsolete = File('${r.directory.path}/obsolete.apk')..writeAsBytesSync([1, 2, 3]);
     await r.cleanup.entered.future;
     r.cleanup.release.complete();
@@ -154,7 +158,7 @@ void main() {
   });
 
   test('a newer cached APK can be verified and reused after an offline restart and refresh', () async {
-    final r = _Rig(cachedVersion: '1.2.0', holdCleanup: false);
+    final r = await _Rig.create(cachedVersion: '1.2.0', holdCleanup: false);
     r.apk.writeAsBytesSync(_bytes);
     await r.controller.ready;
     expect(r.directoryReads, 0);
@@ -171,7 +175,7 @@ void main() {
   });
 
   test('best-effort cleanup failure still permits a later download', () async {
-    final r = _Rig();
+    final r = await _Rig.create();
     r.cleanup.fail = true;
     await r.cleanup.entered.future;
     r.cleanup.release.complete();
@@ -185,7 +189,7 @@ void main() {
   });
 
   test('disposal while startup cleanup waits does not adopt a late initial state', () async {
-    final r = _Rig();
+    final r = await _Rig.create();
     await r.cleanup.entered.future;
     final ready = r.controller.ready;
     r.container.dispose();

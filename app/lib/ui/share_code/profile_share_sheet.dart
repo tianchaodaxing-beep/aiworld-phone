@@ -92,7 +92,7 @@ class _ProfileShareSheetState extends ConsumerState<ProfileShareSheet> {
       case AsyncData(value: final s?) when s.items.isNotEmpty:
         final selected = _selected ??= s.defaultSelection;
         final share = s.build(selected, now: DateTime.utc(2026));
-        final bytes = share.isEmpty ? 0 : ShareLink.inline(ShareKind.profile, encodeShareCode(share)).webLink.length;
+        final bytes = share.isEmpty ? 0 : ShareLink.inline(ShareKind.profile, encodeShareCode(share)).outgoingLink.length;
         body = ScrollEdgeFade(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 12),

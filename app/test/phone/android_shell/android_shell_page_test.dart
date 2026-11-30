@@ -25,7 +25,7 @@ class _Phone extends PhoneController {
   PhoneState build() => PhoneState(
     loaded: true,
     status: PhoneStatus.fromMap(phoneStatus(enabled: enabled, a11y: false, androidOk: false)),
-    policies: const PhonePolicies(confirmMode: PhoneConfirmMode.always),
+    policies: const PhonePolicies(confirmMode: PhoneConfirmMode.task),
   );
 
   @override
@@ -332,7 +332,7 @@ void main() {
     expect(native.callsOf('androidShellStop'), hasLength(1));
   });
 
-  testWidgets('phone control entry stays reachable while master is off', (tester) async {
+  testWidgets('phone control keeps the shell entry closed while master is off', (tester) async {
     await pumpPhone(
       tester,
       const PhoneControlScreen(),
@@ -340,11 +340,8 @@ void main() {
       size: const Size(390, 844),
     );
     await openPhoneFold(tester, 'phone-more-options');
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('android-shell-entry')), 400);
-    await _tap(tester, 'android-shell-entry');
-    expect(find.byType(AndroidShellPage), findsOneWidget);
-    expect(_switch(tester).onChanged, isNull);
-    expect(find.text(appL10n.androidShellErrorNativeUnavailable), findsWidgets);
+    expect(find.byKey(const ValueKey('android-shell-entry'), skipOffstage: false), findsNothing);
+    expect(find.byType(AndroidShellPage), findsNothing);
   });
 
   test('stable errors are friendly in both languages and unknown codes fail safely', () {

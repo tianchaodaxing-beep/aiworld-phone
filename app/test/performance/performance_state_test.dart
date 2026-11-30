@@ -106,10 +106,10 @@ void main() {
     test('low device defaults do not create user preference keys', () async {
       start();
       await loaded(container);
-      expect(container.read(settingsProvider).autoStartLocal, isFalse);
+      expect(container.read(settingsProvider).autoStartLocal, container.read(performanceDefaultsProvider).autoStartLocal);
       expect(container.read(settingsProvider).autoStartLocalExplicit, isFalse);
       expect(container.read(petPrefsProvider).packId, noPetId);
-      expect(container.read(petPrefsProvider).packExplicit, isFalse);
+      expect(container.read(petPrefsProvider).packExplicit, isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('auto_start_local'), isFalse);
       expect(prefs.containsKey(PetPrefsController.keys.pack), isFalse);
@@ -121,7 +121,8 @@ void main() {
       await loaded(container);
       channel.events.add(snapshot(DeviceTier.low, hot: true, sequence: 2));
       expect(container.read(settingsProvider).autoStartLocal, isTrue);
-      expect(container.read(petPrefsProvider).packId, 'whale-girl');
+      expect(container.read(petPrefsProvider).packId, noPetId);
+      expect(container.read(petPrefsProvider).enabled, isFalse);
       expect(container.read(settingsProvider).autoStartLocalExplicit, isTrue);
       expect(container.read(petPrefsProvider).packExplicit, isTrue);
     });
@@ -164,6 +165,7 @@ void main() {
       channel.events.add(snapshot(DeviceTier.high, sequence: 3));
       expect(container.read(settingsProvider).autoStartLocal, isTrue);
       expect(container.read(petPrefsProvider).packId, 'whale-girl');
+      expect(container.read(petPrefsProvider).enabled, isFalse);
       expect(container.read(performanceDefaultsProvider).lightweight, isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('auto_start_local'), isTrue);
@@ -249,7 +251,8 @@ void main() {
       expect(container.read(performanceDefaultsProvider).blur, isFalse);
       expect(container.read(performanceDefaultsProvider).reduceMotion, isTrue);
       expect(container.read(settingsProvider).autoStartLocal, isTrue);
-      expect(container.read(petPrefsProvider).packId, 'whale-girl');
+      expect(container.read(petPrefsProvider).packId, noPetId);
+      expect(container.read(petPrefsProvider).enabled, isFalse);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('performance.blur'), isFalse);
       expect(prefs.containsKey('performance.animations'), isFalse);

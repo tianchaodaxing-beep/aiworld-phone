@@ -2,7 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.phone.background
 
 /** Pure status/selection rules. A recommendation never starts a process or asks for permission. */
 object PrivilegedPathPolicy {
-    val modes = listOf("off", "shizuku", "sui", "root", "adb")
+    val modes = listOf("off", "shizuku", "sui")
 
     fun canonicalMode(requested: String, provider: String?): String? = when {
         requested !in modes -> null
@@ -13,7 +13,7 @@ object PrivilegedPathPolicy {
     /** Keep the old three-mode Dart enum and its exhaustive UI switches valid. */
     fun legacyMode(mode: String): String = when (mode) {
         "sui" -> "shizuku"
-        "shizuku", "adb" -> mode
+        "shizuku" -> mode
         else -> "off"
     }
 
@@ -29,7 +29,6 @@ object PrivilegedPathPolicy {
     /** Sui and the legacy Shizuku grant name share one UserService connection. */
     fun sharesGrantChannel(mode: String, via: String): Boolean = when (via) {
         "shizuku", "sui" -> mode == "shizuku" || mode == "sui"
-        "adb" -> mode == "adb"
         else -> false
     }
 
@@ -46,12 +45,10 @@ object PrivilegedPathPolicy {
         wirelessDebugging: Boolean?,
     ): String {
         if (!androidOk) return "off"
-        if (ready && mode != "off") return mode
+        if (ready && mode in modes && mode != "off") return mode
         val shared = if (provider == "sui") "sui" else "shizuku"
         return when {
             sharedRunning && sharedGranted -> shared
-            rootSelected && rootConnected -> "root"
-            adbPaired && wirelessDebugging != false -> "adb"
             sharedRunning -> shared
             else -> "off"
         }

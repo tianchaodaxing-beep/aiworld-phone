@@ -54,10 +54,10 @@ void main() {
     });
   });
 
-  List<Override> overrides() => [
+  List<Override> overrides({bool mockRelay = true}) => [
     secretStoreProvider.overrideWithValue(secrets),
     networkKicksProvider.overrideWithValue(const Stream.empty()),
-    relayBackendProvider.overrideWithValue(relay),
+    if (mockRelay) relayBackendProvider.overrideWithValue(relay),
     sshTransportFactoryProvider.overrideWithValue(server.connect),
     // Keep links idle: these tests are about the UI, not connecting.
     hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(linkStatus)),
@@ -65,9 +65,9 @@ void main() {
     localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   ];
 
-  Future<ProviderContainer> pump(WidgetTester tester, Widget home) async {
+  Future<ProviderContainer> pump(WidgetTester tester, Widget home, {bool mockRelay = true}) async {
     usePhoneSurface(tester);
-    await tester.pumpWidget(goldenApp(home: home, brightness: Brightness.light, overrides: overrides()));
+    await tester.pumpWidget(goldenApp(home: home, brightness: Brightness.light, overrides: overrides(mockRelay: mockRelay)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -85,103 +85,70 @@ void main() {
     }
   }
 
-  testWidgets('expired relay login offers 重新登录 even after account sign-out', (tester) async {
-    relay.user = null;
-    linkStatus = const HostLinkStatus(
-      HostLinkPhase.failed,
-      error: HostLinkError(HostLinkErrorKind.notLoggedIn, '登录已失效'),
-    );
-    SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: const HostRef.relay('mac').encode()});
-    await pump(tester, const RemoteScreen());
+  testWidgets('startup ignores a saved retired relay host without deleting it', (tester) async {
+    const saved = HostRef.relay('mac');
+    SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: saved.encode()});
+    final container = await pump(tester, const RemoteScreen(), mockRelay: false);
     await frames(tester, 3);
-    expect(find.text('重新登录'), findsOneWidget);
-    expect(find.text('登录 DSH Remote'), findsOneWidget);
+    expect(container.read(activeHostProvider), HostRef.local);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(ActiveHostController.prefsKey), saved.encode());
+    expect(container.read(relayBackendProvider).available, isFalse);
+    expect(find.byKey(const ValueKey('remote-account')), findsNothing);
   });
 
-  testWidgets('signed-out card offers one button per sign-in provider, GitHub first', (tester) async {
+  testWidgets('signed-out remote hosts page has no provider or self-hosted sign-in', (tester) async {
     relay.user = null;
     await pump(tester, const RemoteScreen());
     await frames(tester, 3);
     for (final provider in ['GitHub', '知乎', 'Google']) {
-      expect(find.widgetWithText(FilledButton, '使用 $provider 登录'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, '使用 $provider 登录'), findsNothing);
     }
-    expect(tester.getTopLeft(find.text('使用 GitHub 登录')).dy, lessThan(tester.getTopLeft(find.text('使用 知乎 登录')).dy));
-    await tester.tap(find.text('使用 GitHub 登录'));
-    await tester.pump();
-    expect(relay.loginProviderIds, ['github']);
-    // Let the flow finish so nothing keeps the controller alive after teardown.
-    relay.pendingLogin!.complete(sampleRelayUser);
-    await frames(tester, 4);
-    expect(relay.user?.provider, 'github');
+    expect(find.text(appL10n.remoteSelfHostedEmailSignIn), findsNothing);
+    expect(relay.loginProviderIds, isEmpty);
+    expect(relay.passwordLogins, isEmpty);
+    expect(find.text(appL10n.remoteWebConsole), findsNothing);
+    expect(find.text(appL10n.remoteSshHosts), findsOneWidget);
   });
 
-  testWidgets('host-list failure shows retry rather than the empty account copy', (tester) async {
-    relay.listError = StateError('raw server error');
+  testWidgets('a retired relay list error exposes no refresh or retry', (tester) async {
+    relay.listError = StateError('raw fixture server error');
     await pump(tester, const RemoteScreen());
     await frames(tester, 3);
-    expect(find.text('没能获取主机列表 · 轻点重试'), findsOneWidget);
+    expect(find.text('没能获取主机列表 · 轻点重试'), findsNothing);
     expect(find.text('还没有主机'), findsNothing);
-    expect(find.textContaining('raw server'), findsNothing);
+    expect(find.textContaining('raw fixture server'), findsNothing);
+    expect(find.byTooltip(appL10n.remoteRefreshHosts), findsNothing);
   });
 
-  testWidgets('remote rows announce selection and align their status right edges', (tester) async {
+  testWidgets('a cached relay account and hosts never appear in the remote list', (tester) async {
     final semantics = tester.ensureSemantics();
     relay.hosts = [sampleRelayHosts.first, const RelayHost(id: 'second', name: '另一台主机', online: true)];
-    SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: const HostRef.relay('mac').encode()});
     await pump(tester, const RemoteScreen());
     await frames(tester, 3);
-    expect(
-      tester.getSemantics(find.byKey(const ValueKey('remote-row-mac'))).flagsCollection.isSelected,
-      Tristate.isTrue,
-    );
-    expect(
-      tester.getSemantics(find.byKey(const ValueKey('remote-row-second'))).flagsCollection.isSelected,
-      isNot(Tristate.isTrue),
-    );
-    final first = tester.getRect(find.byKey(const ValueKey('remote-status-mac')));
-    final second = tester.getRect(find.byKey(const ValueKey('remote-status-second')));
-    expect(first.right, closeTo(second.right, 0.1));
+    expect(find.byKey(const ValueKey('remote-account')), findsNothing);
+    expect(find.byKey(const ValueKey('remote-row-mac')), findsNothing);
+    expect(find.byKey(const ValueKey('remote-row-second')), findsNothing);
+    expect(find.byKey(const ValueKey('remote-status-mac')), findsNothing);
+    expect(find.byKey(const ValueKey('remote-status-second')), findsNothing);
+    expect(find.semantics.byLabel('另一台主机'), findsNothing);
     semantics.dispose();
+    expect(find.byTooltip(appL10n.remoteRefreshHosts), findsNothing);
+    expect(relay.connected, isEmpty);
   });
 
-  testWidgets('the signed-in account sits on top, on its own, above its hosts', (tester) async {
-    await pump(tester, const RemoteScreen());
-    await frames(tester, 3);
-    final account = find.byKey(const ValueKey('remote-account'));
-    expect(account, findsOneWidget);
-    expect(find.descendant(of: account, matching: find.text('退出')), findsOneWidget);
-    expect(find.descendant(of: account, matching: find.text('家里的 Mac')), findsNothing);
-    expect(tester.getRect(account).bottom, lessThan(tester.getTopLeft(find.text('家里的 Mac')).dy));
-    expect(find.byTooltip('刷新主机列表'), findsOneWidget, reason: 'refresh lives in the bar now');
-  });
-
-  testWidgets('an offline host is checked again when tapped, then used once it is online', (tester) async {
-    relay.hosts = [
-      const RelayHost(
-        id: 'nas',
-        name: '书房 NAS',
-        online: false,
-        fingerprint: 'A1B2 C3D4 E5F6',
-        trust: RelayTrust.unpinned,
-      ),
-    ];
-    await pump(tester, const RemoteScreen());
-    await frames(tester, 3);
-    await tester.tap(find.text('书房 NAS'));
-    await frames(tester);
-    expect(find.text(appL10n.remoteHostOfflineHint('书房 NAS')), findsOneWidget);
-    relay.hosts = [
-      const RelayHost(
-        id: 'nas',
-        name: '书房 NAS',
-        online: true,
-        fingerprint: 'A1B2 C3D4 E5F6',
-        trust: RelayTrust.unpinned,
-      ),
-    ];
-    await tester.tap(find.text('书房 NAS'));
-    await frames(tester);
-    expect(find.text('信任这台主机？'), findsOneWidget);
+  testWidgets('relay hosts remain hidden through an offline-to-online change', (tester) async {
+    for (final online in [false, true]) {
+      relay.hosts = [RelayHost(id: 'nas', name: '书房 NAS', online: online)];
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, const RemoteScreen());
+      await frames(tester, 3);
+      expect(find.text('书房 NAS'), findsNothing);
+      expect(find.byKey(const ValueKey('remote-row-nas')), findsNothing);
+      expect(find.text('信任这台主机？'), findsNothing);
+      expect(relay.approved, isEmpty);
+      expect(relay.connected, isEmpty);
+    }
   });
 
   testWidgets('host switcher exposes the active row as selected', (tester) async {
@@ -228,50 +195,31 @@ void main() {
     expect(c.read(hostsProvider).sshById('ssh-lab')!.hostKeyFingerprint, isNull);
   });
 
-  testWidgets('a relay host seen for the first time is confirmed by fingerprint', (tester) async {
-    final c = await pump(tester, const _Launcher());
-    await c.read(relayAccountProvider.future);
+  testWidgets('the phase-one host switcher cannot choose a retired relay host', (tester) async {
+    final container = await pump(tester, const _Launcher());
+    expect((await container.read(relayAccountProvider.future)).signedIn, isTrue);
     await openSheet(tester);
-    await tester.tap(find.text('家里的 Mac'));
-    await frames(tester);
-    expect(find.text('信任这台主机？'), findsOneWidget);
-    expect(find.text('3F2A 9C41 07BE'), findsOneWidget);
-    await tester.tap(find.text('信任并连接'));
-    await frames(tester);
-    expect(relay.approved, {'mac'});
-    expect(c.read(activeHostProvider), const HostRef.relay('mac'));
+    expect(find.text('电脑'), findsOneWidget);
+    expect(find.text('家里的 Mac'), findsNothing);
+    expect(find.text('3F2A 9C41 07BE'), findsNothing);
+    expect(find.text('信任这台主机？'), findsNothing);
+    expect(container.read(activeHostProvider), HostRef.local);
+    expect(relay.approved, isEmpty);
+    expect(relay.connected, isEmpty);
   });
 
-  testWidgets('self-hosted server: email + password sign-in switches the server', (tester) async {
-    relay.user = null;
-    final c = await pump(tester, const RemoteScreen());
-    await frames(tester, 3);
-    await tester.tap(find.text('自建服务器 · 邮箱登录'));
-    await frames(tester);
-    await tester.enterText(find.byType(TextField).at(0), 'remote.example.com');
-    await tester.enterText(find.byType(TextField).at(1), 'me@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'pw');
-    await tester.tap(find.widgetWithText(FilledButton, '登录'));
-    await frames(tester);
-    expect(relay.passwordLogins, [('me@example.com', 'pw')]);
-    expect(c.read(relayServerProvider), 'https://remote.example.com');
-    expect(find.text('自建服务器'), findsNothing, reason: 'sheet closed');
-  });
-
-  testWidgets('self-hosted server: a bad address is explained, nothing is sent', (tester) async {
-    relay.user = null;
-    await pump(tester, const RemoteScreen());
-    await frames(tester, 3);
-    await tester.tap(find.text('自建服务器 · 邮箱登录'));
-    await frames(tester);
-    await tester.enterText(find.byType(TextField).at(0), 'http://public.example.com');
-    await tester.enterText(find.byType(TextField).at(1), 'me@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'pw');
-    await tester.tap(find.widgetWithText(FilledButton, '登录'));
-    await frames(tester);
-    expect(find.textContaining('服务器地址无效'), findsOneWidget);
-    expect(relay.passwordLogins, isEmpty);
-  });
+  for (final server in ['https://remote.example.com', 'http://public.example.com']) {
+    testWidgets('a legacy self-hosted server cannot open a sign-in form ($server)', (tester) async {
+      relay.user = null;
+      SharedPreferences.setMockInitialValues({RelayServerController.prefsKey: server});
+      await pump(tester, const RemoteScreen(), mockRelay: false);
+      await frames(tester, 3);
+      expect(find.text(appL10n.remoteSelfHostedEmailSignIn), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(relay.passwordLogins, isEmpty);
+      expect(relay.connected, isEmpty);
+    });
+  }
 
   group('where the password is kept', () {
     final zh = lookupL10n(AppLocale.zhCN);

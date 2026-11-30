@@ -29,9 +29,9 @@ void main() {
     usePhoneView(tester);
     await tester.pumpWidget(
       testApp(
-        PluginsScreen(initialTab: tab),
+        tab == PluginsTab.market ? const MarketComponentFixture() : const PluginsScreen(),
         brightness: brightness,
-        overrides: pluginOverrides(fakeHost(client)),
+        overrides: [...pluginOverrides(fakeHost(client)), if (tab == PluginsTab.market) ...marketFixtureProviders],
       ),
     );
     await tester.pumpAndSettle();

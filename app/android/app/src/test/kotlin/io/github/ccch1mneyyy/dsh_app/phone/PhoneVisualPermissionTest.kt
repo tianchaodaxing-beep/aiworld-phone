@@ -6,6 +6,14 @@ import org.junit.Test
 
 /** Core + real ledger, Tasks and SafetyGate. No Android screenshot or device is simulated as real. */
 class PhoneVisualPermissionTest {
+    companion object {
+        private fun policyFor(
+            confirmMode: ConfirmMode = ConfirmMode.ASK,
+            denyPackages: List<String> = emptyList(),
+            confirmEveryWritePackages: List<String> = emptyList(),
+        ) = PhonePolicies(denyPackages, confirmEveryWritePackages, listOf("example.app"), confirmMode)
+    }
+
     private class Fixture : AutoCloseable {
         val tasks = PhoneTasks()
         val ledger = PhoneTaskObservations(tasks)
@@ -22,7 +30,7 @@ class PhoneVisualPermissionTest {
         var afterCoordinates = false
         var imageRequest: Pair<Boolean, Boolean>? = null
         var screenText = "Details"
-        var policy = PhonePolicies(confirmMode = ConfirmMode.ASK)
+        var policy = policyFor(confirmMode = ConfirmMode.ASK)
         var decision: (ConfirmRequest) -> Decision = { if (it.visualScope != null) Decision.ALLOW_VISUAL_FOR_TASK else Decision.ALLOW_APP_FOR_TASK }
         val asks = mutableListOf<ConfirmRequest>()
         var actions = 0
@@ -93,27 +101,28 @@ class PhoneVisualPermissionTest {
             assertEquals(2, f.asks.size); assertEquals(2, f.actions)
         }
     }
-    @Test fun ordinaryAlwaysSkipsVisualConfirmationWithoutRecordingGrants() {
+    @Test fun alreadyGrantedTaskSkipsVisualConfirmationWithoutRecordingNewGrants() {
         Fixture().use { f ->
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK)
             f.decision = { Decision.ALLOW_ONCE }
+            f.read(); f.tasks.waive()
             repeat(2) { f.read(); assertFalse(f.tap().isError) }
             assertTrue(f.asks.isEmpty())
-            assertFalse(f.tasks.isApproved("example.app")); assertFalse(f.tasks.isWaived)
+            assertFalse(f.tasks.isApproved("example.app")); assertTrue(f.tasks.isWaived)
         }
     }
-    @Test fun textOnlyVisualPointsHonorWaiverForUnknownTargets() {
+    @Test fun textOnlyVisualPointsRequireConsentForUnknownTargets() {
         Fixture().use { f ->
             f.image = null; f.textCoordinates = true; f.knownTarget = false
             f.screenText = "V1 \"Details\" box=[20,30,50,60) point=(30,40)"
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK)
             f.decision = { Decision.ALLOW_ONCE }
             repeat(2) {
                 assertFalse(f.read(image = false).isError)
                 assertTrue(f.accepted)
                 assertFalse(f.tap().isError)
             }
-            assertEquals(2, f.actions); assertTrue(f.asks.isEmpty())
+            assertEquals(2, f.actions); assertEquals(2, f.asks.size)
             assertFalse(f.tasks.isApproved("example.app")); assertFalse(f.tasks.isWaived)
             assertFalse(f.tasks.hasVisualGrant(f.tasks.activeOwner()!!, f.scope!!))
         }
@@ -148,7 +157,7 @@ class PhoneVisualPermissionTest {
     @Test fun finalReadRefusalDoesNotAcceptEvenAnAvailableTextCandidate() {
         Fixture().use { f ->
             f.image = null; f.textCoordinates = true
-            f.policy = PhonePolicies(denyPackages = listOf("example.app"))
+            f.policy = policyFor(denyPackages = listOf("example.app"))
             assertTrue(f.read(image = false).isError)
             assertFalse(f.accepted); assertEquals(0, f.actions)
         }
@@ -157,14 +166,14 @@ class PhoneVisualPermissionTest {
         Fixture().use { f ->
             f.image = null; f.textCoordinates = true; f.knownTarget = false
             f.afterText = "V1 \"Next\" box=[20,30,50,60) point=(30,40)"; f.afterCoordinates = true
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK)
             f.decision = { Decision.ALLOW_ONCE }
             f.read(image = false)
             val before = f.id
             assertFalse(f.tap().isError)
             assertNotEquals(before, f.id); assertTrue(f.accepted)
             assertFalse(f.tap().isError)
-            assertEquals(2, f.actions); assertTrue(f.asks.isEmpty())
+            assertEquals(2, f.actions); assertEquals(2, f.asks.size)
             assertFalse(f.tasks.hasVisualGrant(f.tasks.activeOwner()!!, f.scope!!))
         }
     }
@@ -184,7 +193,7 @@ class PhoneVisualPermissionTest {
             f.read(); f.tap(); f.asks.clear(); f.decision = { Decision.ALLOW_ONCE }
             f.knownTarget = false; f.read(); f.tap()
             f.knownTarget = true; f.read(); f.tap("long")
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS, confirmEveryWritePackages = listOf("example.app"))
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK, confirmEveryWritePackages = listOf("example.app"))
             f.read(); f.tap()
             assertEquals(2, f.asks.size); assertTrue(f.asks.all { it.visualScope == null })
         }
@@ -206,7 +215,7 @@ class PhoneVisualPermissionTest {
             assertTrue(f.tap().isError); assertEquals(0, f.actions)
         }
         Fixture().use { f ->
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS); f.read()
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK); f.read(); f.tasks.waive()
             f.onAsk = { f.tasks.stop("stop"); f.tasks.clearStop(); f.tasks.begin() }
             assertFalse(f.tap().isError); assertEquals(1, f.actions)
             assertTrue(f.asks.isEmpty())
@@ -214,8 +223,8 @@ class PhoneVisualPermissionTest {
     }
     @Test fun waivedVisualDoesNotAskForAnAppGrant() {
         Fixture().use { f ->
-            f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
-            f.decision = { Decision.ALLOW_APP_FOR_TASK }; f.read()
+            f.policy = policyFor(confirmMode = ConfirmMode.TASK)
+            f.decision = { Decision.ALLOW_APP_FOR_TASK }; f.read(); f.tasks.waive()
             assertFalse(f.tap().isError); assertEquals(1, f.actions)
             assertTrue(f.asks.isEmpty())
             assertFalse(f.tasks.isApproved("example.app"))
@@ -223,20 +232,21 @@ class PhoneVisualPermissionTest {
     }
     @Test fun alwaysAllowCannotSkipTheIndependentVisualConfirmation() {
         Fixture().use { f ->
-            f.policy = PhonePolicies(alwaysAllowEnabled = true, alwaysAllowPackages = listOf("example.app"))
+            f.policy = PhonePolicies.fromMap(mapOf("alwaysAllowEnabled" to true,
+                "alwaysAllowPackages" to listOf("example.app")), policyFor(ConfirmMode.TASK))
             f.read(); assertFalse(f.tap().isError)
-            // 普通首问被「始终允许」豁免，但视觉 scope 仍必须单独确认一次。
-            assertEquals(1, f.asks.size)
-            assertNotNull(f.asks.single().visualScope)
-            assertFalse(f.asks.single().allowRound)
+            assertEquals(2, f.asks.size)
+            assertNull(f.asks.first().visualScope)
+            assertNotNull(f.asks.last().visualScope)
+            assertFalse(f.asks.last().allowRound)
             assertTrue(f.tasks.hasVisualGrant(f.tasks.activeOwner()!!, f.scope!!))
         }
     }
-    @Test fun policyChangedToAlwaysDuringOrdinaryConfirmationSkipsVisualQuestion() {
+    @Test fun newEveryWriteRuleForcesOrdinaryCoordinateConfirmation() {
         Fixture().use { f ->
             f.decision = { Decision.ALLOW_ONCE }
             f.onAsk = {
-                if (f.asks.size == 1) f.policy = PhonePolicies(confirmMode = ConfirmMode.ALWAYS,
+                if (f.asks.size == 1) f.policy = policyFor(confirmMode = ConfirmMode.TASK,
                     confirmEveryWritePackages = listOf("example.app"))
             }
             f.read(); assertFalse(f.tap().isError)

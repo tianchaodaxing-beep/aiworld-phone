@@ -25,9 +25,14 @@ import '../chat/support/harness.dart';
 
 class _Download extends HostedShareClient {
   _Download(this.reply);
-  final Future<Uint8List> reply;
+  final Future<Uint8List> Function() reply;
+  var downloads = 0;
+
   @override
-  Future<Uint8List> download(String url) => reply;
+  Future<Uint8List> download(String url) {
+    downloads++;
+    return reply();
+  }
 }
 
 final _hostedUri = Uri.parse('https://go.dshtui.com/c/M000000001#k=${encodeHostedKey(Uint8List(32))}');
@@ -91,27 +96,27 @@ void main() {
   (envelope['assets'] as Map)['AAAAAAAAAAAA'] = asset.toJson(); // Wrong hash: must still be dropped.
   final bytes = utf8.encode(jsonEncode(envelope));
 
-  for (final hosted in [false, true]) {
-    testWidgets('${hosted ? 'hosted' : 'file'} decode preserves English fallback, Unicode and checked assets', (
-      tester,
-    ) async {
-      AppLocale.use(AppLocale.en);
-      final client = _Download(Future.value(bytes));
-      addTearDown(client.close);
-      final opener = await _pump(tester, overrides: [hostedShareClientProvider.overrideWithValue(client)]);
-      if (hosted) {
-        unawaited(openHostedLink(opener, _hostedUri));
-      } else {
-        unawaited(openShareFile(opener, await _file(tester, bytes)));
-      }
-      await _until(tester, find.byType(ReplayPage));
-      final page = tester.widget<ReplayPage>(find.byType(ReplayPage));
-      expect(page.share.title, appL10n.pluginsChat);
-      expect(page.share.entries.single.toJson()['text'], '你好 👋');
-      expect(page.assets.keys, [asset.id]);
-      expect(page.assets[asset.id]!.bytes, png);
-    });
-  }
+  testWidgets('file decode preserves English fallback, Unicode and checked assets', (tester) async {
+    AppLocale.use(AppLocale.en);
+    final opener = await _pump(tester);
+    unawaited(openShareFile(opener, await _file(tester, bytes)));
+    await _until(tester, find.byType(ReplayPage));
+    final page = tester.widget<ReplayPage>(find.byType(ReplayPage));
+    expect(page.share.title, appL10n.pluginsChat);
+    expect(page.share.entries.single.toJson()['text'], '你好 👋');
+    expect(page.assets.keys, [asset.id]);
+    expect(page.assets[asset.id]!.bytes, png);
+  });
+
+  testWidgets('a legacy hosted link is refused before downloading any assets', (tester) async {
+    final client = _Download(() async => bytes);
+    addTearDown(client.close);
+    final opener = await _pump(tester, overrides: [hostedShareClientProvider.overrideWithValue(client)]);
+    expect(await openHostedLink(opener, _hostedUri), isFalse);
+    await tester.pumpAndSettle();
+    expect(client.downloads, 0);
+    expect(find.byType(ReplayPage), findsNothing);
+  });
 
   testWidgets('a non-UTF8 file retains the file-read error', (tester) async {
     final opener = await _pump(tester);
@@ -146,38 +151,31 @@ void main() {
   });
 
   for (final fail in [false, true]) {
-    testWidgets('a ${fail ? 'failed' : 'successful'} hosted download after owner disposal opens nothing', (
+    testWidgets('after opener disposal a retired link never uses a ${fail ? 'failing' : 'working'} download', (
       tester,
     ) async {
-      final reply = (await tester.runAsync(() async => Completer<Uint8List>()))!;
-      final client = _Download(reply.future);
+      final client = _Download(() async {
+        if (fail) throw const HostedShareException(HostedShareError.gone);
+        return bytes;
+      });
       addTearDown(client.close);
       final opener = await _pump(tester, overrides: [hostedShareClientProvider.overrideWithValue(client)]);
-      late Future<bool> opening;
-      await tester.runAsync(() async {
-        opening = openHostedLink(opener, _hostedUri);
-      });
+      final opening = openHostedLink(opener, _hostedUri);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(() async {
-        if (fail) {
-          reply.completeError(const HostedShareException(HostedShareError.gone));
-        } else {
-          reply.complete(bytes);
-        }
-        expect(await opening, isTrue);
-      });
-      await tester.pump(const Duration(seconds: 1));
+      expect(await opening, isFalse);
+      expect(opener.mounted, isFalse);
+      expect(client.downloads, 0);
       expect(find.byType(ReplayPage), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('leaving the opener clears its pending hint without posting a later error', (tester) async {
+  testWidgets('refused hosting shows no pending hint before or after leaving the opener', (tester) async {
     usePhoneView(tester);
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);
     final reply = Completer<Uint8List>();
-    final client = _Download(reply.future);
+    final client = _Download(() => reply.future);
     addTearDown(client.close);
     late BuildContext opener;
     await tester.pumpWidget(
@@ -198,14 +196,15 @@ void main() {
         overrides: [hostedShareClientProvider.overrideWithValue(client)],
       ),
     );
-    unawaited(openHostedLink(opener, _hostedUri));
+    expect(await openHostedLink(opener, _hostedUri), isFalse);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
-    expect(find.text(appL10n.remoteOpening), findsOneWidget);
+    expect(find.text(appL10n.remoteOpening), findsNothing);
     visible.value = false;
     await tester.pump();
     expect(opener.mounted, isFalse);
-    reply.completeError(const HostedShareException(HostedShareError.gone));
+    reply.complete(bytes);
+    expect(client.downloads, 0);
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text(appL10n.remoteOpening), findsNothing);

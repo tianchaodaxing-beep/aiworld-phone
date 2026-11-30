@@ -296,20 +296,41 @@ void main() {
       }
     });
 
-    testWidgets("墨's glyph colour", (tester) async {
-      final bytes = File('$res/mipmap-xxxhdpi/ic_launcher_ink_foreground.png').readAsBytesSync();
-      final rgba = await tester.runAsync(() async {
-        final frame = await (await ui.instantiateImageCodec(bytes)).getNextFrame();
-        return (await frame.image.toByteData())!;
-      });
-      // Inside the body (108 grid (53.5, 70)), at 4 px per unit.
-      final at = (280 * 432 + 214) * 4;
-      final pixel = [for (var i = 0; i < 4; i++) rgba!.getUint8(at + i)];
-      final mono = AppIconArt.of(AppIcon.ink).mono!;
-      expect(pixel[3], 255);
-      expect(pixel[0], closeTo((mono.r * 255).round(), 2));
-      expect(pixel[1], closeTo((mono.g * 255).round(), 2));
-      expect(pixel[2], closeTo((mono.b * 255).round(), 2));
+    testWidgets('Android icon variants share the in-app AI世界 mark', (tester) async {
+      final primary = File('$res/mipmap-xxxhdpi/ic_launcher_foreground.png').readAsBytesSync();
+      for (final icon in AppIcon.values.where((icon) => icon != AppIcon.mist)) {
+        final file = '$res/mipmap-xxxhdpi/ic_launcher_${icon.name}_foreground.png';
+        expect(File(file).readAsBytesSync(), primary, reason: file);
+      }
+
+      Future<ByteData> rgba(Uint8List bytes, int side) async {
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        try {
+          expect(frame.image.width, side);
+          expect(frame.image.height, side);
+          return (await frame.image.toByteData())!;
+        } finally {
+          frame.image.dispose();
+          codec.dispose();
+        }
+      }
+
+      final pixels = (await tester.runAsync(() async {
+        final inApp = File('assets/aiworld/launcher.png').readAsBytesSync();
+        return (await rgba(inApp, 256), await rgba(primary, 432));
+      }))!;
+      // Android places a 280 px copy of the square app image on a 432 px canvas.
+      for (final (x, y) in [(96, 96), (160, 96), (128, 128), (192, 192)]) {
+        final from = (y * 256 + x) * 4;
+        final nativeX = 76 + (x * 280 / 256).round();
+        final nativeY = 76 + (y * 280 / 256).round();
+        final to = (nativeY * 432 + nativeX) * 4;
+        expect(pixels.$1.getUint8(from + 3), 255);
+        for (var channel = 0; channel < 4; channel++) {
+          expect(pixels.$2.getUint8(to + channel), closeTo(pixels.$1.getUint8(from + channel), 2));
+        }
+      }
     });
   });
 

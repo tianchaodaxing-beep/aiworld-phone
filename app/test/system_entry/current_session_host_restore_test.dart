@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _remote = HostRef.relay('mac', name: 'Mac');
+const _remote = HostRef.ssh('mac');
 
 Future<SharedPreferences> _seed({HostRef host = HostRef.local, bool autoConnect = true, String? legacyId}) async {
   SharedPreferences.setMockInitialValues({
@@ -172,20 +172,33 @@ void main() {
     expect(next.read(currentSessionProvider), isNull);
   });
 
-  test('a relay display-name change does not change the saved conversation owner', () async {
+  test('a relay rename retains its identity but the host remains dormant on startup', () async {
     await _seed();
     final current = _open();
     await _settle(current);
-    current.read(activeHostProvider.notifier).select(_remote);
+    current.read(activeHostProvider.notifier).select(const HostRef.relay('mac', name: 'Mac'));
     current.read(currentSessionProvider.notifier).select('remote-session');
     const renamed = HostRef.relay('mac', name: 'Renamed Mac');
     current.read(activeHostProvider.notifier).select(renamed);
     await _settle(current);
 
+    expect(current.read(viewedChatProvider), (host: renamed, sessionId: 'remote-session'));
     final next = _open();
     await _settle(next);
-    expect(next.read(activeHostProvider).name, 'Renamed Mac');
-    expect(next.read(viewedChatProvider), (host: renamed, sessionId: 'remote-session'));
+    expect(next.read(activeHostProvider), HostRef.local);
+    expect(next.read(viewedChatProvider), isNull);
+  });
+
+  test('a retired relay and its conversation stay saved without becoming active', () async {
+    const retired = HostRef.relay('old-relay');
+    final prefs = await _seed(host: retired, legacyId: 'old-id');
+    final viewed = <ChatTarget?>[];
+    final next = _open(viewed: viewed);
+    await _settle(next);
+    expect(next.read(activeHostProvider), HostRef.local);
+    expect(next.read(currentSessionProvider), isNull);
+    expect(viewed.whereType<ChatTarget>(), isEmpty);
+    expect(prefs.getString(ActiveHostController.prefsKey), retired.encode());
   });
 
   test('disposing a startup before preferences continuations does not publish a target', () async {

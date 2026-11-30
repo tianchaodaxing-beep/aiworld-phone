@@ -136,16 +136,7 @@ internal class A11yProbe(private val service: PhoneA11yService, private val driv
                 ).toString()
                 "form" -> { overlay.debugForm(a.s("form") ?: "capsule"); "ok" }
                 "press" -> { overlay.debugKey(a.s("key") ?: "pause"); "ok" }
-                "unlocks" -> {
-                    overlay.debugUnlocks = when (a.s("set")) {
-                        "none" -> io.github.ccch1mneyyy.dsh_app.phone.PhoneUnlocks()
-                        "system" -> io.github.ccch1mneyyy.dsh_app.phone.PhoneUnlocks(systemPages = true)
-                        "secrets" -> io.github.ccch1mneyyy.dsh_app.phone.PhoneUnlocks(secretFields = true)
-                        "all" -> io.github.ccch1mneyyy.dsh_app.phone.PhoneUnlocks(systemPages = true, secretFields = true, ownApp = true)
-                        else -> null
-                    }
-                    "unlocks=${overlay.debugUnlocks}"
-                }
+                "unlocks" -> "restrictionsFixed"
                 "app" -> { overlay.debugApp = a.s("name"); "app=${overlay.debugApp}" }
                 "freeze" -> { overlay.debugFreeze = a.b("on"); "freeze=${overlay.debugFreeze}" }
                 "state" -> overlay.debugState()

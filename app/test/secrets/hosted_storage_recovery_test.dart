@@ -1,20 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dsh_app/share_hosted/hosted_client.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
 import 'package:dsh_app/share_hosted/hosted_links_state.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:dsh_app/ui/share_hosted/hosted_link_maker.dart';
 import 'package:dsh_app/ui/replay/conversation_out.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../share_hosted/hosted_client_test.dart' show FakeHost;
+import '../share_hosted/hosted_client_test.dart' show FakeHost, StorageFixtureClient;
 import '../share_hosted/hosted_links_state_test.dart' show link;
 
 // The injected FlutterSecureStorage boundary still goes through the real
@@ -56,7 +53,7 @@ void main() {
         operatingSystemProvider.overrideWithValue('ohos'),
         hostedLinkStoreProvider.overrideWithValue(SecureHostedLinkStore(storage)),
         hostedShareClientProvider.overrideWithValue(
-          HostedShareClient(client: host.client, origin: 'https://go.example'),
+          host.storageFixture(),
         ),
       ],
     );
@@ -153,17 +150,14 @@ void main() {
     test(
       'hung DELETE permits add and its late result preserves ${sameId ? "a replacement with the same id" : "the new row"}',
       () async {
-        final gate = Completer<http.Response>();
+        final gate = Completer<void>();
         final started = Completer<void>();
         final storage = FaultStorage([link('M000000099', deleting: true)]);
-        final client = HostedShareClient(
-          client: MockClient((request) {
-            expect(request.method, 'DELETE');
-            started.complete();
-            return gate.future;
-          }),
-          origin: 'https://go.example',
-        );
+        final client = StorageFixtureClient(onDelete: (removed) {
+          expect(removed.id, 'M000000099');
+          started.complete();
+          return gate.future;
+        });
         final container = ProviderContainer(
           overrides: [
             operatingSystemProvider.overrideWithValue('ohos'),
@@ -179,7 +173,7 @@ void main() {
         expect(await links.add(replacement).timeout(const Duration(seconds: 5)), isTrue);
         expect(gate.isCompleted, isFalse, reason: 'local add completed before HTTP DELETE');
         expect(await links.undo('M000000099'), HostedUndoResult.unavailable);
-        gate.complete(http.Response('', 204));
+        gate.complete();
         await Future<void>.delayed(Duration.zero);
         await links.retry();
         expect(container.read(hostedLinksProvider).links.single, same(replacement));
@@ -205,18 +199,15 @@ void main() {
     expect(jsonDecode(storage.raw!), hasLength(2));
   });
   test('two uploads start concurrently and local completion keeps both links', () async {
-    final gates = [Completer<http.Response>(), Completer<http.Response>()];
+    final gates = [Completer<HostedLink>(), Completer<HostedLink>()];
     final started = Completer<void>();
     var count = 0;
     final storage = FaultStorage([]);
-    final client = HostedShareClient(
-      client: MockClient((request) {
-        final index = count++;
-        if (count == 2) started.complete();
-        return gates[index].future;
-      }),
-      origin: 'https://go.example',
-    );
+    final client = StorageFixtureClient(onUpload: (_, _, _) {
+      final index = count++;
+      if (count == 2) started.complete();
+      return gates[index].future;
+    });
     final container = ProviderContainer(
       overrides: [
         operatingSystemProvider.overrideWithValue('ohos'),
@@ -231,16 +222,7 @@ void main() {
     final b = links.publish(Uint8List.fromList([2]), title: 'b');
     await started.future.timeout(const Duration(seconds: 5));
     for (var i = 0; i < 2; i++) {
-      gates[i].complete(
-        http.Response(
-          jsonEncode({
-            'id': 'M00000000${i + 1}',
-            'deleteToken': 'token-0123456789012345',
-            'expiresAt': '2026-11-24T00:00:00Z',
-          }),
-          201,
-        ),
-      );
+      gates[i].complete(link('M00000000${i + 1}'));
     }
     await Future.wait([a, b]);
     expect(container.read(hostedLinksProvider).links, hasLength(2));

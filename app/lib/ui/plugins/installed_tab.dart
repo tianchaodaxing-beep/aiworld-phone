@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
 import '../../state/plugins_state.dart';
+import '../../state/product_features.dart';
 import '../common/feature_tile.dart';
 import '../common/list_page_row.dart';
 import '../common/read_list_status.dart';
@@ -27,7 +29,7 @@ class InstalledPluginsSliver extends ConsumerStatefulWidget {
   const InstalledPluginsSliver({super.key, required this.onBrowse});
 
   /// Switches to the market tab.
-  final VoidCallback onBrowse;
+  final VoidCallback? onBrowse;
 
   @override
   ConsumerState<InstalledPluginsSliver> createState() => _InstalledPluginsSliverState();
@@ -298,7 +300,7 @@ class _PendingTile extends ConsumerWidget {
 class _EmptyInstalled extends StatelessWidget {
   const _EmptyInstalled({required this.onBrowse});
 
-  final VoidCallback onBrowse;
+  final VoidCallback? onBrowse;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +309,7 @@ class _EmptyInstalled extends StatelessWidget {
       art: const FeatureTile(FeatureKind.plugins, size: FeatureTile.empty),
       title: l10n.pluginsNoThirdParty,
       message: l10n.pluginsPluginsDescription,
-      actionLabel: l10n.pluginsBrowseMarket,
+      actionLabel: onBrowse == null ? null : (ProductFeatures.pluginMarket ? l10n.pluginsBrowseMarket : ''),
       onAction: onBrowse,
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 8),
     );

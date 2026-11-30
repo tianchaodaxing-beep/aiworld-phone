@@ -24,7 +24,7 @@ class DownloadProgress {
   final int received;
   final int? total;
 
-  /// Mirror label ("GitHub", "ghfast.top").
+  /// Configured download host label.
   final String source;
 }
 

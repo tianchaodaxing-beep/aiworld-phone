@@ -52,7 +52,7 @@
   "remoteErrConnectionReplaced": "远程连接已被替换",
   "remoteErrHostRejected": "主机拒绝了连接",
   "remoteErrHostNotOwned": "主机不在你的 DSH Remote 账号下",
-  "remoteErrUpdateNeeded": "版本不匹配，请更新 DSH Go 和主机上的远程插件",
+  "remoteErrUpdateNeeded": "版本不匹配，请更新 AI世界手机端 和主机上的远程插件",
   "remoteErrVersionIncompatible": "主机上的 DSH 或远程插件需要更新",
   "remoteErrSignInTimeout": "登录超时",
   "remoteSignInCancelled": "已取消登录",
@@ -552,7 +552,7 @@
       }
     }
   },
-  "remoteHostKeyChangeWarning": "之后指纹一旦变化，App 会拒绝连接。",
+  "remoteHostKeyChangeWarning": "之后指纹一旦变化，AI世界手机端 会拒绝连接。",
   "remoteHostKeyTrustAgain": "重新信任",
   "remoteHostKeyReading": "正在读取主机指纹…",
   "remoteHostSwitcherSemantics": "当前主机：{name}，{status}。切换主机",
@@ -580,7 +580,7 @@
   "remoteRelaySwitchWarning": "DSH Remote 一次只连一台主机，切换会断开上一台",
   "remoteConnectComputer": "连接电脑或服务器",
   "remoteManageHosts": "管理远程主机",
-  "remoteConnectionMethods": "通过 SSH 或 DSH Remote",
+  "remoteConnectionMethods": "通过 SSH 连接",
   "remoteRelayLoginRequired": "填写服务器地址、邮箱和密码",
   "remoteErrSignIn": "没能登录",
   "remoteSelfHostedServer": "自建服务器",
@@ -589,7 +589,7 @@
   "remoteServerAddress": "服务器地址",
   "remoteEmail": "邮箱",
   "remotePassword": "密码",
-  "remoteRestoreServer": "改回默认服务器 dsh.r2049.cn",
+  "remoteRestoreServer": "改回默认服务器",
   "remoteConsole": "远程控制台",
   "remoteHostsIntro": "在手机上接着用电脑或服务器上的 DSH",
   "remoteSshHosts": "SSH 主机",
@@ -597,7 +597,7 @@
   "remoteAddSshHost": "添加 SSH 主机",
   "remoteSshDirect": "不经过第三方服务器",
   "remoteWebConsole": "网页版远程控制台",
-  "remoteWebConsoleProvider": "dsh.r2049.cn · 第三方页面",
+  "remoteWebConsoleProvider": "第三方页面",
   "remoteActiveHost": "正在使用「{name}」",
   "@remoteActiveHost": {
     "placeholders": {
@@ -724,7 +724,7 @@
   "remoteDeleteHost": "删除这台主机",
   "remoteTesting": "正在测试",
   "remoteTestConnection": "测试连接",
-  "remoteHostedUpdateRequired": "需要更新 App 才能打开",
+  "remoteHostedUpdateRequired": "需要更新 AI世界手机端 才能打开",
   "remoteHostedCannotOpen": "这个链接无法打开",
   "remoteOpening": "正在打开…",
   "remoteHostedNeverExpires": "永久有效",
@@ -973,7 +973,7 @@
     }
   },
   "remoteForumSemanticsSeparator": "，",
-  "remoteHostKeyVerifyCommand": "在那台主机上运行 {command} 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。",
+  "remoteHostKeyVerifyCommand": "在那台主机上运行 {command} 能看到同样的指纹。之后指纹一旦变化，AI世界手机端 会拒绝连接。",
   "@remoteHostKeyVerifyCommand": {
     "placeholders": {
       "command": {

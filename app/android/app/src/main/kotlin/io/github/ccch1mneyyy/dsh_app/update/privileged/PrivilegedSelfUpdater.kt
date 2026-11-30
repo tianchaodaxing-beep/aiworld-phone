@@ -21,15 +21,14 @@ class PrivilegedSelfUpdater(context: Context) {
     fun status(): Map<String, Any?> = mapOf(
         "v" to 1,
         "shizuku" to SelfUpdateShizuku.status(context),
-        "adb" to mapOf("paired" to File(context.filesDir, "phone-adb/paired").isFile),
+        "adb" to mapOf("paired" to false),
         "pending" to pendingMap(),
     )
 
     fun requestShizukuPermission(): Boolean = SelfUpdateShizuku.requestPermission()
 
     fun prepare(path: String, sha256: String, versionCode: Long, backend: String, port: Int? = null): PreparedSelfUpdate {
-        if (backend !in setOf("shizuku", "adb") || versionCode <= 0 ||
-            port != null && (backend != "adb" || port !in 1..65535)) throw SelfUpdateException("invalidArguments")
+        if (backend != "shizuku" || versionCode <= 0 || port != null) throw SelfUpdateException("invalidArguments")
         val digest = SelfUpdatePolicy.digest(sha256)
         val ticket = Any()
         synchronized(globalGuard) {
@@ -51,7 +50,7 @@ class PrivilegedSelfUpdater(context: Context) {
             snapshot.verifyHash(digest)
             val identity = apks.validate(snapshot.file, versionCode)
             snapshot.verifyPath()
-            transport = if (backend == "shizuku") SelfUpdateShizuku.connect(context) else SelfUpdateAdb.connect(context, port)
+            transport = SelfUpdateShizuku.connect(context)
             SelfUpdatePolicy.requireIdentity(transport.uid)
             val prepared = PreparedSelfUpdate(identity.versionName.orEmpty(), versionCode, digest, backend,
                 transport.uid, owner, snapshot, identity, transport, System.nanoTime()) {

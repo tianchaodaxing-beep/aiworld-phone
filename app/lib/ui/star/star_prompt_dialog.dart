@@ -67,7 +67,8 @@ Future<StarPromptChoice?> showStarPrompt(BuildContext context, {required int hou
 /// is answer enough). With no browser, the address goes to the clipboard.
 Future<void> openStarProject(ProviderContainer container, ScaffoldMessengerState? messenger) async {
   unawaited(container.read(starPromptProvider.notifier).finish());
-  final page = starProjectPage;
+  final page = container.read(starProjectPageProvider);
+  if (page == null) return;
   if (await container.read(starLinkOpenerProvider)(page)) return;
   try {
     await Clipboard.setData(ClipboardData(text: page.toString()));

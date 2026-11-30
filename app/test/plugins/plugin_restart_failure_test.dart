@@ -5,7 +5,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
 import 'package:dsh_app/ui/plugins/plugin_widgets.dart';
-import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,12 +87,13 @@ Future<RestartBridge> installAndOfferRestart(
           ref.watch(localRuntimeProvider);
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: const PluginsScreen(initialTab: PluginsTab.market),
+            child: const MarketComponentFixture(),
           );
         },
       ),
       brightness: brightness,
       overrides: [
+            ...marketFixtureProviders,
         ...pluginOverrides(fakeHost(client)),
         runtimeBridgeProvider.overrideWithValue(bridge),
         settingsProvider.overrideWith(TestSettings.new),
@@ -101,7 +101,7 @@ Future<RestartBridge> installAndOfferRestart(
     ),
   );
   await tester.pumpAndSettle();
-  final container = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
+  final container = ProviderScope.containerOf(tester.element(find.byType(MarketComponentFixture)));
   expect(container.read(localRuntimeProvider).status.phase, RuntimePhase.running);
   final card = find.widgetWithText(MarketCard, 'novel-writer');
   await tester.tap(find.descendant(of: card, matching: find.byType(PluginInstallButton)));

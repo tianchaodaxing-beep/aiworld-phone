@@ -50,7 +50,7 @@ AppUpdateState _ready({SelfUpdatePending pending = const SelfUpdatePending(), bo
   check: UpdateCheckPhase.available,
   latest: offer ? parseUpdateManifest({
     'schema': 1, 'version': '1.2.0+2', 'tag': 'v1.2.0', 'notes': '',
-    'assets': {'arm64': {'name': 'dsh-go-1.2.0-arm64.apk', 'size': 1}},
+    'assets': {'arm64': {'name': 'aiworld-phone-1.2.0-arm64.apk', 'size': 1, 'url': 'https://updates.example.invalid/phone.apk', 'sha256': 'a' * 64}},
   }) : null,
   task: pending.unresolved ? UpdateTaskPhase.installing : UpdateTaskPhase.ready,
   selfUpdate: pending,
@@ -93,28 +93,17 @@ void main() {
     expect(find.textContaining('授权 Shizuku 不等于同意安装'), findsOneWidget);
   });
 
-  for (final phase in [UpdateTaskPhase.ready, UpdateTaskPhase.needsPermission, UpdateTaskPhase.failed]) {
-    testWidgets('queued $phase submit rejects the current invalid ADB port before dispatch', (tester) async {
-      final update = await pump(tester, _ready().copyWith(
-        task: phase,
-        installRoute: UpdateInstallRoute.adb,
-        problem: () => phase == UpdateTaskPhase.failed ? UpdateProblem.installFailed : null,
-      ));
-      final label = phase == UpdateTaskPhase.failed ? '重试' : '安装';
-      final submit = tester.widget<FilledButton>(find.widgetWithText(FilledButton, label)).onPressed!;
-      final field = find.byKey(const ValueKey('update-adb-port'));
-      for (final invalid in ['0', '65536', '9' * 48]) {
-        await tester.enterText(field, invalid);
-        submit(); // Invoke the queued callback before a rebuilt button can disable it.
-        await tester.pump();
-        expect(update.calls, isEmpty, reason: 'nonempty invalid ports must not become mDNS discovery');
-      }
-      await tester.enterText(field, '37123');
-      submit();
-      await tester.pump();
-      expect(update.calls, [phase == UpdateTaskPhase.failed ? 'retry:37123' : 'install:adb:37123']);
-    });
-  }
+  testWidgets('the update route omits disabled self-ADB and pairing', (tester) async {
+    final update = await pump(tester, _ready());
+    await tester.tap(find.byKey(const ValueKey('update-route-system')));
+    await tester.pumpAndSettle();
+    final adb = find.byWidgetPredicate(
+      (widget) => widget is DropdownMenuItem<UpdateInstallRoute> && widget.value == UpdateInstallRoute.adb,
+    );
+    expect(adb, findsNothing);
+    expect(find.byKey(const ValueKey('update-adb-pairing')), findsNothing);
+    expect(update.calls, isEmpty);
+  });
 
   testWidgets('unknown outcome offers only read and explicitly confirmed end-wait, never retry or fallback', (tester) async {
     final update = await pump(tester, _ready(pending: const SelfUpdatePending(

@@ -283,6 +283,7 @@ void main() {
       expect(_card(tester, index: 1).right, _card(tester).right);
       await tester.tap(find.text('确认方式'));
       await pumpFrames(tester);
+      expect(find.text('始终免确认'), findsNothing);
       await tester.tap(find.text('本任务免确认'));
       await pumpFrames(tester);
       final call = native.callsOf('setPolicies').single;

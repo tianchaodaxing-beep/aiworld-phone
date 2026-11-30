@@ -98,7 +98,8 @@ class SafetyGateOnceTest {
     }
 
     @Test fun ordinaryConfirmationRetainsWaiverAndRoundGrantBehavior() {
-        val waived = Fixture(ConfirmMode.ALWAYS)
+        val waived = Fixture(ConfirmMode.TASK)
+        waived.tasks.waive()
         assertSame(SafetyGate.Verdict.Allow,
             waived.safety.confirmation("ordinary", "example.app", null, "ordinary"))
         val f = Fixture()

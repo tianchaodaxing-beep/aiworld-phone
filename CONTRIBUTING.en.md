@@ -6,7 +6,7 @@
 
 This repository currently **does not accept any external pull requests** (code, docs, configuration or templates).
 
-- External PRs are closed automatically by the intake check, see `.github/workflows/pr-gate.yml`.
+- Maintainers handle external PRs according to this repository’s contribution policy.
 - For feature ideas, improvements or bug reports, please [open an issue](https://github.com/ccch1mneyyy/dsh-Go/issues/new/choose) with the use case and expected behavior.
 - Internal PRs by the maintainer (and maintainer agents) are unaffected.
 

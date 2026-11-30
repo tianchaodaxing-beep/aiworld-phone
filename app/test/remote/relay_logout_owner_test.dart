@@ -1,4 +1,4 @@
-// Real RemoteScreen actions, account controllers, SDK REST and SecretStore.
+// Retired screen boundary and retained account controllers, SDK REST and SecretStore.
 // The loopback server holds only the first revoke response after its normal
 // mutation. No SDK close, private credential field or timer is replaced.
 import 'dart:async';
@@ -11,7 +11,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/relay_login_sheet.dart';
-import 'package:dsh_app/ui/remote/remote_screen.dart';
+import 'support/relay_login_fixture.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter/material.dart';
@@ -269,7 +269,7 @@ Future<void> _withScreen(WidgetTester tester, Future<void> Function(_Fixture fix
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) =>
               MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
-          home: const RemoteScreen(),
+          home: const RelayLoginFixture(),
         ),
       ),
     );
@@ -294,21 +294,9 @@ Future<void> _withScreen(WidgetTester tester, Future<void> Function(_Fixture fix
 }
 
 Future<void> _confirmLogout(WidgetTester tester, _Fixture fixture, {required int call, bool hold = false}) async {
-  final entry = find.descendant(
-    of: find.byType(RemoteScreen),
-    matching: find.widgetWithText(TextButton, appL10n.remoteSignOut),
-  );
-  expect(entry, findsOneWidget);
-  expect(tester.widget<TextButton>(entry).onPressed, isNotNull, reason: 'actual logout entry is enabled');
-  await tester.runAsync(() => tester.tap(entry));
-  await _frames(tester);
-  final confirm = find.descendant(
-    of: find.byType(AlertDialog),
-    matching: find.widgetWithText(FilledButton, appL10n.remoteSignOut),
-  );
-  expect(confirm, findsOneWidget);
+  expect(find.widgetWithText(TextButton, appL10n.remoteSignOut), findsNothing);
   await tester.runAsync(() async {
-    await tester.tap(confirm);
+    unawaited(fixture.container.read(relayAccountProvider.notifier).logout());
     await fixture.backend.waitForLogouts(call);
     if (hold) {
       await fixture._gate.entered.future.timeout(_guard);
@@ -324,7 +312,7 @@ Future<void> _confirmLogout(WidgetTester tester, _Fixture fixture, {required int
 Future<RelayUser> _signInAgain(WidgetTester tester, _Fixture fixture) async {
   expect(fixture.uiSignedIn, isFalse);
   expect(fixture.container.read(relayServerProvider) == fixture.server.url.origin, isTrue);
-  await tester.runAsync(() => tester.tap(find.text(appL10n.remoteSelfHostedEmailSignIn)));
+  await tester.runAsync(() => tester.tap(find.byKey(RelayLoginFixture.emailKey)));
   await _frames(tester);
   expect(find.byType(SelfHostedLoginSheet), findsOneWidget);
   final fields = find.descendant(of: find.byType(SelfHostedLoginSheet), matching: find.byType(TextField));

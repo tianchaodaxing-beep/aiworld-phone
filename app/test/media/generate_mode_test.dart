@@ -78,11 +78,11 @@ void main() {
       expect(find.text('生成'), findsNothing);
     });
 
-    testWidgets('offered but not installed: 生成 offers 在此主机上安装', (tester) async {
+    testWidgets('an installable state without a market entry shows no install action', (tester) async {
       await pumpGenerate(tester, plugin: MediaPluginState.installable);
       await enterMode(tester);
       expect(_capsule, findsNothing);
-      expect(find.text('在此主机上安装'), findsOneWidget);
+      expect(find.text('在此主机上安装'), findsNothing);
     });
 
     testWidgets('the plugin with no service yet: 生成 opens 图像与视频 first', (tester) async {

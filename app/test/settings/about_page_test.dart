@@ -29,11 +29,9 @@ class _StarStore implements StarPromptStore {
   Future<void> write(StarPromptRecord record) async => writes.add(record);
 }
 
-const _profiles = [
-  ('about-author-bilibili', 'https://b23.tv/9WBns6Y'),
-  ('about-author-x', 'https://x.com/cccch1mneyyyy'),
-  ('about-author-github', 'https://github.com/ccch1mneyyy'),
-];
+const _sourceKey = 'about-source';
+const _sourceUrl = 'https://github.com/tianchaodaxing-beep/aiworld-phone';
+const _retiredProfiles = ['about-author-bilibili', 'about-author-x', 'about-author-github'];
 
 void main() {
   late List<Uri> opened;
@@ -97,28 +95,21 @@ void main() {
 
   for (final locale in AppLocale.supported) {
     for (final brightness in Brightness.values) {
-      testWidgets('author profiles fit 360dp at 1.3x in $locale $brightness', (tester) async {
+      testWidgets('upstream attribution fits 360dp at 1.3x in $locale $brightness', (tester) async {
         await pump(tester, locale: locale, brightness: brightness, scale: 1.3);
         final english = locale == AppLocale.en;
-        expect(find.text(english ? 'Original author of DSH Go' : 'DSH Go 原作者'), findsOneWidget);
+        expect(find.text(english ? 'Original author of AI世界手机端' : 'AI世界手机端 原作者'), findsOneWidget);
         expect(find.text('ccch1mneyyy'), findsOneWidget);
-        expect(find.text('ccchimneyyy'), findsOneWidget);
-        expect(find.text('@cccch1mneyyyy'), findsOneWidget);
-        expect(find.text('@ccch1mneyyy'), findsOneWidget);
         expect(find.text('1.0.2 (42)'), findsOneWidget);
-        expect(find.byKey(const ValueKey('settings-star')), findsOneWidget);
-        expect(find.text(english ? 'Bilibili profile' : 'B站主页'), findsOneWidget);
-        expect(find.text(english ? 'X profile' : 'X 主页'), findsOneWidget);
-        expect(find.text(english ? 'GitHub profile' : 'GitHub 主页'), findsOneWidget);
+        expect(find.text(english ? 'Source code' : '项目源码'), findsOneWidget);
+        expect(find.text(lookupL10n(locale).hubAboutForkNotice), findsOneWidget);
 
-        for (final (key, _) in _profiles) {
-          final row = find.byKey(ValueKey(key));
-          await tester.ensureVisible(row);
-          await tester.pumpAndSettle();
-          expect(tester.getSize(row).height, greaterThanOrEqualTo(64));
-          expect(tester.widget<SettingsTile>(row).onTap, isNotNull);
-          expect(tester.takeException(), isNull, reason: 'No overflow at $key');
-        }
+        final upstream = find.byKey(const ValueKey(_sourceKey));
+        await tester.ensureVisible(upstream);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(upstream).height, greaterThanOrEqualTo(64));
+        expect(tester.widget<SettingsTile>(upstream).onTap, isNotNull);
+        expect(tester.takeException(), isNull, reason: 'No overflow in the upstream row');
         final disclaimer = find.text(
           english ? 'Built on DeepSeek Harness · Unofficial DeepSeek app' : '基于 DeepSeek Harness 构建 · 非 DeepSeek 官方应用',
         );
@@ -130,23 +121,25 @@ void main() {
     }
   }
 
-  testWidgets('each profile opens its exact personal URL without finishing the star prompt', (tester) async {
+  testWidgets('the source link opens the project repository without a star prompt', (tester) async {
     await pump(tester);
-    for (final (key, _) in _profiles) {
-      await tap(tester, key);
-    }
-    expect(opened.map((uri) => uri.toString()), _profiles.map((profile) => profile.$2));
+    await tap(tester, _sourceKey);
+    expect(opened.map((uri) => uri.toString()), [_sourceUrl]);
     expect(store.writes, isEmpty);
   });
 
-  testWidgets('the separate project star still opens the repository', (tester) async {
+  testWidgets('personal profile links and the separate project star are absent', (tester) async {
     await pump(tester);
-    await tap(tester, 'settings-star');
-    expect(opened.map((uri) => uri.toString()), ['https://github.com/ccch1mneyyy/dsh-go']);
-    expect(store.writes.last.finished, isTrue);
+    for (final key in _retiredProfiles) {
+      expect(find.byKey(ValueKey(key)), findsNothing);
+    }
+    expect(find.byKey(const ValueKey('settings-star')), findsNothing);
+    expect(find.byKey(const ValueKey(_sourceKey)), findsOneWidget);
+    expect(opened, isEmpty);
+    expect(store.writes, isEmpty);
   });
 
-  testWidgets('no browser copies the original B23 URL and reports it', (tester) async {
+  testWidgets('no browser copies the upstream repository URL and reports it', (tester) async {
     String? clipboard;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
@@ -155,8 +148,8 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     opener = (_) async => false;
     await pump(tester);
-    await tap(tester, 'about-author-bilibili');
-    expect(clipboard, 'https://b23.tv/9WBns6Y');
+    await tap(tester, _sourceKey);
+    expect(clipboard, _sourceUrl);
     expect(find.text('没能打开浏览器，网址已复制'), findsOneWidget);
     expect(store.writes, isEmpty);
   });
@@ -169,24 +162,22 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     opener = (_) async => throw PlatformException(code: 'no-browser');
     await pump(tester, locale: AppLocale.en);
-    await tap(tester, 'about-author-x');
+    await tap(tester, _sourceKey);
     expect(find.text(lookupL10n(AppLocale.en).stateBrowserOpenFailed), findsOneWidget);
     expect(find.text(lookupL10n(AppLocale.en).shellBrowserUrlCopied), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('profiles are announced as actionable links', (tester) async {
+  testWidgets('upstream attribution is announced as an actionable link', (tester) async {
     final semantics = tester.ensureSemantics();
     try {
       await pump(tester, locale: AppLocale.en);
-      for (final (key, _) in _profiles) {
-        final row = find.byKey(ValueKey(key));
-        await tester.ensureVisible(row);
-        await tester.pumpAndSettle();
-        final node = tester.getSemantics(row);
-        expect(node.flagsCollection.isLink, isTrue);
-        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      }
+      final row = find.byKey(const ValueKey(_sourceKey));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      final node = tester.getSemantics(row);
+      expect(node.flagsCollection.isLink, isTrue);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     } finally {
       semantics.dispose();
     }

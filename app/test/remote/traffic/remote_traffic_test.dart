@@ -28,6 +28,16 @@ import '../../shell/golden_harness.dart';
 import 'fake_host.dart';
 import 'traffic_meter.dart';
 
+const _relayHost = HostRef.relay('mac', name: '家里的 Mac');
+
+class _TrafficActiveHost extends ActiveHostController {
+  @override
+  HostRef build() => _relayHost;
+
+  @override
+  Future<void> get ready => Future.value();
+}
+
 class _App {
   _App(this.tester, this.host, this.backend, this.kicks);
 
@@ -66,11 +76,11 @@ class _App {
   }
 }
 
-/// The app opened on the relay Host, its session list in the drawer and the
-/// long conversation `S0` on screen (restored as the last one).
+/// Injects an upstream relay connection for the traffic tests. Phase one
+/// startup leaves saved relay hosts dormant. S0 still restores on the fixture.
 Future<_App> _open(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({
-    'active_host': const HostRef.relay('mac', name: '家里的 Mac').encode(),
+    'active_host': _relayHost.encode(),
     'last_session_id': 'S0',
   });
   usePhoneSurface(tester);
@@ -82,6 +92,7 @@ Future<_App> _open(WidgetTester tester) async {
       brightness: Brightness.light,
       home: const HomeShell(),
       overrides: [
+        activeHostProvider.overrideWith(_TrafficActiveHost.new),
         localRuntimeProvider.overrideWith(
           () => FakeRuntime(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.notInstalled))),
         ),

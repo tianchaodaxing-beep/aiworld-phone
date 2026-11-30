@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../share_code/conversation_redact.dart' show redactText;
-import '../../share_code/plugin_share.dart' show marketPluginShareWebLink;
 import '../../state/artifact_files.dart';
 import '../../state/artifacts.dart';
 import '../../state/chat_state.dart';
@@ -132,11 +131,7 @@ ShareContent pluginCardContent(BuildContext context, MarketEntry entry, {String?
   final published = plugin.latest.published.toLocal();
   return ShareContent(
     title: null,
-    // The share-code landing link when it can travel. It carries the whole
-    // plugin, usually too long to scan at the card's size: the card then goes
-    // without a QR code (ShareCard.qrFor); the text shared with it carries the
-    // install command and the plugin page.
-    link: webLink ?? marketPluginShareWebLink(plugin) ?? dshGoProjectUrl,
+    link: webLink ?? '',
     blocks: [
       SharePlugin(
         name: plugin.name,
@@ -171,6 +166,5 @@ String pluginShareText(MarketEntry entry, {String? webLink}) {
       entry.listing == null ? plugin.name : plugin.latest.installTarget(plugin.name).spec,
     ),
     ?page,
-    appL10n.viewSharePhoneInstall(dshGoProjectUrl),
   ].join('\n');
 }

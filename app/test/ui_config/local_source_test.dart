@@ -8,7 +8,12 @@ import 'dart:io';
 import 'package:dsh_app/ui_config/ui_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/linux_guest_directory.dart';
 import 'support.dart';
+
+void guestWatchTest(String name, Future<void> Function() body) {
+  test(name, () => withLinuxGuestWatch(body));
+}
 
 void main() {
   late Directory root;
@@ -48,7 +53,7 @@ void main() {
     _ => null,
   };
 
-  test('no file yet: creates dsh-go/, reports absent, then follows the file', () async {
+  guestWatchTest('no file yet: creates dsh-go/, reports absent, then follows the file', () async {
     start();
     await until(() => reads.isNotEmpty);
     expect(reads.last, isA<UiConfigAbsent>());
@@ -66,7 +71,7 @@ void main() {
     await until(() => reads.last is UiConfigAbsent);
   });
 
-  test('a burst of writes settles into one read', () async {
+  guestWatchTest('a burst of writes settles into one read', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1}');
     start();
@@ -80,7 +85,7 @@ void main() {
     expect(reads.length - before, lessThanOrEqualTo(2));
   });
 
-  test('an editor\'s write-then-rename is picked up', () async {
+  guestWatchTest('an editor\'s write-then-rename is picked up', () async {
     config().parent.createSync(recursive: true);
     start();
     await until(() => reads.isNotEmpty);
@@ -90,7 +95,7 @@ void main() {
     await until(() => lastText()?.contains('dark') ?? false);
   });
 
-  test('other files in dsh-go/ are not reads', () async {
+  guestWatchTest('other files in dsh-go/ are not reads', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1}');
     start();
@@ -102,7 +107,7 @@ void main() {
     expect(reads.length, before);
   });
 
-  test('larger than 64 KiB: broken without reading it', () async {
+  guestWatchTest('larger than 64 KiB: broken without reading it', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1, "x": "${'a' * (65 * 1024)}"}');
     start();
@@ -110,7 +115,7 @@ void main() {
     expect(reads.last, isA<UiConfigBroken>().having((b) => b.message, 'message', '文件超过 64 KiB'));
   });
 
-  test('before the runtime is installed: noRuntime; afterwards a kick finds the file', () async {
+  guestWatchTest('before the runtime is installed: noRuntime; afterwards a kick finds the file', () async {
     rootfs = null;
     start();
     await until(() => reads.isNotEmpty);
@@ -128,7 +133,7 @@ void main() {
     await until(() => lastText()?.contains('comfortable') ?? false);
   });
 
-  test('DSH home missing (engine never ran): no directory is made', () async {
+  guestWatchTest('DSH home missing (engine never ran): no directory is made', () async {
     root.deleteSync(recursive: true);
     root = tempRootfs(withHome: false);
     rootfs = root;
@@ -138,7 +143,7 @@ void main() {
     expect(Directory('${root.path}/root/.dsh').existsSync(), isFalse);
   });
 
-  test('while an install moves /root around nothing is created or written', () async {
+  guestWatchTest('while an install moves /root around nothing is created or written', () async {
     var installing = true;
     source = LocalUiConfigSource(
       rootfs: () async => root,
@@ -159,7 +164,7 @@ void main() {
     expect(File('${config().parent.path}/ui.status.json').existsSync(), isFalse);
   });
 
-  test('the folder vanishing (runtime reset) and coming back', () async {
+  guestWatchTest('the folder vanishing (runtime reset) and coming back', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1}');
     start();
@@ -174,7 +179,7 @@ void main() {
     await until(() => lastText()?.contains('comfortable') ?? false);
   });
 
-  test('ui.status.json mirrors what the app applied, and goes with the file', () async {
+  guestWatchTest('ui.status.json mirrors what the app applied, and goes with the file', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1, "density": "cozy"}');
     start();
@@ -198,7 +203,7 @@ void main() {
     expect(jsonDecode(status.readAsStringSync()), body);
   });
 
-  test('a successful status body is not rewritten for a later readAt', () async {
+  guestWatchTest('a successful status body is not rewritten for a later readAt', () async {
     const text = '{"version": 1, "density": "compact"}';
     config().parent.createSync(recursive: true);
     config().writeAsStringSync(text);
@@ -220,7 +225,7 @@ void main() {
     expect(status.lastModifiedSync(), modified);
   });
 
-  test('a failed status replacement can retry the same body', () async {
+  guestWatchTest('a failed status replacement can retry the same body', () async {
     config().parent.createSync(recursive: true);
     config().writeAsStringSync('{"version": 1}');
     start();

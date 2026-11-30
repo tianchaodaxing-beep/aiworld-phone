@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/access_state.dart';
 import '../../state/android_features.dart';
 import '../../state/app_info.dart';
+import '../../state/product_features.dart';
 import '../theme/app_icons.dart';
 
 extension AccessFeatureText on AccessFeature {
@@ -23,7 +24,7 @@ extension AccessFeatureText on AccessFeature {
 
   String title(L10n l10n) => switch (this) {
     AccessFeature.files => l10n.accessFeatureFiles,
-    AccessFeature.pet => l10n.accessFeaturePet,
+    AccessFeature.pet => (ProductFeatures.pets ? l10n.accessFeaturePet : ''),
     AccessFeature.phone => l10n.accessFeaturePhone,
     AccessFeature.background => l10n.accessFeatureBackground,
     AccessFeature.voice => l10n.accessFeatureVoice,

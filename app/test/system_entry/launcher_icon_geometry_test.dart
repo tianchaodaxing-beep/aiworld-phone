@@ -125,9 +125,10 @@ void main() {
         [for (final s in shortcuts) attr(s, 'action')],
         [_constant(entry, 'ACTION_NEW_CHAT'), _constant(entry, 'ACTION_VOICE')],
       );
+      final entryPackage = RegExp(r'^package\s+([\w.]+)\r?$', multiLine: true).firstMatch(entry)!.group(1);
       for (final s in shortcuts) {
         expect(attr(s, 'targetPackage'), applicationId);
-        expect(attr(s, 'targetClass'), '$applicationId.shortcuts.EntryActivity');
+        expect(attr(s, 'targetClass'), '$entryPackage.EntryActivity');
       }
     });
   });

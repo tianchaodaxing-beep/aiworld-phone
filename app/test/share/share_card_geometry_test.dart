@@ -116,7 +116,7 @@ void main() {
       expect(logo.center.dx, closeTo(qr.center.dx, 1e-6));
       expect(logo.center.dy, closeTo(qr.center.dy, 1e-6));
       final (code, plate) = QrCodeView.codeFor(
-        dshGoProjectUrl,
+        sampleCardLink,
         QrEcc.medium,
         logo: true,
         size: ShareCard.qrSize,
@@ -132,11 +132,17 @@ void main() {
   }
 
   test('at 72 the card takes the logo at every logo version: links up to 58 bytes', () {
-    for (final (link, version) in [('https://qm.qq.com/q/example', 4), (dshGoProjectUrl, 5), ('x' * 58, 6)]) {
+    for (final (link, version) in [('https://qm.qq.com/q/example', 4), (sampleCardLink, 5), ('x' * 58, 6)]) {
       final (code, plate) = QrCodeView.codeFor(link, QrEcc.medium, logo: true, size: ShareCard.qrSize, quietZone: 3);
       expect((code.version, code.ecc, plate?.side), (version, QrEcc.high, QrCode.logoPlates[version]));
       expect(ShareCard.qrSize / (code.size + 6), greaterThanOrEqualTo(QrCodeView.logoMinModule));
     }
+  });
+
+  test('a default card has no QR destination', () {
+    const content = ShareContent(blocks: []);
+    expect(content.link, isEmpty);
+    expect(ShareCard.qrFor(content.link), isNull);
   });
 
   test('a card draws a code up to version 6, and none past it', () {
@@ -145,7 +151,7 @@ void main() {
     expect(ShareCard.qrSize / (4 * 6 + 17 + 6), greaterThanOrEqualTo(ShareCard.qrMinModule));
     expect(ShareCard.qrSize / (4 * 7 + 17 + 6), lessThan(ShareCard.qrMinModule));
     for (final (text, version, ecc, logo) in [
-      (dshGoProjectUrl, 5, QrEcc.high, true),
+      (sampleCardLink, 5, QrEcc.high, true),
       (link(58), 6, QrEcc.high, true),
       (link(59), 4, QrEcc.medium, false),
       (link(106), 6, QrEcc.medium, false),
@@ -170,7 +176,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('share-qr')), findsNothing);
       expect(find.byType(QrCodeView), findsNothing);
-      expect(find.text('手机上的 DSH'), findsOneWidget);
+      expect(find.text('分享自手机'), findsOneWidget);
       expect(find.textContaining('扫码'), findsNothing);
       final card = tester.getRect(find.byType(ShareCard));
       final brand = _rect(tester, 'share-brand');

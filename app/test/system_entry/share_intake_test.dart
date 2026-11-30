@@ -90,12 +90,14 @@ void main() {
     test('a forwarded share link is found in the text', () {
       final link = ShareLink.find('dshgo://share/plugin?p=abc.def12345');
       expect(link, isNotNull);
-      final share = IncomingShare(text: '试试这个插件：${link!.webLink}');
-      expect(share.shareLink?.webLink, link.webLink);
+      final legacy = '${legacyShareLandingUrls.single}#p=${link!.code}';
+      final share = IncomingShare(text: '试试这个插件：$legacy');
+      expect(share.shareLink?.code, link.code);
+      expect(IncomingShare(text: link.webLink).shareLink, isNull);
       // With files it's a message about them.
       expect(
         IncomingShare(
-          text: link.webLink,
+          text: legacy,
           files: const [SharedFile(path: '/p', name: 'a.png')],
         ).shareLink,
         isNull,

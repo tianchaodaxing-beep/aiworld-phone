@@ -88,7 +88,7 @@ void main() {
       expect(index.search('First').single.synonym, 'First');
     });
 
-    test('iOS search keeps the available PiP setting and filters unsupported renderer controls', () {
+    test('iOS search omits pet PiP and overlay controls', () {
       List<String?> ids(String query) => [
         for (final hit in searchSettings(
           query,
@@ -101,24 +101,19 @@ void main() {
         ))
           hit.spot?.id,
       ];
-      expect(ids('桌面宠物'), contains(Spots.petOutsideApp.id));
+      expect(ids('桌面宠物'), isNot(contains(Spots.petOutsideApp.id)));
       expect(ids('悬浮窗里显示'), isNot(contains(Spots.petOverlayShows.id)));
     });
 
-    test('Android system commands find the phone page, not the engine shell', () {
-      final androidShell = SettingsIndex.entry(SettingsPageId.phoneAndroidShell);
-      for (final query in ['Android Shell', '系统命令', 'system-command']) {
-        expect(_search(query).first.spot, androidShell, reason: query);
-      }
+    test('settings search keeps engine shell without a phone Android Shell entry', () {
+      expect(_ids('Android Shell'), isNot(contains('page:phoneAndroidShell')));
       expect(_search('bash').first.spot, SettingsIndex.entry(SettingsPageId.shell));
     });
 
-    test('「始终允许」 finds the always-allow page', () {
-      final alwaysAllow = SettingsIndex.entry(SettingsPageId.phoneAlwaysAllow);
-      for (final query in ['始终允许', 'always allow']) {
-        expect(_ids(query).first, alwaysAllow.id, reason: query);
+    test('removed phone controls do not have settings search entries', () {
+      for (final query in ['始终允许', 'always allow', '解除限制']) {
+        expect(_ids(query).where((id) => id.contains('always-allow') || id.contains('unlock')), isEmpty);
       }
-      expect(_ids('不再询问'), contains(alwaysAllow.id));
     });
 
     test('lower case, full width folded, spaces dropped', () {
@@ -133,15 +128,11 @@ void main() {
       expect(_ids('Dark mode').first, Spots.darkMode.id);
     });
 
-    test('「统计」「隐私」「数据」 and 「analytics」 find 发送匿名使用统计', () {
-      expect(_ids('统计').first, Spots.usageStats.id);
-      expect(_ids('使用统计').first, Spots.usageStats.id);
-      expect(_ids('analytics').first, Spots.usageStats.id);
-      expect(_ids('usage stats').first, Spots.usageStats.id);
-      for (final q in ['隐私', '数据', 'privacy', 'telemetry']) {
-        expect(_ids(q), contains(Spots.usageStats.id), reason: q);
+    test('privacy is searchable and telemetry has no setting', () {
+      expect(_ids('隐私'), contains('page:privacy'));
+      for (final query in ['统计', '隐私', '数据', 'analytics']) {
+        expect(_ids(query), isNot(contains('usage-stats')));
       }
-      expect(SettingsIndex.trail(Spots.usageStats, _zh), ['设置', '隐私与分享', '发送匿名使用统计']);
     });
 
     test('「保活」 and 「后台保活」 find 后台运行 by the old names, and say so', () {
@@ -180,9 +171,13 @@ void main() {
       expect(ids, contains(Spots.webSearchKey.id));
     });
 
-    test('「宠物」: the pets page first', () {
-      expect(_ids('宠物').first, SettingsIndex.entry(SettingsPageId.pets).id);
-      expect(_ids('pets').first, SettingsIndex.entry(SettingsPageId.pets).id);
+    test('search omits disabled desktop-pet settings', () {
+      final entry = SettingsIndex.entry(SettingsPageId.pets).id;
+      for (final query in ['宠物', 'pets']) {
+        final results = _ids(query);
+        expect(results, isNot(contains(entry)));
+        expect(results, isNot(contains(Spots.petMake.id)));
+      }
     });
 
     test('a title beats a synonym, a synonym the path; frequent wins a tie', () {

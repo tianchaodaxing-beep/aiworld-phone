@@ -1,5 +1,5 @@
 // Where a shared conversation goes — a `.dshgo` file, a self-contained `.html`
-// or Markdown (the Android share sheet, or Download/DSH-Go), plain text, or a
+// or Markdown (the Android share sheet, or Download/AIWorld-Phone), plain text, or a
 // hosted link (the share host's client, app/lib/share_hosted/). Seams: tests
 // record instead.
 
@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../state/product_features.dart';
 import '../../l10n/l10n.dart';
 import '../../share_code/conversation_html.dart';
 import '../../share_code/conversation_share.dart' show prefixKeepingPairs;
@@ -94,7 +95,7 @@ class ConversationOut {
   /// The Android share sheet with a link.
   Future<void> shareText(String text) => _share(ShareParams(text: text));
 
-  /// Into `Download/DSH-Go`; returns where it landed.
+  /// Into `Download/AIWorld-Phone`; returns where it landed.
   Future<String> save(String name, String content, ConversationFormat format) async {
     final dir = await Directory('${(await _cacheRoot()).path}/conversation').create(recursive: true);
     // A dismissed sheet can reopen before the native worker reads its source.
@@ -185,7 +186,7 @@ abstract class ConversationLinkMaker {
   Duration get undoWindow;
 }
 
-final conversationLinkMakerProvider = Provider<ConversationLinkMaker?>(hostedConversationLinkMaker);
+final conversationLinkMakerProvider = Provider<ConversationLinkMaker?>((ref) => ProductFeatures.hostedSharing ? hostedConversationLinkMaker(ref) : null);
 
 /// The bytes a link maker uploads.
 Uint8List conversationFileBytes(String fileText) => Uint8List.fromList(utf8.encode(fileText));

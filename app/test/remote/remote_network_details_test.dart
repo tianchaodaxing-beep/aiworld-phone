@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/l10n/l10n.dart';
@@ -9,7 +10,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/network_details_sheet.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
-import 'package:dsh_app/ui/settings/settings_widgets.dart';
+import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,6 +138,10 @@ void main() {
   }
 
   testWidgets('automatic routing has no direct toggle or stale search setting', (tester) async {
+    const ssh = SshHostConfig(id: 'lab', name: 'Lab', host: 'lab.example.com', user: 'tester');
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([ssh.toJson()]),
+    });
     await pump(tester, _InspectableLink(HostLinkStatus.idle), page: true);
     expect(find.byKey(const ValueKey('remote-direct')), findsNothing);
     expect(SettingsIndex.spot('remote-direct'), isNull);
@@ -146,33 +151,29 @@ void main() {
     expect(startup, findsOneWidget);
   });
 
-  testWidgets('compact history is an opt-in searchable preference with delayed application explained', (tester) async {
+  testWidgets('the remote page and settings index hide relay-only backup', (tester) async {
     await pump(tester, _InspectableLink(HostLinkStatus.idle), page: true);
-    final compact = find.byKey(const ValueKey('remote-compact-history'));
-    await tester.scrollUntilVisible(compact, 300);
-    await tester.pump();
-    expect(SettingsIndex.spot('remote-compact-history'), isNotNull);
-    expect(tester.widget<SettingsSwitchTile>(compact).value, isFalse);
-    expect(find.textContaining('切换主机或重启 App 后生效'), findsOneWidget);
-    await tester.tap(compact);
-    await frames(tester);
-    expect(tester.widget<SettingsSwitchTile>(compact).value, isTrue);
-    expect((await SharedPreferences.getInstance()).getBool(RemoteCompactHistoryController.prefsKey), isTrue);
+    expect(find.byKey(const ValueKey('remote-compact-history')), findsNothing);
+    expect(find.byKey(const ValueKey('remote-session-backup')), findsNothing);
+    expect(SettingsIndex.spot('remote-session-backup'), isNull);
+    expect(SettingsIndex.spotForLink('remote-session-backup'), isNull);
   });
 
   for (final path in [RelayPath.lan, RelayPath.p2p, RelayPath.turn, RelayPath.relay]) {
-    testWidgets('connected host shows ${path.name} and opens network details', (tester) async {
+    testWidgets('the retired relay entry stays hidden for ${path.name}; the retained details component works', (
+      tester,
+    ) async {
       final link = _InspectableLink(HostLinkStatus(HostLinkPhase.connected, path: path));
       await pump(tester, link, page: true);
-      expect(find.text('已连接 · ${path.label} · 端到端加密'), findsOneWidget);
-      final entry = find.byKey(const ValueKey('remote-network-mac'));
-      await tester.ensureVisible(entry);
-      await tester.tap(entry);
-      await frames(tester);
+      expect(find.text('已连接 · ${path.label} · 端到端加密'), findsNothing);
+      expect(find.byKey(const ValueKey('remote-network-mac')), findsNothing);
+      expect(find.byType(RemoteNetworkDetailsSheet), findsNothing);
+      await pump(tester, link);
       final sheet = find.byType(RemoteNetworkDetailsSheet);
       expect(sheet, findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('Workstation')), findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text('DSH Remote')), findsNothing);
+      expect(find.descendant(of: sheet, matching: find.text('SSH')), findsNothing);
       expect(find.text(path.label), findsWidgets);
       expect(find.text('未测量'), findsNWidgets(2));
       expect(link.inspections, 0, reason: 'opening details does not continuously probe the connection');
@@ -272,30 +273,23 @@ void main() {
     expect(link.status.isConnected, isTrue);
   });
 
-  group('without a direct path to try (HarmonyOS)', () {
-    final zh = lookupL10n(AppLocale.zhCN);
-    _InspectableLink relayOnly() => _InspectableLink(
-      const HostLinkStatus(
-        HostLinkPhase.connected,
-        path: RelayPath.relay,
-        network: RemoteNetworkStatus(path: RelayPath.relay, fallbackReason: 'webrtcUnavailable'),
-      ),
-    );
-
-    testWidgets('on HarmonyOS: the relay is simply how this version connects', (tester) async {
-      await pump(tester, relayOnly(), os: 'ohos');
-      expect(find.textContaining(zh.harmonyNetworkRelayOnly), findsOneWidget);
-      expect(find.text(zh.harmonyNetworkFallbackRelayOnly), findsOneWidget);
-      expect(find.textContaining('LAN → P2P'), findsNothing);
-      expect(find.text(zh.remoteNetworkFallbackWebrtcUnavailable), findsNothing);
+  for (final os in ['ohos', 'android']) {
+    testWidgets('closed relay details use generic routing copy on $os', (tester) async {
+      final zh = lookupL10n(AppLocale.zhCN);
+      final link = _InspectableLink(
+        const HostLinkStatus(
+          HostLinkPhase.connected,
+          path: RelayPath.relay,
+          network: RemoteNetworkStatus(path: RelayPath.relay, fallbackReason: 'webrtcUnavailable'),
+        ),
+      );
+      await pump(tester, link, os: os);
+      expect(find.text(zh.remoteNetworkSnapshotHint), findsOneWidget);
+      expect(find.text(zh.remoteNetworkFallbackUnknown), findsOneWidget);
+      expect(find.textContaining(zh.harmonyNetworkRelayOnly), findsNothing);
+      expect(find.textContaining(zh.remoteNetworkAutomatic), findsNothing);
     });
-
-    testWidgets('on Android: the order it tries, and the device at fault', (tester) async {
-      await pump(tester, relayOnly(), os: 'android');
-      expect(find.textContaining(zh.remoteNetworkAutomatic), findsOneWidget);
-      expect(find.text(zh.remoteNetworkFallbackWebrtcUnavailable), findsOneWidget);
-    });
-  });
+  }
 
   testWidgets('fallback codes are explained in the current language', (tester) async {
     final link = _InspectableLink(
@@ -306,7 +300,7 @@ void main() {
       ),
     );
     await pump(tester, link);
-    expect(find.text('TURN 连接超时，已使用 Relay 中继'), findsOneWidget);
+    expect(find.text(appL10n.remoteNetworkFallbackUnknown), findsOneWidget);
     expect(find.text('turnTimeout'), findsNothing);
     AppLocale.use(AppLocale.en);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -322,7 +316,7 @@ void main() {
       ),
     );
     await frames(tester);
-    expect(find.text('TURN timed out; using Relay.'), findsOneWidget);
+    expect(find.text(appL10n.remoteNetworkFallbackUnknown), findsOneWidget);
   });
 
   testWidgets('disconnect clears measurements and ignores a late result', (tester) async {

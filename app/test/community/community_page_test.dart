@@ -7,6 +7,7 @@
 
 import 'package:dsh_app/state/community_state.dart';
 import 'package:dsh_app/state/safe_mode_state.dart';
+import 'package:dsh_app/ui/common/overview_card.dart';
 import 'package:dsh_app/ui/community/community_page.dart';
 import 'package:dsh_app/ui/community/community_widgets.dart';
 import 'package:dsh_app/ui/share/qr_code.dart';
@@ -91,8 +92,9 @@ void main() {
   testWidgets('without the forum hook the lead card is the project', (tester) async {
     await pump(tester);
     expect(find.text('论坛'), findsNothing);
-    expect(find.text('DSH Go'), findsOneWidget);
+    expect(find.text('AI世界手机端'), findsOneWidget);
     expect(find.text('开源项目，欢迎点星'), findsOneWidget);
+    expect(tester.widget<OverviewCard>(find.byType(OverviewCard)).onTap, isNull);
     // The brand glyph sits on its visual centre in the avatar circle.
     final mark = tester.getRect(find.byType(BrandMark));
     final circle = tester.getRect(find.ancestor(of: find.byType(BrandMark), matching: find.byType(DecoratedBox)).first);
@@ -101,11 +103,11 @@ void main() {
     expect((centre - circle.center).distance, lessThan(0.01));
   });
 
-  testWidgets('the forum card opens the forum', (tester) async {
+  testWidgets('a supplied forum callback cannot show the closed forum', (tester) async {
     var opened = 0;
     await pump(tester, onOpenForum: () => opened++);
-    await tester.tap(find.text('论坛'));
-    expect(opened, 1);
+    expect(find.text('论坛'), findsNothing);
+    expect(opened, 0);
   });
 
   testWidgets('a prompt opens a new conversation with the text, not sent', (tester) async {
@@ -118,14 +120,12 @@ void main() {
     expect(find.byType(CommunityPage), findsNothing, reason: 'back to the chat');
   });
 
-  testWidgets('picked plugins come from the market index; missing ones are left out', (tester) async {
+  testWidgets('disabled catalog exposes no recommended plugin install', (tester) async {
     await pump(tester);
-    expect(find.text('五个子代理一起写长篇'), findsOneWidget);
-    expect(find.text('危险命令先问一句'), findsOneWidget);
+    expect(find.text('五个子代理一起写长篇'), findsNothing);
+    expect(find.text('危险命令先问一句'), findsNothing);
     expect(find.text('not-in-the-index'), findsNothing);
-    await tester.tap(find.text('五个子代理一起写长篇'));
-    await tester.pumpAndSettle();
-    expect(find.text('插件详情'), findsOneWidget);
+    expect(find.text('插件详情'), findsNothing);
   });
 
   testWidgets('a group: its QR code, 复制群号 and 打开', (tester) async {

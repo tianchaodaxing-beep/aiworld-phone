@@ -260,7 +260,7 @@ class PhoneCore(
         }
         if (!env.enabled()) {
             // l10n:keep agent tool result
-            return ToolOutput("手机操控已在 DSH 设置里关闭。请用户在 设置 → 手机操控 里打开后重启引擎。", isError = true)
+            return ToolOutput("手机操控已在 AI世界手机端 设置里关闭。请用户在 设置 → 手机操控 里打开后重启引擎。", isError = true)
         }
         return null
     }
@@ -314,7 +314,10 @@ class PhoneCore(
         val text = buildString {
             // l10n:keep agent tool result
             for (line in interjections) append("用户插话：「").append(line).append("」\n\n")
-            append(out.text)
+            val resultText = if (out.error) {
+                out.text.replace(SafetyGate.OWN_APP, "这是 AI世界手机端 自己的界面，不读取也不操作。")
+            } else out.text
+            append(resultText)
             out.screen?.let { if (out.text.isNotEmpty()) append("\n\n"); append(it.text) }
         }
         val image = out.screen?.image
@@ -381,7 +384,7 @@ class PhoneCore(
                 PhoneToolCatalog.INTENT -> intent(call, scope, owner)
                 PhoneToolCatalog.CALENDAR_LIST -> calendarList(a, owner)
                 PhoneToolCatalog.NOTIFY -> notify(a, owner)
-                PhoneToolCatalog.CLIPBOARD -> clipboard(a, owner)
+                PhoneToolCatalog.CLIPBOARD -> Out("一期不访问系统剪贴板。", error = true, decision = "refused:allow-list")
                 PhoneToolCatalog.SCREEN -> screen(a, owner)
                 PhoneToolCatalog.COLLECT -> collect(a, owner)
                 FOCUS_TEXT -> focusText(a, scope, owner)
@@ -424,7 +427,7 @@ class PhoneCore(
         val q = a.str("query")
         val listed = env.system().apps()
         if (!current(owner)) return stoppedOut("apps")
-        val all = listed.filter { it.packageName != SafetyRules.OWN_PACKAGE }.sortedBy { it.label }
+        val all = listed.filter { safety.checkRead(it.packageName, it.label) == null }.sortedBy { it.label }
         val hits = AppMatch.filter(all, q)
         if (hits.isEmpty()) return Out(if (q == null) "没读到应用列表。" else "没有找到名称或包名含「$q」的应用。", summary = ui.get("phone_log_apps", "列出应用")) // l10n:keep test default
         val shown = hits.take(MAX_APPS)
@@ -502,6 +505,9 @@ class PhoneCore(
                 }
                 val kind = a.str("kind") ?: ""
                 if (env.isLocked()) return Either.Left(locked("intent $kind"))
+                if (kind !in setOf("alarm", "timer", "calendar")) {
+                    return Either.Left(Out("一期仅支持日历、闹钟和计时器。", error = true, decision = "refused:allow-list"))
+                }
                 val appQuery = when (spec) {
                     is IntentSpec.Share -> spec.app
                     is IntentSpec.Settings -> spec.app
@@ -528,23 +534,10 @@ class PhoneCore(
         if (!current(owner)) return stoppedOut("open")
         val a = call.args
         val url = a.str("url")
+        if (url != null) return Out("一期仅能打开已允许的应用。", error = true, decision = "refused:allow-list")
         val background = a.bool("background") == true
         if (env.isLocked()) return locked("open")
         val plan = checkNotNull(call.launch)
-        if (url != null) {
-            val summary = ui.get("phone_log_open_url_scheme", "打开链接 %1\$s:", url.substringBefore(':')) // l10n:keep test default
-            val target = (plan.target as? SystemTarget.Known)?.app
-            target?.let { handler ->
-                safety.checkOpen(handler.packageName, handler.label)?.let { refusal ->
-                    return Out(refusal.message, error = true, app = handler.label, summary = summary, decision = "refused:${refusal.rule}")
-                }
-            }
-            if (!current(owner)) return stoppedOut("open")
-            confirmSystem(plan, scope, owner, summary)?.let { return it }
-            skillTrace.markIncomplete(owner)
-            val r = launchSystem(plan, owner)
-            return afterSystem(owner, scope, r, summary)
-        }
         // An explicit package is still subject to app rules even when its handler UID is unknown.
         val app = (plan.target as? SystemTarget.Known)?.app
             ?: checkNotNull(call.requestedApp)
@@ -696,22 +689,16 @@ class PhoneCore(
         if (!current(owner)) return stoppedOut("intent")
         val kind = call.args.str("kind") ?: ""
         if (env.isLocked()) return locked("intent $kind")
-        val subject = call.requestedApp.takeIf { kind == "share" }
-        subject?.let { subject ->
-            safety.checkOpen(subject.packageName, subject.label)?.let {
-                return Out(it.message, error = true, app = subject.label, summary = "intent $kind", decision = "refused:${it.rule}")
-            }
-        }
         val plan = checkNotNull(call.launch)
-        (plan.target as? SystemTarget.Known)?.app?.let { handler ->
-            safety.checkOpen(handler.packageName, handler.label)?.let {
-                return Out(it.message, error = true, app = handler.label, summary = "intent $kind", decision = "refused:${it.rule}")
-            }
+        val handler = (plan.target as? SystemTarget.Known)?.app
+            ?: return Out("没有可确认的日历或时钟处理应用。", error = true, decision = "refused:allow-list")
+        safety.checkOpen(handler.packageName, handler.label)?.let {
+            return Out(it.message, error = true, app = handler.label, summary = "intent $kind", decision = "refused:${it.rule}")
         }
         if (!current(owner)) return stoppedOut("intent $kind")
         confirmSystem(plan, scope, owner, "intent $kind")?.let { return it }
         skillTrace.markIncomplete(owner)
-        val r = launchSystem(plan, owner, subject)
+        val r = launchSystem(plan, owner, handler)
         return afterSystem(owner, scope, r, "intent $kind")
     }
 
@@ -790,25 +777,6 @@ class PhoneCore(
         return Out(result.message, error = !result.ok, summary = summary, decision = if (result.ok) "ok" else "failed")
     }
 
-    private fun clipboard(a: Args, owner: PhoneTasks.Owner): Out {
-        if (!current(owner)) return stoppedOut("clipboard")
-        val set = a.text("set")
-        val get = a.bool("get") == true
-        // l10n:keep agent tool result
-        if (set != null && get) return Out("clipboard 的 set 和 get 一次只能用一个。", error = true)
-        if (set != null) {
-            skillTrace.markIncomplete(owner)
-            val r = env.system().clipboardSet(set)
-            return Out(r.message, error = !r.ok, summary = ui.get("phone_log_clipboard_write", "写剪贴板（%1\$d 字）", set.length), decision = if (r.ok) "ok" else "failed") // l10n:keep test default
-        }
-        // l10n:keep agent tool result
-        if (!get) return Out("clipboard 需要 set（写入文字）或 get:true（读取）。", error = true)
-        val r = env.system().clipboardGet()
-        return Out(r.message, error = !r.ok, summary = ui.get("phone_log_clipboard_read", "读剪贴板"), decision = if (r.ok) "ok" else "failed") // l10n:keep test default
-    }
-
-    // ── Screens ─────────────────────────────────────────────────────────────────────
-
     private fun unavailable(screen: PhoneScreen): String = when (screen) {
         PhoneScreen.BACKGROUND -> env.backgroundUnavailable()
         PhoneScreen.MAIN -> when (env.a11yState()) {
@@ -820,7 +788,7 @@ class PhoneCore(
             else -> {
                 env.notifyFix("a11y")
                 // l10n:keep agent tool result
-                "无障碍没开，暂时看不了屏幕：已请用户在 系统设置 → 无障碍 里打开「DSH 手机操控」，打开后再读屏就行。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
+                "无障碍没开，暂时看不了屏幕：已请用户在 系统设置 → 无障碍 里打开「AI世界手机端 手机操控」，打开后再读屏就行。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
             }
         }
     }
@@ -882,7 +850,7 @@ class PhoneCore(
 
     private fun locked(summary: String) =
         // l10n:keep agent tool result
-        Out("手机锁着屏，DSH 不在锁屏状态下操作。请用户解锁后再说一声。", error = true, summary = summary, decision = "refused:locked")
+        Out("手机锁着屏，AI世界手机端 不在锁屏状态下操作。请用户解锁后再说一声。", error = true, summary = summary, decision = "refused:locked")
 
     /** Every returned observation passes the final read policy before a driver candidate is
      * committed. This also covers post-action and stale-refresh frames, not just screen(). */
@@ -1345,7 +1313,7 @@ class PhoneCore(
         val reason = a.str("reason") ?: return Out("handoff 需要 reason：一句话告诉用户要做什么。", error = true)
         val gate = env.gate() ?: return Out(
             // l10n:keep agent tool result
-            "现在没办法把手机交给用户（DSH 不能发通知，悬浮条也没开）。直接在回复里告诉用户要做什么。",
+            "现在没办法把手机交给用户（AI世界手机端 不能发通知，悬浮条也没开）。直接在回复里告诉用户要做什么。",
             error = true,
             summary = ui.get("phone_log_handoff", "交还用户"), // l10n:keep test default
             decision = "refused:no-gate",

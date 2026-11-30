@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "dsh-go ui.json v1",
-  "description": "Declarative layout of the dsh-go phone app's native screens. Strict JSON, at most 64 KiB. Limits that JSON Schema cannot express (at most 3 custom header buttons, labels cut to length, reserved shortcuts) are listed under x-dsh-go and enforced by scripts/check.mjs and the app.",
+  "title": "AI世界手机端 ui.json v1",
+  "description": "Declarative layout of the AI世界手机端 phone app's native screens. Strict JSON, at most 64 KiB. Limits that JSON Schema cannot express (at most 3 custom header buttons, labels cut to length, reserved shortcuts) are listed under x-dsh-go and enforced by scripts/check.mjs and the app.",
   "type": "object",
   "required": ["version"],
   "properties": {
@@ -154,7 +154,7 @@
         "session-detail", "artifacts", "files", "terminal", "export", "jobs", "plan-goal", "skills",
         "subagents", "reference", "schedules", "permission", "agent-presets", "models", "subagent-settings",
         "agent-loop", "shell-settings", "web-search", "plugins", "plugin-inventory", "cordis", "agent-team",
-        "cot-translation", "voice-input", "forum", "community", "ds-bot", "share-profile", "search",
+        "cot-translation", "voice-input", "share-profile", "search",
         "notifications", "workspaces", "general", "account", "remote", "phone", "system-actions", "engine", "diagnostics", "web",
         "new-chat", "settings"
       ]

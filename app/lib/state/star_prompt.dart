@@ -4,7 +4,7 @@
 // hours of use, each time in other words (the last says it is the last), and
 // that is all.
 //
-// Off unless the build says `--dart-define=DSH_STAR_PROMPT=true`: off, nothing
+// Disabled for this distribution. While disabled, nothing
 // here runs (no counting, no preferences). What is kept on the phone, in one
 // SharedPreferences entry, is only what the rules need; whether the person did
 // star the project is never known nor asked.
@@ -19,22 +19,19 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../phone/phone_channel.dart' show PhoneTaskStatus;
 import '../pets/pet_signals.dart' show petFocusProvider, petPendingProvider;
-import '../update/update_config.dart' show updateRepo;
 import 'draft_store.dart';
 import 'notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
 import 'phone_state.dart' show phoneChannelProvider;
 import 'sessions_state.dart' show currentSessionProvider;
 import 'voice_state.dart';
 
-/// The release switch: `--dart-define=DSH_STAR_PROMPT=true` on the public build.
-const starPromptEnabled = bool.fromEnvironment('DSH_STAR_PROMPT');
+const starPromptEnabled = false;
 
 /// The switch as the app reads it (tests turn it on).
 final starPromptGateProvider = Provider<bool>((ref) => starPromptEnabled);
 
-/// Where 「去 GitHub 点 Star」 goes: the public repository's page (its releases
-/// are the app's updates).
-final starProjectPage = Uri.https('github.com', '/$updateRepo');
+/// This distribution does not configure a project page for the star prompt.
+final starProjectPageProvider = Provider<Uri?>((ref) => null);
 
 /// The numbers behind the prompt, with their reasons in the design note.
 abstract final class StarPromptRules {

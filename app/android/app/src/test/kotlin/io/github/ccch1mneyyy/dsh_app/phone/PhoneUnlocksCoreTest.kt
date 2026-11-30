@@ -5,18 +5,16 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 
-/**
- * 解除限制 through the real PhoneCore: a password typed once allowed never shows its value in the
- * action log or the status line, and a handoff after a hard refusal names the rule on its card.
- */
+/** Exercises fixed restrictions and handoff reasons through the real PhoneCore. */
 class PhoneUnlocksCoreTest {
     private val tasks = PhoneTasks()
-    private var policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+    private var policies = PhonePolicies(builtInPackages = listOf("example.app"))
     private val handoffs = mutableListOf<HandoffCause?>()
     private val statuses = mutableListOf<String?>()
     private var field = TargetInfo("s1", 1, "输入框", "支付密码", "example.app", "Example", true, true, true)
     private var foreground = "example.app"
     private var writes = 0
+    private val keys = mutableListOf<PhoneAction.Key>()
     private val log = ActionLog()
 
     private val driver = object : PhoneDriver {
@@ -26,7 +24,10 @@ class PhoneUnlocksCoreTest {
         override fun observe(detail: Boolean, image: Boolean) = ScreenSnapshot("s2", "Example", "Example", foreground)
         override fun collect(screenId: String, listElementId: Int, maxPages: Int, until: String?) = error("unexpected collect")
         override fun target(screenId: String, elementId: Int) = field.copy(screenId = screenId, elementId = elementId, packageName = foreground)
-        override fun perform(action: PhoneAction): ActionResult { writes++; return ActionResult(true, "done") }
+        override fun perform(action: PhoneAction): ActionResult {
+            if (action is PhoneAction.Key) keys += action else writes++
+            return ActionResult(true, "done")
+        }
         override fun open(target: PhoneAppIdentity) = error("unexpected open")
     }
 
@@ -68,15 +69,14 @@ class PhoneUnlocksCoreTest {
         assertTrue(entry.summary.contains(SafetyRules.MASK))
     }
 
-    @Test fun anAllowedPasswordIsTypedWithItsValueNowhereButTheField() {
-        policies = policies.copy(unlocks = PhoneUnlocks(secretFields = true))
-        assertFalse(type("135790").isError)
-        assertEquals(1, writes)
+    @Test fun legacySecretUnlockCannotTypeOrRevealTheValue() {
+        policies = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("secretFields" to true)), policies)
+        assertTrue(type("135790").isError)
+        assertEquals(0, writes)
         val entry = log.last()!!
-        assertEquals("allowed", entry.decision)
+        assertEquals("refused:secret-field", entry.decision)
         assertTrue(entry.summary.contains(SafetyRules.MASK))
         assertFalse(entry.summary.contains("135790"))
-        assertTrue(statuses.filterNotNull().isNotEmpty())
         assertTrue(statuses.filterNotNull().none { it.contains("135790") })
     }
 
@@ -121,14 +121,25 @@ class PhoneUnlocksCoreTest {
         assertEquals(listOf<HandoffCause?>(null), handoffs)
     }
 
-    @Test fun liftedSystemPagesAreDrivenAndLoggedAsUsual() {
-        policies = policies.copy(unlocks = PhoneUnlocks(systemPages = true))
+    @Test fun legacySystemUnlockCannotDriveTheSystemPage() {
+        policies = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("systemPages" to true)), policies)
         foreground = "com.android.settings"
         field = TargetInfo("s1", 1, "开关", "蓝牙", "com.android.settings", "设置", false, false, false)
-        assertFalse(tap().isError)
-        assertEquals(1, writes)
+        assertTrue(tap().isError)
+        assertEquals(0, writes)
         val entry = log.last()!!
-        assertEquals("allowed", entry.decision)
+        assertEquals("refused:system-page", entry.decision)
         assertEquals("设置", entry.app)
     }
+    @Test fun backAndHomeStillReachTheDriverInAnUnapprovedApp() {
+        foreground = "com.example.unapproved"
+        for ((wire, key) in listOf("back" to PhoneAction.GlobalKey.BACK, "home" to PhoneAction.GlobalKey.HOME)) {
+            assertTrue(tap().isError)
+            assertFalse(core.call(PhoneToolCatalog.KEY, mapOf("key" to wire)).isError)
+            assertEquals(PhoneAction.Key("s0", key), keys.last())
+        }
+        assertEquals(2, keys.size)
+        assertEquals(0, writes)
+    }
+
 }

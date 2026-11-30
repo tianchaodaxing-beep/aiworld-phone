@@ -129,7 +129,7 @@ void main() {
       final api = FakeForumApi(signedIn: true);
       await pumpPage(tester, const ForumTopicPage(topicId: 101), forumOverrides(api, auth: signedInAuth));
       expect(find.text('分享一个联网搜索插件，装上就能查实时资料'), findsWidgets);
-      expect(find.text('ModSearch 联网搜索'), findsOneWidget);
+      expect(find.text('ModSearch 联网搜索'), findsNothing);
 
       await tester.tap(find.byTooltip('点赞').first);
       await settle(tester);
@@ -171,7 +171,7 @@ void main() {
       expect(find.text('后面的第 3 条'), findsOneWidget);
     });
 
-    testWidgets('signed out: liking asks to sign in; 安装 hands the share link on', (tester) async {
+    testWidgets('signed out: liking asks to sign in and hosted sharing cannot install', (tester) async {
       ShareLink? installed;
       await pumpPage(tester, const ForumTopicPage(topicId: 101), [
         ...forumOverrides(FakeForumApi()),
@@ -181,9 +181,8 @@ void main() {
         }),
       ]);
       expect(find.text('登录后回复'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, '安装'));
-      await settle(tester);
-      expect(installed?.code, samplePluginLink().code);
+      expect(find.widgetWithText(FilledButton, '安装'), findsNothing);
+      expect(installed, isNull);
       await tester.tap(find.byTooltip('点赞').first);
       await settle(tester);
       expect(find.text('登录论坛'), findsOneWidget);
@@ -212,14 +211,15 @@ void main() {
 
     String body(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
-    testWidgets('附上分享码 takes the share link from the clipboard', (tester) async {
+    testWidgets('附上分享码 rejects the retired hosted link on the clipboard', (tester) async {
       final link = samplePluginLink();
       mockClipboard(tester, '来自 dsh-go 的分享：${link.webLink} 点开就能装');
       await openReply(tester, FakeForumApi(signedIn: true));
       await tester.enterText(find.byType(TextField), '推荐这个');
       await tester.tap(find.text('附上分享码'));
       await settle(tester);
-      expect(body(tester), '推荐这个\n[插件：ModSearch 联网搜索](${link.webLink})\n');
+      expect(body(tester), '推荐这个');
+      expect(find.text('先在分享里复制分享码'), findsOneWidget);
     });
 
     testWidgets('without a share link on the clipboard it says where to get one', (tester) async {

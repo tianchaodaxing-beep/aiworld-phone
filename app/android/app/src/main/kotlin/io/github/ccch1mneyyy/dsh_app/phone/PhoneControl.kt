@@ -23,7 +23,6 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.notify.LiveActivity
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.A11yKeeper
-import io.github.ccch1mneyyy.dsh_app.phone.a11y.MlKitLocalOcr
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundControl
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPreview
@@ -364,7 +363,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         background.onPreviewChanged = { main.post { preview.refresh() } }
         background.localOcrAllowed = { target ->
             isEnabled() && !isLocked() && target.packageName != app.packageName &&
-                target.packageName !in policies().denyPackages
+                policies().allows(target.packageName)
         }
         (app as? Application)?.let { AppVisibility.register(it) }
         tasks.addListener { onTask(it) }
@@ -402,22 +401,18 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     /** Construction only, before any registry/worker can read the published cache. */
     private fun readPolicies(): PhonePolicies {
+        val defaults = PhonePolicies(builtInPackages = systemCalendarAndClock())
         val stored = prefs.getString(K_POLICIES, null)
         return try {
-            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> })
+            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> }, defaults)
         } catch (_: Exception) {
-            PhonePolicies()
+            defaults
         }
     }
 
     fun setPolicies(map: Map<*, *>?): Boolean {
-        applyLocalOcrPolicyUpdate(map,
-            publish = { MlKitLocalOcr.get(app).setEnabled(it) },
-            commit = { app.getSharedPreferences(MlKitLocalOcr.PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(MlKitLocalOcr.KEY, it).commit() },
-        )?.let { return it }
-        // Partial updates keep what they don't mention (the 免确认 switch sends only its flag).
-        // 解除限制 is refused while any task, selected or not, may still act; restoring never is.
+        if (map?.containsKey(LOCAL_OCR_POLICY_FIELD) == true) return false
+        if (map?.containsKey("unlocks") == true || map?.get("confirmMode") == "always") return false
         val p = sessions.updatePolicies(map, { policiesCache }, { policiesCache = it }) ?: return false
         // The plugin serializes setters on its IO executor; never hold admission over preferences IO.
         prefs.edit().putString(K_POLICIES, Json.write(p.toMap())).apply()
@@ -428,12 +423,26 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun policiesMap(): Map<String, Any?> {
         val p = policies()
         val labels = LinkedHashMap<String, String>()
-        for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.alwaysAllowPackages +
-                PhonePolicies().denyPackages + PhonePolicies().confirmEveryWritePackages).distinct()) {
+        for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.builtInPackages).distinct()) {
             label(pkg)?.let { labels[pkg] = it }
         }
-        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies().toMap(),
-            LOCAL_OCR_POLICY_FIELD to MlKitLocalOcr.get(app).enabled)
+        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies(builtInPackages = p.builtInPackages).toMap(),
+            LOCAL_OCR_POLICY_FIELD to false)
+    }
+
+    /** Only system applications that Android advertises as a calendar or clock. */
+    private fun systemCalendarAndClock(): List<String> {
+        val selectors = listOf(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+            Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI),
+            Intent(android.provider.AlarmClock.ACTION_SET_ALARM),
+            Intent(android.provider.AlarmClock.ACTION_SET_TIMER),
+            Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
+        )
+        val flags = android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
+        return selectors.flatMap { intent ->
+            app.packageManager.queryIntentActivities(intent, flags).mapNotNull { it.activityInfo?.packageName }
+        }.distinct()
     }
 
     private fun label(pkg: String): String? = try {
@@ -464,7 +473,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return try {
             PhoneGuest.writeFiles(rootfs, app.assets.open("phone/skills.mjs").bufferedReader().use { it.readText() })
             tasks.clearStop()
-            val ep = bridge.start(withTcp = prefs.getBoolean(K_TCP_FALLBACK, false))
+            val ep = bridge.start()
             PhoneGuest.writeConfig(rootfs, ep)
             refreshScreenOff()
             emitStatus()
@@ -485,33 +494,13 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         stopBridge()
     }
 
-    /**
-     * DSH printed its login line, so every plugin (including the MCP client's first connection)
-     * has loaded. No authenticated connection 5 s later means the guest couldn't reach the abstract socket:
-     * open the loopback fallback now (the client's reconnect re-reads bridge.json) and keep it on
-     * for later launches.
-     */
+    /** Give the guest time to initialize its MCP client before logging a failure. */
     fun onEngineReady() {
-        // Grace period: the client's first connection normally lands before the login line anyway.
-        ticker.schedule({ checkReached() }, 5, TimeUnit.SECONDS)
-    }
-
-    private fun checkReached() {
-        if (!bridge.listening || bridge.authenticatedConnections > 0) return
-        val ep = bridge.endpoint ?: return
-        if (ep.tcpPort != null) {
-            logger("[dsh-app] phone control: DSH did not connect to the phone bridge (unix socket nor loopback)")
-            return
-        }
-        logger("[dsh-app] phone control: DSH did not reach the unix socket; adding the loopback fallback")
-        try {
-            val next = bridge.addTcp() ?: return
-            rootfs?.let { PhoneGuest.writeConfig(it, next) }
-            prefs.edit().putBoolean(K_TCP_FALLBACK, true).apply()
-        } catch (e: Exception) {
-            logger("[dsh-app] phone control: loopback fallback failed: ${e.message}")
-        }
-        emitStatus()
+        ticker.schedule({
+            if (bridge.listening && bridge.authenticatedConnections == 0) {
+                logger("[dsh-app] phone control: DSH did not reach the abstract socket")
+            }
+        }, 5, TimeUnit.SECONDS)
     }
 
     fun onEngineStopped() {
@@ -1137,9 +1126,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun system(): SystemApi = system
 
-    override fun androidShell(): PhoneShellExecutor = PhoneShellExecutor { ownerId, command, timeoutMs, live, confirm ->
-        shell.execute(ownerId, command, timeoutMs, live, confirm)
-    }
+    override fun androidShell(): PhoneShellExecutor? = null
 
     override fun zone(): ZoneId = ZoneId.systemDefault()
 
@@ -1172,7 +1159,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         /** Only master preference publication and the keeper's final settings writes share this lock. */
         internal val keeperSwitchLock = Any()
         private const val K_POLICIES = "policies"
-        private const val K_TCP_FALLBACK = "tcpFallback"
         private const val CHANNEL_FIX = "dsh-phone-fix"
         private const val NOTIFY_FIX_ID = 4099
 

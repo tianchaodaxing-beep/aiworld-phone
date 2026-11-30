@@ -4,6 +4,7 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/ui/plugins/installed_tab.dart';
+import 'package:dsh_app/ui/plugins/market_tab.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -57,11 +58,11 @@ void main() {
   });
   tearDown(() => client.close());
 
-  Future<ProviderContainer> pump(WidgetTester tester) async {
+  Future<ProviderContainer> pump(WidgetTester tester, {PluginsTab initialTab = PluginsTab.installed}) async {
     usePhoneView(tester);
     await tester.pumpWidget(
       testApp(
-        const PluginsScreen(),
+        PluginsScreen(initialTab: initialTab),
         overrides: [...pluginOverrides(fakeHost(client)), nativeBridgeProvider.overrideWithValue(bridge)],
       ),
     );
@@ -187,7 +188,7 @@ void main() {
     expect(next.carrier.argsOf('pluginManager/setBundleEnabled'), isEmpty);
   });
 
-  testWidgets('an actually empty installed list keeps its browse action', (tester) async {
+  testWidgets('an empty installed list omits the disabled market button', (tester) async {
     carrier.handlers['pluginManager/listBundles'] = (_) => <Object?>[];
     await pump(tester);
     expect(find.text(appL10n.pluginsNoThirdParty), findsOneWidget);
@@ -195,23 +196,28 @@ void main() {
     expect(find.text(appL10n.pluginsNoMatchingPlugins), findsOneWidget);
     await tester.tap(find.byIcon(AppIcons.clear));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(appL10n.pluginsBrowseMarket));
-    await tester.pumpAndSettle();
-    expect(find.text('novel-writer'), findsOneWidget);
+    expect(find.text(appL10n.pluginsNoThirdParty), findsOneWidget);
+    final market = find.widgetWithText(OutlinedButton, appL10n.pluginsBrowseMarket);
+    expect(market, findsNothing);
+    expect(find.byType(MarketSliver), findsNothing);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
   });
 
-  testWidgets('installed query is separate from market search and disposes on tab exit', (tester) async {
-    await pump(tester);
-    await _query(tester, 'memo');
-    await tester.tap(find.text(appL10n.pluginsMarketTitle));
-    await tester.pumpAndSettle();
+  testWidgets('a stale market entry opens installed search and leaves no market state', (tester) async {
+    await pump(tester, initialTab: PluginsTab.market);
+    expect(find.text(appL10n.pluginsMarketTitle), findsNothing);
+    expect(find.byType(MarketSliver), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-    await _query(tester, 'novel');
-    await tester.tap(find.text(appL10n.commonInstalled).first);
+    await _query(tester, 'memo');
+    expect(_shown(tester), {'memo-box'});
+
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
+    await pump(tester, initialTab: PluginsTab.market);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(_shown(tester), {'memo-box', 'approval-gate', 'sleeping-addon', '@deepseek-ai/search'});
-    await tester.pumpWidget(const SizedBox());
+    expect(find.byType(MarketSliver), findsNothing);
+    expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show MissingPluginException, appFlavor;
@@ -20,13 +19,11 @@ import 'android_features.dart' show operatingSystemProvider;
 import 'app_info.dart';
 import 'artifacts.dart';
 
-/// In-app updates: daily check of our release copy and GitHub Releases (with
-/// mirror fallback), a delta patch or the whole APK with resume, SHA-256
-/// check, PackageInstaller install. Conventions in `docs/release.md`.
+/// In-app updates: signed manifests, verified APK downloads, and PackageInstaller.
 
 // ── Seams (tests override these) ─────────────────────────────────────────────
 
-final updateHttpProvider = Provider<UpdateHttp>((ref) => IoUpdateHttp());
+final updateHttpProvider = Provider<UpdateHttp>((ref) => const IoUpdateHttp(followRedirects: false));
 final updateInstallerProvider = Provider<UpdateInstaller>((ref) => const ChannelUpdateInstaller());
 final privilegedInstallerProvider = Provider<PrivilegedInstaller>((ref) => const ChannelPrivilegedInstaller());
 final updateSourcesProvider = Provider<UpdateSources>((ref) => defaultUpdateSources());
@@ -315,9 +312,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   static const _skippedKey = 'update_skipped_version';
   static const _checkedKey = 'update_last_checked';
   static const _attemptKey = 'update_last_attempt';
-  static const _endpointKey = 'update_endpoint';
-  static const _mirrorKey = 'update_mirror';
-  static const _latestKey = 'update_latest';
+  static const _latestKey = 'aiworld_signed_update_latest';
   static const _installedKey = 'update_installed_sha256';
   static const _patchFailedKey = 'update_patch_failed';
 
@@ -336,10 +331,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   /// Bumped per download and install attempt: a late answer from an abandoned
   /// one, or a check that started before it, can't change what it works on.
   int _run = 0;
-
-  /// What a check on the beta channel calls itself: the installed version,
-  /// build and ABI once the native side said them.
-  String _userAgent = updaterUserAgent(version: AppInfo.version.split('+').first);
 
   bool get _noticeOnly => ref.read(operatingSystemProvider) == 'ohos';
 
@@ -388,16 +379,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
     if (!ref.mounted) return;
     _prefs = prefs;
-    if (app?.versionName case final name?) {
-      _userAgent = updaterUserAgent(version: name, build: app?.versionCode, abi: app?.androidAbi);
-    }
     final current = AppVersion.tryParse(app?.versionName)?.withBuild(app?.versionCode) ?? state.current;
     final flavor = ApkFlavor.fromName(ref.read(updateFlavorNameProvider)) ?? ApkFlavor.fromAbi(app?.abi);
-    ReleaseInfo? cached;
-    try {
-      final raw = prefs.getString(_latestKey);
-      if (raw != null) cached = parseUpdateManifest(jsonDecode(raw));
-    } catch (_) {}
+    final cached = await _loadSignedOffer(prefs);
+    if (!ref.mounted) return;
     final latest = cached != null && cached.version.isNewerThan(current) ? cached : null;
     if (latest == null) {
       // Updated (or nothing pending): drop the offer and any leftover APK.
@@ -540,6 +525,18 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     );
   }
 
+  UpdateChecker get _checker => UpdateChecker(http: _http, sources: ref.read(updateSourcesProvider));
+
+  Future<ReleaseInfo?> _loadSignedOffer(SharedPreferences prefs) async {
+    final raw = prefs.getString(_latestKey);
+    if (raw == null) return null;
+    try {
+      return await _checker.verify(SignedUpdateManifest.decode(raw));
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> _loadNotice(SharedPreferences prefs) async {
     var current = state.current;
     try {
@@ -558,11 +555,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
     if (!ref.mounted) return;
     _prefs = prefs;
-    ReleaseInfo? cached;
-    try {
-      final raw = prefs.getString(_latestKey);
-      if (raw != null) cached = parseUpdateManifest(jsonDecode(raw));
-    } catch (_) {}
+    final cached = await _loadSignedOffer(prefs);
+    if (!ref.mounted) return;
     final latest = cached != null && cached.version.isNewerThan(current) ? cached : null;
     if (latest == null) unawaited(prefs.remove(_latestKey));
     final checked = prefs.getInt(_checkedKey);
@@ -654,15 +648,12 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     final run = _run;
     final prefs = _prefs;
     final now = _now();
-    final checker = UpdateChecker(http: _http, sources: ref.read(updateSourcesProvider), userAgent: _userAgent);
-    final result = await checker.check(preferred: prefs?.getString(_endpointKey));
+    final result = await _checker.check();
     if (!ref.mounted) return UpdateCheckPhase.idle;
     unawaited(prefs?.setInt(_attemptKey, now.millisecondsSinceEpoch));
     switch (result) {
-      case CheckFound(:final release, :final endpoint):
-        unawaited(prefs?.setString(_endpointKey, endpoint.id));
-        if (endpoint.mirrorId case final mirror?) unawaited(prefs?.setString(_mirrorKey, mirror));
-        var offer = release.version.isNewerThan(state.current) ? release : null;
+      case CheckFound(:final release, :final signed):
+        final offer = release.version.isNewerThan(state.current) ? release : null;
         final answer = _compare(state.latest, offer);
         final changed = answer == _Answer.changed;
         if (changed && (run != _run || state.busy)) {
@@ -672,11 +663,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
           state = state.copyWith(check: state.hasUpdate ? UpdateCheckPhase.available : UpdateCheckPhase.upToDate);
           return state.check;
         }
-        // An answer without this APK's digest doesn't forget the one known.
-        if (answer == _Answer.same) offer = _keepDigest(offer);
         unawaited(prefs?.setInt(_checkedKey, now.millisecondsSinceEpoch));
-        if (offer case final offer?) {
-          unawaited(prefs?.setString(_latestKey, jsonEncode(offer.toManifestJson())));
+        if (offer != null) {
+          unawaited(prefs?.setString(_latestKey, signed.encode()));
         } else {
           unawaited(prefs?.remove(_latestKey));
         }
@@ -715,15 +704,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     return _Answer.same;
   }
 
-  /// [offer] (the same APK as on screen) with the digest on screen when it
-  /// names none itself.
-  ReleaseInfo? _keepDigest(ReleaseInfo? offer) {
-    final flavor = state.flavor;
-    final known = state.asset?.sha256;
-    if (offer == null || flavor == null || known == null || offer.apkFor(flavor)?.sha256 != null) return offer;
-    return offer.withApkSha256(flavor, known);
-  }
-
   /// The offer on screen now names another digest for the same version and
   /// file. Nothing downloaded or verified under the old one goes to the
   /// installer: a running download or install finds out at its next step,
@@ -748,22 +728,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     if (ref.mounted && run == _run) {
       state = state.copyWith(task: UpdateTaskPhase.failed, problem: () => UpdateProblem.checksum);
     }
-  }
-
-  /// Pins [sha256], which a download took from `SHA256SUMS`, to the offer on
-  /// screen and in the cache: from here on what is shown, verified and
-  /// installed is one (version, file, digest). False when the offer meanwhile
-  /// names another digest for this file, or is no longer this file.
-  bool _pin(AppVersion version, String asset, String sha256) {
-    final latest = state.latest;
-    final flavor = state.flavor;
-    if (latest == null || flavor == null || !_offers(state, version, asset)) return false;
-    final named = state.asset!.sha256;
-    if (named != null) return named == sha256;
-    final pinned = latest.withApkSha256(flavor, sha256);
-    state = state.copyWith(latest: () => pinned);
-    unawaited(_prefs?.setString(_latestKey, jsonEncode(pinned.toManifestJson())));
-    return true;
   }
 
   static Future<void> _deleteQuietly(File file) async {
@@ -825,21 +789,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     if (!owns()) return;
 
     final sources = ref.read(updateSourcesProvider);
-    final mirror = _prefs?.getString(_mirrorKey);
-    var sha256 = asset.sha256;
-    if (sha256 == null) {
-      final sums = release.checksumsUrl ?? githubReleaseAsset(release.tag, checksumsName);
-      sha256 = await fetchSha256FromSums(_http, sources.downloadUrls([sums], preferredMirror: mirror), asset.name);
-      if (!owns()) return;
-      // A check answering meanwhile may have named another digest for this
-      // file: neither is downloaded against the other.
-      if (sha256 != null && !_pin(release.version, asset.name, sha256)) return fail(UpdateProblem.checksum);
-      if (cancel.isCancelled) {
-        state = state.copyWith(task: UpdateTaskPhase.idle);
-        return;
-      }
-      if (sha256 == null) return fail(UpdateProblem.noChecksum);
-    }
+    final sha256 = asset.sha256;
+    if (sha256 == null) return fail(UpdateProblem.noChecksum);
 
     final Directory dir;
     try {
@@ -877,11 +828,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       if (owns()) state = state.copyWith(task: UpdateTaskPhase.verifying);
     }
 
-    // A file of this release: where the manifest puts it, then the GitHub
-    // release asset through every mirror.
-    List<DownloadUrl> urls(Uri own, String name) =>
-        sources.downloadUrls([own, githubReleaseAsset(release.tag, name)], preferredMirror: mirror);
-
     // An APK already here (built or downloaded before) is checked and kept.
     var outcome = patch != null && base != null && !await File('${dir.path}/${asset.name}').exists()
         ? await downloader.downloadPatched(
@@ -890,7 +836,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
             fileName: asset.name,
             sha256: sha256,
             // Next to the APK, wherever that is.
-            urls: urls(asset.url.resolve(patch.name), patch.name),
+            urls: sources.downloadUrls([asset.url.resolve(patch.name)]),
             expectedSize: asset.size,
             cancel: cancel,
             onProgress: onProgress,
@@ -914,7 +860,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     outcome ??= await downloader.download(
       fileName: asset.name,
       sha256: sha256,
-      urls: urls(asset.url, asset.name),
+      urls: sources.downloadUrls([asset.url]),
       expectedSize: asset.size,
       cancel: cancel,
       onProgress: onProgress,
@@ -929,9 +875,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       return fail(UpdateProblem.checksum);
     }
     switch (outcome) {
-      case DownloadDone(:final file, :final from):
+      case DownloadDone(:final file):
         _apk = _ReadyApk(file: file, version: release.version, asset: asset.name, sha256: sha256);
-        if (from?.mirrorId case final id?) unawaited(_prefs?.setString(_mirrorKey, id));
         state = state.copyWith(task: UpdateTaskPhase.ready, apkHere: true);
       case DownloadCancelled():
         state = state.copyWith(task: UpdateTaskPhase.idle, received: 0);
@@ -974,12 +919,12 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     return _installer.openWithSystemInstaller(apk.file.path);
   }
 
-  /// 「导出安装包」: copies the verified download into `Download/DSH-Go`, so it can
+  /// 「导出安装包」: copies the verified download into `Download/AIWorld-Phone`, so it can
   /// be signed and installed by hand — the way out for a phone whose system
   /// refuses a first install (a vendor block) and whose owner signs it with
   /// MT Manager or the like.
   ///
-  /// Returns where it landed (`Download/DSH-Go/dsh-go-1.2.0-arm64.apk`), null
+  /// Returns where it landed (`Download/AIWorld-Phone/aiworld-phone-1.2.0-arm64.apk`), null
   /// when there is nothing to copy or the copy failed. A package signed by hand
   /// is one no later update can cover: the signature check stays, so that phone
   /// goes on signing and installing every version itself.
@@ -987,12 +932,14 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     if (_noticeOnly) return null;
     final apk = _apk;
     if (!ref.mounted || apk == null || state.busy || !apk.isFile(state)) return null;
+    final flavor = state.flavor;
+    if (flavor == null) return null;
     final files = ref.read(filesChannelProvider);
     try {
       if (!await apk.file.exists()) return null;
       return await files.saveToDownloads(
         apk.file.path,
-        name: apk.asset,
+        name: apkAssetName(apk.version, flavor),
         mime: 'application/vnd.android.package-archive',
       );
     } catch (_) {

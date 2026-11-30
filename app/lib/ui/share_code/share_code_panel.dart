@@ -75,7 +75,7 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
   void _encode() {
     _code = encodeShareCode(widget.payload);
     final inline = ShareLink.inline(widget.payload.kind, _code);
-    _fits = widget.webLink != null || inline.webLink.length <= maxInlineLinkChars;
+    _fits = widget.webLink != null || inline.outgoingLink.length <= maxInlineLinkChars;
     _link = _fits ? inline : null;
   }
 
@@ -98,7 +98,7 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
   }
 
   /// The link that goes out: [ShareCodePanel.webLink], else the code's.
-  String? get _web => widget.webLink ?? _link?.webLink;
+  String? get _web => widget.webLink ?? _link?.outgoingLink;
 
   String get _shareText {
     final what = widget.payload is PluginShare ? appL10n.pluginsPluginShareTitle : appL10n.pluginsProfileTitle;
@@ -211,12 +211,15 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!_fits) ...[
-          _GistLink(
-            fileName: _fileName,
-            fileText: () => encodeShareFile(widget.payload, code: _code),
-            made: hasLink,
-            onMade: _gistMade,
-          ),
+          if (hasShareLanding)
+            _GistLink(
+              fileName: _fileName,
+              fileText: () => encodeShareFile(widget.payload, code: _code),
+              made: hasLink,
+              onMade: _gistMade,
+            )
+          else
+            Text(l10n.pluginsTooLargeShareFile, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 20),
         ],
         ShareActionRow(

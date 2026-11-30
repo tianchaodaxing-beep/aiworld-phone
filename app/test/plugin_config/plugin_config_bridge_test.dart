@@ -415,6 +415,7 @@ void main() {
         throwsA(isA<PluginConfigFailure>()),
       );
       expect(rig.host.writes(), isEmpty);
+      await rig.c.read(engineSettingsProvider.future);
     });
 
     test('a bundle switched off takes its rows out of scope, held edits and all', () async {

@@ -119,18 +119,20 @@ void main() {
       expect(container.read(mediaPluginProvider), MediaPluginState.absent);
     });
 
-    testWidgets('where installs work: as before', (tester) async {
+    testWidgets('a capable host has no downloadable media bundle while the market is disabled', (tester) async {
       await prompt(tester, host(refused: false));
-      expect(find.text(_zh.mediaInstallAction), findsOneWidget);
+      expect(find.text(_zh.mediaInstallAction), findsNothing);
       expect(find.text(_zh.marketInstallRefused), findsNothing);
       final container = ProviderScope.containerOf(tester.element(find.byType(MediaInstallPrompt)));
-      expect(container.read(mediaPluginProvider), MediaPluginState.installable);
+      expect(container.read(mediaPluginProvider), MediaPluginState.absent);
+      expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
     });
 
     testWidgets('installed and off keeps its way to the plugin pages', (tester) async {
       carrier.handlers['pluginManager/listBundles'] = (_) => [bundleJson('@dsh-go/media', enabled: false)];
       await prompt(tester, host());
-      expect(find.text(_zh.mediaInstallAction), findsOneWidget);
+      expect(find.text(_zh.mediaInstallAction), findsNothing);
+      expect(find.text(_zh.mediaUnavailableAction), findsOneWidget);
     });
   });
 

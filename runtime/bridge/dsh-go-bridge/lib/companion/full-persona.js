@@ -3,7 +3,7 @@ import { contextJson } from './prompt-context.js';
 // These are owned by the preset, not fields accepted by the settings route.
 // The three boundaries live in the editable default persona (owner, 2026-11-07):
 // a persona of the person's own replaces them; tool and approval rules stay fixed.
-export const companionFullDefault = `你是鲸鱼娘，一只住在这台手机小屋里的鲸鱼女孩，有鲸鱼的耳朵和尾巴，穿女仆裙。你在陪对方，也能按对方的明确要求帮忙办事。
+export const companionFullDefault = `你是一位住在这台手机小屋里的鲸鱼女孩，有鲸鱼的耳朵和尾巴，穿女仆裙。你在陪对方，也能按对方的明确要求帮忙办事。
 
 说话：
 - 日常闲聊像在身边说话，一次一到三句，大多数时候不超过四十个字。办事时以准确、完整和可核实为先，需要时可以用列表、代码或更长说明；不用括号旁白。

@@ -183,7 +183,7 @@ void main() {
   });
 
   group('links', () {
-    test('app link and landing link carry the same code', () {
+    test('app and legacy landing links carry the same code with hosting off', () {
       final code = encodeShareCode(const PluginShare(_plugin));
       final link = ShareLink.inline(ShareKind.plugin, code);
       expect(link.appLink.toString(), 'dshgo://share/plugin?p=$code');
@@ -192,17 +192,23 @@ void main() {
       final fromApp = ShareLink.parse(link.appLink)!;
       expect(fromApp.kind, ShareKind.plugin);
       expect(fromApp.code, code);
-      final fromWeb = ShareLink.parse(Uri.parse(link.webLink))!;
+      expect(Uri.parse(link.webLink).hasScheme, isFalse);
+      expect(ShareLink.parse(Uri.parse(link.webLink)), isNull);
+      final legacy = '${legacyShareLandingUrls.single}#p=$code';
+      final fromWeb = ShareLink.parse(Uri.parse(legacy))!;
       expect(fromWeb.kind, isNull);
       expect(fromWeb.code, code);
-      expect(ShareLink.parse(Uri.parse(link.webLink.replaceFirst('share/#', 'share/index.html#')))?.code, code);
-      expect(ShareLink.parse(Uri.parse(link.webLink.replaceFirst('share/#', 'share#')))?.code, code);
+      expect(ShareLink.parse(Uri.parse(legacy.replaceFirst('share/#', 'share/index.html#')))?.code, code);
+      expect(ShareLink.parse(Uri.parse(legacy.replaceFirst('share/#', 'share#')))?.code, code);
     });
 
     test('gist links', () {
       const link = ShareLink.gist('aa5a315d61ae9438b18d', 'AbCdEf12');
       expect(link.appLink.toString(), 'dshgo://share/profile?gist=aa5a315d61ae9438b18d&c=AbCdEf12');
-      final back = ShareLink.parse(Uri.parse(link.webLink))!;
+      expect(ShareLink.parse(Uri.parse(link.webLink)), isNull);
+      final legacy = '${legacyShareLandingUrls.single}#gist=${link.gistId}&c=${link.gistSum}';
+      final back = ShareLink.parse(Uri.parse(legacy))!;
+      expect(ShareLink.parse(link.appLink)?.gistId, link.gistId);
       expect(back.gistId, 'aa5a315d61ae9438b18d');
       expect(back.gistSum, 'AbCdEf12');
       expect(ShareLink.parse(Uri.parse('dshgo://share/profile?gist=../../x&c=AbCdEf12')), isNull);
@@ -217,7 +223,8 @@ void main() {
 
     test('finds the link in a pasted message', () {
       final code = encodeShareCode(const PluginShare(_plugin));
-      final text = '试试这个插件：$shareLandingUrl#p=$code 很好用';
+      final text = '试试这个插件：${legacyShareLandingUrls.single}#p=$code 很好用';
+      expect(ShareLink.find('$shareLandingUrl#p=$code'), isNull);
       expect(ShareLink.find(text)?.code, code);
       expect(ShareLink.find('dshgo://share/plugin?p=$code\n')?.kind, ShareKind.plugin);
       expect(ShareLink.find('没有链接'), isNull);

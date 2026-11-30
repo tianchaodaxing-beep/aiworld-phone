@@ -115,6 +115,8 @@ void main() {
   });
 
   test('a file replacing the skills root is an explicit read failure, not an addition', () async {
+    final skills = fs.dir(GuestFs.skillsRoot);
+    skills.renameSync('${skills.path}-original');
     writeGuest(fs, GuestFs.skillsRoot, 'not a directory');
     final planned = await plan();
     expect(planned.changes.single.kind, ChangeKind.unavailable);

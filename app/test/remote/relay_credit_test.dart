@@ -8,7 +8,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/star_prompt.dart' show starLinkOpenerProvider;
-import 'package:dsh_app/ui/common/app_sheet.dart' show SheetGroup;
 import 'package:dsh_app/ui/remote/relay_credit.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:flutter/gestures.dart';
@@ -53,11 +52,18 @@ void main() {
     }
   }
 
-  Future<void> pump(WidgetTester tester, {RelayBackend? relay}) async {
+  Future<void> pump(WidgetTester tester, {RelayBackend? relay, bool isolated = true}) async {
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
-        home: const RemoteScreen(),
+        home: isolated
+            ? Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 120, 16, 0),
+                  child: RelayCredit(server: relay?.serverLabel),
+                ),
+              )
+            : const RemoteScreen(),
         brightness: Brightness.light,
         overrides: [
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -129,8 +135,6 @@ void main() {
     return region;
   }
 
-  Finder card(String text) => find.ancestor(of: find.text(text), matching: find.byType(SheetGroup));
-
   testWidgets('reads 服务由 liguobao/ds-harness-remote 提供', (tester) async {
     await pump(tester);
     expect(creditText(tester), startsWith('服务由 liguobao/ds-harness-remote\u2060\uFFFC 提供'));
@@ -173,30 +177,17 @@ void main() {
     await tester.tapAt(Offset(x, line.top - 7));
     await frames(tester, 2);
     expect(opened, hasLength(1));
-    await tester.tapAt(Offset(x, line.bottom + 20));
+    await tester.tapAt(Offset(x, line.bottom + 7));
     await frames(tester, 2);
     expect(opened, hasLength(2));
   });
 
   testWidgets('the tap area is 48dp tall and overlaps no other control', (tester) async {
     await pump(tester);
-    final relayCard = tester.getRect(card('登录 DSH Remote'));
-    // One button per sign-in provider; the lowest one sits nearest the credit line.
-    final signIn = tester.getRect(find.byWidgetPredicate((w) => w is FilledButton).last);
-    final selfHosted = tester.getRect(find.widgetWithText(TextButton, '自建服务器 · 邮箱登录'));
-    final sshTitle = tester.getRect(find.text('SSH 主机'));
-    final sshCard = tester.getRect(card('添加 SSH 主机'));
     final line = lineRect(tester);
     final name = partRect(tester, 'liguobao/ds-harness-remote');
     final glyph = tester.getRect(find.descendant(of: find.byType(RelayCredit), matching: find.byType(Icon)));
-
-    // Every point from the sign-in button to the SSH card, 1dp apart.
-    final region = linkRegion(tester, signIn.top, sshCard.bottom)!;
-    expect(region.top, greaterThanOrEqualTo(relayCard.bottom), reason: 'stays out of the card');
-    expect(region.bottom, lessThan(sshTitle.top), reason: 'stays out of the next section');
-    for (final (label, rect) in [('sign-in', signIn), ('self-hosted', selfHosted), ('SSH card', sshCard)]) {
-      expect(region.overlaps(rect), isFalse, reason: '$label $rect vs link $region');
-    }
+    final region = linkRegion(tester, line.top - 30, line.bottom + 30)!;
     // Only the name and its glyph across.
     expect(region.left, closeTo(name.left, 1.01));
     expect(region.right, closeTo(glyph.right, 1.01));
@@ -212,32 +203,22 @@ void main() {
     expect(bottom - top, greaterThanOrEqualTo(kMinInteractiveDimension - 0.5));
     expect(bottom - top, lessThanOrEqualTo(kMinInteractiveDimension + 0.5));
 
-    // The neighbours keep their own edges.
-    for (final edge in [
-      Offset(selfHosted.center.dx, selfHosted.bottom - 0.5),
-      Offset(sshCard.center.dx, sshCard.top + 0.5),
-      Offset(signIn.center.dx, signIn.bottom - 0.5),
-    ]) {
-      expect(hitsLink(tester, edge), isFalse, reason: '$edge');
-    }
   });
 
-  testWidgets('the layout is that of a plain footer', (tester) async {
-    await pump(tester);
-    final line = lineRect(tester);
-    // Card → 8 → the line → the section margin (24) → the next section's title.
-    expect(line.top - tester.getRect(card('登录 DSH Remote')).bottom, closeTo(8, 0.01));
-    expect(tester.getRect(find.text('SSH 主机')).top - line.bottom, closeTo(24, 0.01));
-  });
-
-  testWidgets('signing in still opens the sign-in page, not the project', (tester) async {
-    await pump(tester);
-    await tester.tap(find.text('使用 GitHub 登录'));
-    await frames(tester, 3);
-    expect(signInPages, [Uri.parse('https://dsh.r2049.cn/qr/scan/abc')]);
+  testWidgets('the remote page keeps SSH and omits the retired relay footer', (tester) async {
+    await pump(tester, isolated: false);
+    expect(find.byType(RelayCredit), findsNothing);
+    expect(find.text('登录 DSH Remote'), findsNothing);
+    expect(find.text('SSH 主机'), findsOneWidget);
     expect(opened, isEmpty);
-    await tester.tap(find.text('取消'));
-    await frames(tester, 3);
+  });
+
+  testWidgets('the retired relay offers no sign-in route or browser action', (tester) async {
+    await pump(tester, isolated: false);
+    expect(find.text('使用 GitHub 登录'), findsNothing);
+    expect(find.text('自建服务器 · 邮箱登录'), findsNothing);
+    expect(signInPages, isEmpty);
+    expect(opened, isEmpty);
   });
 
   testWidgets('no browser: the address is copied and a line says so', (tester) async {
@@ -293,7 +274,7 @@ void main() {
     // The same reach above and below the line.
     final x = partRect(tester, 'liguobao/ds-harness-remote').center.dx;
     await tester.tapAt(Offset(x, lineRect(tester).top - 7));
-    await tester.tapAt(Offset(x, lineRect(tester).bottom + 20));
+    await tester.tapAt(Offset(x, lineRect(tester).bottom + 7));
     await frames(tester, 2);
     expect(opened, hasLength(3));
   });

@@ -1,7 +1,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
-import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,9 +23,12 @@ void main() {
     usePhoneView(tester);
     await tester.pumpWidget(
       testApp(
-        const PluginsScreen(initialTab: PluginsTab.market),
+        const MarketComponentFixture(),
         brightness: brightness,
-        overrides: pluginOverrides(fakeHost(client), official: () async => officialFixtureMarket()),
+        overrides: [
+          ...pluginOverrides(fakeHost(client), official: () async => officialFixtureMarket()),
+          ...marketFixtureProviders,
+        ],
       ),
     );
     await tester.pumpAndSettle();
@@ -46,11 +48,14 @@ void main() {
             child: MediaQuery.withClampedTextScaling(
               minScaleFactor: 1.3,
               maxScaleFactor: 1.3,
-              child: const PluginsScreen(initialTab: PluginsTab.market),
+              child: const MarketComponentFixture(),
             ),
           ),
         ),
-        overrides: pluginOverrides(fakeHost(client), official: () async => officialFixtureMarket()),
+        overrides: [
+          ...pluginOverrides(fakeHost(client), official: () async => officialFixtureMarket()),
+          ...marketFixtureProviders,
+        ],
       ),
     );
     await tester.pumpAndSettle();

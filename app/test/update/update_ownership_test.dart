@@ -14,7 +14,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/update/installer.dart';
-import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/update_http.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,12 +21,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
-const _sources = UpdateSources(mirrors: [UpdateMirror.github]);
-const _manifest = 'https://github.com/ccch1mneyyy/dsh-go/releases/latest/download/update.json';
+final _sources = signedSources();
+const _manifest = fixtureFeed;
 
 String _apkName(String version) => 'dsh-go-$version-arm64.apk';
 String _apkUrl(String version) =>
-    'https://github.com/ccch1mneyyy/dsh-go/releases/download/v$version/${_apkName(version)}';
+    'https://updates.example.invalid/${_apkName(version)}';
 
 /// Different bytes per version, so the hashes differ too.
 List<int> _apk(String version) => utf8.encode('PK pretend this is DSH $version for arm64');
@@ -82,7 +81,7 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('dsh_update_ownership');
-    http = FakeHttp();
+    http = FakeHttp.signed();
     installer = FakeInstaller();
     SharedPreferences.setMockInitialValues({});
   });
@@ -111,8 +110,8 @@ void main() {
 
   String path(String version) => '${dir.path}/${_apkName(version)}';
   Future<String?> cachedOffer() async {
-    final raw = (await SharedPreferences.getInstance()).getString('update_latest');
-    return raw == null ? null : (jsonDecode(raw) as Map)['version'] as String?;
+    final raw = (await SharedPreferences.getInstance()).getString(signedOfferKey);
+    return raw == null ? null : signedOfferBody(raw)['version'] as String?;
   }
 
   /// 1.2.0 on offer, its download held at the first byte, and a second check

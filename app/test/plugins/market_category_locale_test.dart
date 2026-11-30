@@ -30,7 +30,7 @@ void main() {
               child: const Scaffold(body: CustomScrollView(slivers: [MarketSliver()])),
             ),
           ),
-          overrides: pluginOverrides(fakeHost(client)),
+          overrides: [...pluginOverrides(fakeHost(client)), ...marketFixtureProviders],
         ),
       );
       await tester.pumpAndSettle();

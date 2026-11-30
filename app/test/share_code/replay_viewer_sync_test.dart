@@ -19,7 +19,9 @@ void main() {
     for (final name in ['viewer.js', 'viewer.css', 'viewer.html']) {
       hash.add(utf8.encode(name));
       hash.add([0]);
-      hash.add(utf8.encode(File('../site/share/$name').readAsStringSync()));
+      // Python's text reader normalizes Windows checkouts before hashing.
+      final source = File('../site/share/$name').readAsStringSync().replaceAll('\r\n', '\n');
+      hash.add(utf8.encode(source));
       hash.add([0]);
     }
     hash.close();
@@ -28,17 +30,19 @@ void main() {
 
   test('the inline script is pinned by its hash; nothing loads from outside', () {
     final script = RegExp(r'<script>(.*?)</script>', dotAll: true).firstMatch(replayViewerPage)!.group(1)!;
-    final pinned = base64.encode(sha256.convert(utf8.encode(script)).bytes);
+    final pinned = base64.encode(sha256.convert(utf8.encode(script.replaceAll('\r\n', '\n'))).bytes);
     expect(replayViewerPage, contains("script-src 'sha256-$pinned'"));
     expect(replayViewerPage, contains("connect-src 'none'"));
     expect(replayViewerPage, isNot(contains('src="http')));
     expect(replayViewerPage, isNot(contains('href="http')));
+    expect(replayViewerPage, isNot(contains('github.com/ccch1mneyyy')));
+    expect(replayViewerPage, contains('fileText: embedded, download: false'));
   });
 
   test('a filled page keeps its data inside the data block', () {
     const file = '{"dshgo":2,"kind":"conversation","name":"</script><script>alert(1)</script>","code":"x.y"}';
     final html = conversationHtml(file, title: '<b>标题</b>');
-    expect(html, contains('<title>&lt;b&gt;标题&lt;/b&gt; · DSH Go</title>'));
+    expect(html, contains('<title>&lt;b&gt;标题&lt;/b&gt; · AI世界手机端</title>'));
     final block = RegExp(
       r'<script type="application/json" id="dshgo-data">(.*?)</script>',
       dotAll: true,

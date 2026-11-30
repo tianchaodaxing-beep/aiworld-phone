@@ -899,57 +899,6 @@ enum AppRule {
   normal,
 }
 
-/// Labels for well-known packages, used when the native side sends none:
-/// the apps' own names in the app language.
-Map<String, String> get knownAppLabels => AppLocale.isEnglish ? _knownAppLabelsEn : _knownAppLabelsZh;
-
-// l10n:keep-begin the apps' Chinese names (what Chinese systems show)
-const _knownAppLabelsZh = <String, String>{
-  'com.eg.android.AlipayGphone': '支付宝',
-  'com.unionpay': '云闪付',
-  'com.tencent.mm': '微信',
-  'com.tencent.mobileqq': 'QQ',
-  'com.icbc': '中国工商银行',
-  'com.chinamworld.main': '中国建设银行',
-  'com.android.bankabc': '中国农业银行',
-  'com.chinamworld.bocmbci': '中国银行',
-  'cmb.pb': '招商银行',
-  'com.bankcomm.Bankcomm': '交通银行',
-  'com.yitong.mbank.psbc': '中国邮政储蓄银行',
-  'com.jd.jrapp': '京东金融',
-  'com.taobao.taobao': '淘宝',
-  'com.jingdong.app.mall': '京东',
-  'com.xunmeng.pinduoduo': '拼多多',
-  'com.sankuai.meituan': '美团',
-  'com.autonavi.minimap': '高德地图',
-  'com.ss.android.ugc.aweme': '抖音',
-  'com.xingin.xhs': '小红书',
-  'com.MobileTicket': '铁路12306',
-}; // l10n:keep-end
-
-const _knownAppLabelsEn = <String, String>{
-  'com.eg.android.AlipayGphone': 'Alipay',
-  'com.unionpay': 'UnionPay',
-  'com.tencent.mm': 'WeChat',
-  'com.tencent.mobileqq': 'QQ',
-  'com.icbc': 'ICBC',
-  'com.chinamworld.main': 'China Construction Bank',
-  'com.android.bankabc': 'Agricultural Bank of China',
-  'com.chinamworld.bocmbci': 'Bank of China',
-  'cmb.pb': 'China Merchants Bank',
-  'com.bankcomm.Bankcomm': 'Bank of Communications',
-  'com.yitong.mbank.psbc': 'Postal Savings Bank of China',
-  'com.jd.jrapp': 'JD Finance',
-  'com.taobao.taobao': 'Taobao',
-  'com.jingdong.app.mall': 'JD',
-  'com.xunmeng.pinduoduo': 'Pinduoduo',
-  'com.sankuai.meituan': 'Meituan',
-  'com.autonavi.minimap': 'Amap',
-  'com.ss.android.ugc.aweme': 'Douyin',
-  'com.xingin.xhs': 'Xiaohongshu',
-  'com.MobileTicket': 'China Railway 12306',
-};
-
 /// A hard rule the person may lift (解除限制, `unlocks` in the policies; the
 /// wire key is the name). All are off until turned on behind the
 /// confirmation page; the native side reads anything else as off.
@@ -974,10 +923,7 @@ enum PhoneConfirmMode {
 
   /// 本任务免确认 (本轮允许): the first question of a round can waive the
   /// rest of it.
-  task,
-
-  /// 始终免确认: nothing is asked.
-  always;
+  task;
 
   /// Unknown or missing values read as [ask], the strictest.
   static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
@@ -1004,26 +950,17 @@ class PhonePolicies {
 
   factory PhonePolicies.fromMap(Map<Object?, Object?> m) {
     final defaults = _map(m['defaults']);
-    final unlocks = _map(m['unlocks']);
     return PhonePolicies(
       denyPackages: _strings(m['denyPackages']),
-      confirmEveryWritePackages: _strings(m['confirmEveryWritePackages']),
-      // Only an explicit true turns it on; a missing or malformed value is off.
-      alwaysAllowEnabled: m['alwaysAllowEnabled'] == true,
-      alwaysAllowPackages: _strings(m['alwaysAllowPackages']),
+      confirmEveryWritePackages: _strings(m['allowedPackages']),
       labels: {
         for (final e in _map(m['labels']).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,
       },
       defaultDeny: _strings(defaults['denyPackages']),
-      defaultConfirm: _strings(defaults['confirmEveryWritePackages']),
+      defaultConfirm: _strings(defaults['builtInPackages']),
       confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
-      localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
-      // Only an explicit true lifts a rule.
-      unlocks: {
-        for (final u in PhoneUnlock.values)
-          if (unlocks[u.name] == true) u,
-      },
+      localOcrEnabled: false,
     );
   }
 
@@ -1051,9 +988,7 @@ class PhonePolicies {
 
   Map<String, Object?> toWire() => {
     'denyPackages': denyPackages,
-    'confirmEveryWritePackages': confirmEveryWritePackages,
-    'alwaysAllowEnabled': alwaysAllowEnabled,
-    'alwaysAllowPackages': alwaysAllowPackages,
+    'allowedPackages': confirmEveryWritePackages,
     'confirmMode': confirmMode.name,
   };
 
@@ -1101,18 +1036,16 @@ class PhonePolicies {
     if (confirmEveryWritePackages.contains(package)) {
       return AppRule.confirmEachStep;
     }
-    return AppRule.normal;
+    return defaultConfirm.contains(package) ? AppRule.normal : AppRule.deny;
   }
 
   /// What the shipped defaults say about [package] (null when unknown).
   AppRule? defaultRuleFor(String package) {
     if (defaultDeny.contains(package)) return AppRule.deny;
-    if (defaultConfirm.contains(package)) return AppRule.confirmEachStep;
-    if (defaultDeny.isEmpty && defaultConfirm.isEmpty) return null;
-    return AppRule.normal;
+    return defaultConfirm.contains(package) ? AppRule.normal : AppRule.deny;
   }
 
-  String labelFor(String package) => labels[package] ?? knownAppLabels[package] ?? package;
+  String labelFor(String package) => labels[package] ?? package;
 
   PhonePolicies withRule(String package, AppRule rule) {
     final deny = [...denyPackages]..remove(package);

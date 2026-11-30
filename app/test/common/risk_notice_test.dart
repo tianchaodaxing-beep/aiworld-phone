@@ -401,6 +401,7 @@ void main() {
     addTearDown(() => AppLocale.use(AppLocale.zhCN));
     for (final notice in [
       RiskNotices.phoneConfirmAlways,
+      RiskNotices.appRule('Alipay', fromDeny: true),
       RiskNotices.appRule('Alipay', fromDeny: false),
       RiskNotices.phoneFiles,
       RiskNotices.allowForChat,

@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../state/product_features.dart';
 import '../share_code/share_codec.dart' show shareFileExtension, shareFileMime;
 import '../share_code/share_link.dart';
 import '../share_hosted/hosted_link.dart' show findHostedUrl;
@@ -69,8 +70,9 @@ class IncomingShare {
       files.length == 1 && skipped.isEmpty && files.single.isShareCode ? files.single : null;
 
   /// A hosted conversation link inside shared text (forwarded from a chat
-  /// app): opens its replay.
+  /// app): opens its replay when hosted sharing is enabled.
   Uri? get hostedLink {
+    if (!ProductFeatures.hostedSharing) return null;
     final body = text;
     if (body == null || files.isNotEmpty || skipped.isNotEmpty) return null;
     return findHostedUrl(body);

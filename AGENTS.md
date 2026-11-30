@@ -45,7 +45,7 @@ CI（`.github/workflows/ci.yml`）在 PR 上跑通用检查和改动涉及的部
 - 本仓库**暂不接受任何外部 Pull Request**（代码、文档、配置、模板都不收）。
 - **禁止合并任何外部 PR**：不得用 `gh pr merge`、GitHub API、网页合并、rebase 或 cherry-pick 把外部提交带进 `main`。
 - **禁止替用户创建 PR**，除非用户在当次对话里明确要求。
-- 收到外部 PR：关闭它并回复"暂不接受外部 PR，请改用 issue 提供建议"。入口检查（`.github/workflows/pr-gate.yml`）会自动关闭外部 PR；人工按同一政策处理，不要"先合并再说"。
+- 收到外部 PR：关闭它并回复"暂不接受外部 PR，请改用 issue 提供建议"。维护者按本仓库的贡献政策处理。
 - 不要因为某个 issue 有了实现，就自动把实现包装成 PR 合入。
 
 ### 源码、生成物与运行时补丁

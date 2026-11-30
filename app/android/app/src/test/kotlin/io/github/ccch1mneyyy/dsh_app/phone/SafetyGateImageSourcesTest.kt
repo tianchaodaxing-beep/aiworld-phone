@@ -12,7 +12,7 @@ class SafetyGateImageSourcesTest {
     )
 
     @Test fun deniedImageSourceDropsOnlyAttachmentAndKeepsSourceFacts() {
-        val gate = SafetyGate({ PhonePolicies(denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
         val original = screen()
         val result = gate.filterScreen(original)
         assertNotSame(original, result)
@@ -28,7 +28,7 @@ class SafetyGateImageSourcesTest {
     }
 
     @Test fun wholeScreenRefusalsStillTakePriorityOverImageOnlyRefusal() {
-        val gate = SafetyGate({ PhonePolicies(denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b")) }, PhoneTasks(), { null })
         for (original in listOf(
             screen().copy(packageName = "example.b"),
             screen().copy(packageName = SafetyRules.OWN_PACKAGE),
@@ -48,7 +48,7 @@ class SafetyGateImageSourcesTest {
         var reads = 0
         val gate = SafetyGate({
             reads++
-            PhonePolicies(denyPackages = listOf(if (reads == 1) "example.b" else "example.a"))
+            PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf(if (reads == 1) "example.b" else "example.a"))
         }, PhoneTasks(), { null })
         val result = gate.filterScreen(screen())
         assertTrue(result.text.startsWith("合法正文\n"))
@@ -60,11 +60,11 @@ class SafetyGateImageSourcesTest {
     @Test fun explicitPolicyAndAllAllowedReturnTheSameObject() {
         val gate = SafetyGate({ error("The supplied output policy must not be sampled again") }, PhoneTasks(), { null })
         val original = screen()
-        assertSame(original, gate.filterScreen(original, PhonePolicies(denyPackages = emptyList())))
+        assertSame(original, gate.filterScreen(original, PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = emptyList())))
         val textOnly = original.copy(image = null, imageMime = null)
-        assertSame(textOnly, gate.filterScreen(textOnly, PhonePolicies(denyPackages = listOf("example.b"))))
+        assertSame(textOnly, gate.filterScreen(textOnly, PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b"))))
         val legacy = original.copy(imageReadPackages = emptySet())
-        assertSame(legacy, gate.filterScreen(legacy, PhonePolicies(denyPackages = listOf("example.b"))))
+        assertSame(legacy, gate.filterScreen(legacy, PhonePolicies(builtInPackages = listOf("example.a", "example.b"), denyPackages = listOf("example.b"))))
     }
 
     @Test fun ownAppImageSourceRequiresItsExistingUnlockAndMaskingStillDropsImages() {
@@ -73,7 +73,9 @@ class SafetyGateImageSourcesTest {
         val locked = gate.filterScreen(own)
         assertTrue(locked.text.startsWith("合法正文\n"))
         assertNull(locked.image)
-        assertSame(own, gate.filterScreen(own, PhonePolicies(unlocks = PhoneUnlocks(ownApp = true))))
+        val legacy = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("ownApp" to true)))
+        assertNull(gate.filterScreen(own, legacy).image)
+        assertFalse(gate.filterScreen(own, legacy).text.contains(own.text))
         val masked = screen().copy(text = "«银行卡 ****»", imageReadPackages = emptySet())
         val result = gate.filterScreen(masked)
         assertTrue(result.text.startsWith(masked.text))

@@ -41,7 +41,7 @@ class ScreenFormatTest {
 
     @Test fun sameButtonLabelCanRequireANewConfirmationBecauseOfItsViewId() {
         val tasks = PhoneTasks().apply { begin(); approve("example.app") }
-        val gate = SafetyGate({ PhonePolicies() }, tasks, { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app")) }, tasks, { null })
         fun verdict(viewId: String?): SafetyGate.Verdict {
             val el = buttonElement(viewId)
             val target = TargetInfo("s1", el.id, el.role, el.label, "example.app", "Example",
@@ -72,7 +72,7 @@ class ScreenFormatTest {
         val element = screen.elements.single()
         assertTrue(screen.text.contains("⚠"))
         val tasks = PhoneTasks().apply { begin(); approve("example.app") }
-        val gate = SafetyGate({ PhonePolicies() }, tasks, { null })
+        val gate = SafetyGate({ PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app")) }, tasks, { null })
         val target = TargetInfo("s1", element.id, element.role, element.label, "example.app", "Example",
             element.password, element.secret, element.editable, element.viewId)
         val verdict = gate.checkWrite(WriteKind.TAP, target, "example.app", "Example") as SafetyGate.Verdict.Confirm
@@ -133,11 +133,11 @@ class ScreenFormatTest {
             readPackages = sources)
         val copied = snapshot.copy(image = byteArrayOf(1), imageMime = "image/png")
         assertEquals(sources, copied.readPackages)
-        var policy = PhonePolicies()
+        var policy = PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app"))
         val gate = SafetyGate({ policy }, PhoneTasks(), { null })
         assertSame(copied, gate.filterScreen(copied))
         assertEquals("s1", gate.filterScreen(copied).id)
-        policy = PhonePolicies(denyPackages = listOf("denied.app"))
+        policy = PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app"), denyPackages = listOf("denied.app"))
         assertNull(gate.checkRead("allowed.app", "A"))
         assertEquals("deny-list", gate.checkRead("denied.app", "B")?.rule)
         val refused = gate.filterScreen(copied)
@@ -148,7 +148,7 @@ class ScreenFormatTest {
         var policyReads = 0
         val changingGate = SafetyGate({
             policyReads++
-            PhonePolicies(denyPackages = listOf(if (policyReads <= 2) "denied.app" else "allowed.app"))
+            PhonePolicies(builtInPackages = listOf("example.app", "allowed.app", "denied.app"), denyPackages = listOf(if (policyReads <= 2) "denied.app" else "allowed.app"))
         }, PhoneTasks(), { null })
         val changingResult = changingGate.filterScreen(copied)
         assertFalse(changingResult.text.contains("A_PUBLIC_MARKER"))

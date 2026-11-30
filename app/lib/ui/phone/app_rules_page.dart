@@ -159,6 +159,7 @@ class _AppRow extends ConsumerWidget {
             SheetGroup(
               children: [
                 for (final rule in AppRule.values)
+                  if (rule != AppRule.normal || policies.defaultConfirm.contains(package))
                   ListPageRow(
                     icon: rule.icon,
                     title: rule.label,
@@ -201,7 +202,7 @@ class _AddAppDialog extends StatefulWidget {
 
 class _AddAppDialogState extends State<_AddAppDialog> {
   final _package = TextEditingController();
-  AppRule _rule = AppRule.deny;
+  AppRule _rule = AppRule.confirmEachStep;
 
   static final _pattern = RegExp(r'^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$');
 
@@ -228,7 +229,7 @@ class _AddAppDialogState extends State<_AddAppDialog> {
             autocorrect: false,
             decoration: InputDecoration(
               labelText: l10n.phoneAppRulesPackage,
-              hintText: 'com.taobao.taobao',
+              hintText: 'com.example.app',
               helperText: l10n.phoneAppRulesPackageHint,
             ),
             onChanged: (_) => setState(() {}),

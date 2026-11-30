@@ -1,4 +1,4 @@
-// Picks the pet (Deepy 小鲸鱼, 鲸娘, the ones you brought, 不显示) with live
+// Picks a pet or 不显示 with live
 // previews, for 宠物设置 and the pet's long-press menu. Same grid as the other
 // pickers on the 主题 page (PickerGrid: 16 in, 12 apart, label 8 under), three
 // to a row. 宠物设置 adds 导入 (a pack zip, pet_library.dart); a brought pet
@@ -28,8 +28,6 @@ import 'pet_sprite.dart';
 
 /// Names for the picker before a pack has loaded (and for 不显示).
 Map<String, String> get petNames => {
-  'deepy-whale': appL10n.botsPetDeepy,
-  'whale-girl': appL10n.botsPetWhaleGirl,
   'pink-fish': appL10n.botsPetPinkFish,
   noPetId: appL10n.botsPetNone,
 };

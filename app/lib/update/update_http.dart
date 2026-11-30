@@ -27,13 +27,16 @@ class UpdateHttpResponse {
   final Stream<List<int>> body;
 
   /// Reads the body as UTF-8, refusing more than [maxBytes].
-  Future<String> text({int maxBytes = 2 * 1024 * 1024, Duration timeout = const Duration(seconds: 20)}) async {
+  Future<String> text({int maxBytes = 2 * 1024 * 1024, Duration timeout = const Duration(seconds: 20)}) async =>
+      utf8.decode(await bytes(maxBytes: maxBytes, timeout: timeout), allowMalformed: true);
+
+  Future<List<int>> bytes({required int maxBytes, required Duration timeout}) async {
     final bytes = <int>[];
     await for (final chunk in body.timeout(timeout)) {
       bytes.addAll(chunk);
       if (bytes.length > maxBytes) throw const HttpException('response too large');
     }
-    return utf8.decode(bytes, allowMalformed: true);
+    return bytes;
   }
 
   /// Drops the body (frees the connection).
@@ -50,22 +53,12 @@ class UpdateHttpResponse {
   }
 }
 
-/// The updater's User-Agent everywhere but the beta channel.
-const updaterAgent = 'dsh-app-updater';
-
-/// The User-Agent of a check on the beta channel, with as much of the
-/// installed build as is known: `dsh-app-updater/0.9.9+10301000 (arm64-v8a)`.
-/// The share host takes the version and ABI from it (docs/design/share-links.md §15).
-String updaterUserAgent({String? version, int? build, String? abi}) {
-  final v = version?.trim() ?? '';
-  if (!RegExp(r'^[0-9][0-9A-Za-z.-]{0,29}$').hasMatch(v)) return updaterAgent;
-  final b = build != null && build > 0 ? '+$build' : '';
-  final a = abi != null && RegExp(r'^[a-z0-9_-]{1,16}$').hasMatch(abi) ? ' ($abi)' : '';
-  return '$updaterAgent/$v$b$a';
-}
-
-/// The real thing, on `dart:io`.
+/// The real thing, on dart:io.
 class IoUpdateHttp implements UpdateHttp {
+  const IoUpdateHttp({this.followRedirects = true});
+
+  final bool followRedirects;
+
   @override
   Future<UpdateHttpResponse> get(
     Uri url, {
@@ -76,9 +69,10 @@ class IoUpdateHttp implements UpdateHttp {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10)
       ..idleTimeout = const Duration(seconds: 5)
-      ..userAgent = updaterAgent;
+      ..userAgent = 'aiworld-phone-updater';
     try {
       final request = await client.getUrl(url).timeout(timeout);
+      request.followRedirects = followRedirects;
       headers.forEach(request.headers.set);
       final response = await request.close().timeout(
         timeout,

@@ -89,6 +89,8 @@ void main() {
       await page(tester, 'android', languages: const ['zh-CN']);
       expect(find.text(zh.voiceModeSystemHint), findsOneWidget);
       expect(find.text(zh.voiceModeAutoHint), findsOneWidget);
+      expect(find.text(zh.speechReadFooter), findsOneWidget);
+      expect(find.text(zh.speechReadFooterWithCompanion), findsNothing);
     });
 
     test('the bridge reads what the native side says it takes', () async {

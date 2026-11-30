@@ -5,6 +5,8 @@
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/page_links.dart';
+import 'package:dsh_app/links/plugin_links.dart';
+import 'package:dsh_app/share_hosted/hosted_link.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -42,6 +44,7 @@ void main() {
         'dshgo://open:8080/engine',
         'dshgo://open/Engine',
         'dshgo://open/nope',
+        'dshgo://open/companion',
         // 全部功能 entries that are actions, web pages or need a conversation.
         'dshgo://open/search',
         'dshgo://open/share-profile',
@@ -81,9 +84,9 @@ void main() {
     // The ids before the settings index (0.9.6): none may stop working.
     const before = {
       'schedules', 'permission', 'agent-presets', 'models', 'subagent-settings', 'agent-loop', //
-      'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', 'forum', //
-      'community', 'ds-bot', 'notifications', 'workspaces', 'general', 'account', 'remote', 'phone', //
-      'engine', 'diagnostics', 'settings', 'appearance', 'pets', 'shared-links', 'engine-settings', //
+      'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', //
+      'notifications', 'workspaces', 'general', 'account', 'remote', 'phone', //
+      'engine', 'diagnostics', 'settings', 'appearance', 'engine-settings', //
       'all-features', 'background',
     };
     expect(pageLinkIds, containsAll(before));
@@ -145,6 +148,26 @@ void main() {
         ),
       );
       await tester.pump();
+    }
+
+    const hostedPath = 'go.dshtui.com/c/M000000001#k=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const pluginPath = 'go.dshtui.com/p/%40dsh-go%2Fmedia';
+    for (final (link, validate) in <(String, void Function(Uri)?)>[
+      ('dshgo://open/companion', null),
+      for (final scheme in ['dshgo', 'https']) ...[
+        ('$scheme://$hostedPath', (uri) => expect(parseHostedUrl(uri.toString())?.id, 'M000000001')),
+        ('$scheme://$pluginPath', (uri) => expect(marketPluginLinkName(uri), isNull)),
+      ],
+    ]) {
+      testWidgets('phase-one LinkHost declines $link', (tester) async {
+        await pumpHome(tester);
+        final uri = Uri.parse(link);
+        validate?.call(uri);
+        expect(await router.open(uri), isFalse);
+        expect(opened, isEmpty);
+        await tester.pump();
+        expect(find.text(appL10n.stateLinkOpenFailed), findsOneWidget);
+      });
     }
 
     testWidgets('a known page opens over the home route with the open conversation', (tester) async {

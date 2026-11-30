@@ -1,12 +1,12 @@
 {
   "marketSectionOfficial": "Official",
-  "marketSectionAdapted": "Made for DSH Go",
+  "marketSectionAdapted": "Made for AI世界手机端",
   "marketSectionAll": "All",
   "marketSectionLoading": "Loading…",
   "marketSectionFailed": "The official catalogue didn't load",
   "marketSectionEmpty": "None yet",
   "marketTierOfficial": "Official",
-  "marketTierAdapted": "Made for DSH Go",
+  "marketTierAdapted": "Made for AI世界手机端",
   "marketRiskMedium": "Medium risk",
   "marketRiskHigh": "High risk",
   "marketFlagInstallScripts": "Runs install scripts",
@@ -21,8 +21,8 @@
   "marketFlagFilesystemBody": "Writes to paths outside the workspace",
   "marketFlagObfuscated": "Hard to review",
   "marketFlagObfuscatedBody": "Has large minified or obfuscated files; hard to tell what they do",
-  "marketFlagNotAdapted": "Not made for DSH Go",
-  "marketFlagNotAdaptedBody": "Declares no DSH Go native protocol, so it has no native screens in the app",
+  "marketFlagNotAdapted": "Not made for AI世界手机端",
+  "marketFlagNotAdaptedBody": "Declares no AI世界手机端 native protocol, so it has no native screens in the app",
   "marketFlagOtherBody": "Another trait the automatic checks reported",
   "marketChecksTitle": "Automatic checks",
   "marketChecksClean": "No risky traits found",
@@ -53,8 +53,8 @@
   },
   "marketRiskConfirmAction": "Install anyway",
   "marketPinnedVersion": "Pinned version",
-  "marketRequiresApp": "Requires DSH Go",
-  "marketNeedsApp": "Needs DSH Go {version} or later",
+  "marketRequiresApp": "Requires AI世界手机端",
+  "marketNeedsApp": "Needs AI世界手机端 {version} or later",
   "@marketNeedsApp": {
     "placeholders": {
       "version": {
@@ -64,7 +64,7 @@
   },
   "marketUpdateAvailable": "Update available",
   "marketBlockedTitle": "This version was withdrawn",
-  "marketBlockedMessage": "The installed {version} was withdrawn from the plugin market. Uninstalling it is recommended.",
+  "marketBlockedMessage": "The installed version {version} was withdrawn. Uninstalling it is recommended.",
   "@marketBlockedMessage": {
     "placeholders": {
       "version": {
@@ -76,7 +76,7 @@
   "marketBlockedBadge": "Withdrawn",
   "marketVerifying": "Checking the version…",
   "marketMismatchTitle": "Version check failed",
-  "marketMismatchMessage": "{version} on npm isn't the package the plugin market checked. Nothing was installed.",
+  "marketMismatchMessage": "Version {version} on npm differs from the reviewed package. Installation was cancelled.",
   "@marketMismatchMessage": {
     "placeholders": {
       "version": {

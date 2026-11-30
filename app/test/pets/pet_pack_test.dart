@@ -1,10 +1,8 @@
-// The runtime pack format (docs/design/pets.md §3): the two whale packs (鲸娘,
+// The runtime pack format (docs/design/pets.md §3): the two whale packs (Grid 1x,
 // Deepy) parse with their measured values, animations resolve by state and
 // tier, hit boxes by the documented lookup order, and broken packs are refused
 // whole.
 
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dsh_app/pets/pet_pack.dart';
@@ -14,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-Map<String, Object?> _json(String id) =>
-    jsonDecode(File('assets/pets/$id/pack.json').readAsStringSync()) as Map<String, Object?>;
+Map<String, Object?> _json(String id) => rendererFixtureJson(id);
 
 /// A [math.Random] whose draw is fixed, so a pick can be checked.
 class _Pick implements math.Random {
@@ -34,10 +31,10 @@ class _Pick implements math.Random {
 }
 
 void main() {
-  group('Deepy 小鲸鱼', () {
+  group('Grid 5x', () {
     test('canvas, 5× sheets, foot point, body', () {
       expect(deepy.id, 'deepy-whale');
-      expect(deepy.name, 'Deepy 小鲸鱼');
+      expect(deepy.name, 'Grid 5x');
       expect(deepy.scale, 5);
       expect(deepy.pixelArt, isTrue);
       expect(deepy.canvas, const Size(52, 52));
@@ -141,9 +138,9 @@ void main() {
     });
   });
 
-  group('鲸娘', () {
+  group('Grid 1x', () {
     test('1× pixel art, front-facing swim, attention extras', () {
-      expect(girl.name, '鲸娘');
+      expect(girl.name, 'Grid 1x');
       expect(girl.scale, 1);
       expect(girl.canvas, const Size(69, 66));
       expect(girl.anchorX, 35.5);

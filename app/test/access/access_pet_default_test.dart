@@ -1,8 +1,3 @@
-// First run's 「桌宠与悬浮窗」 means "show me the pet": on a phone whose default
-// is no pet (a light device) and with no pet chosen yet, finishing the step
-// picks the default one, so 「App 外显示」 has something to show (0.9.8 smoke
-// 03j / 03k). A choice already made, 「不显示」 included, stays.
-
 import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/pets/overlay_channel.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
@@ -52,56 +47,45 @@ void main() {
 
   Future<String?> storedPack() async => (await SharedPreferences.getInstance()).getString(PetPrefsController.keys.pack);
 
-  test('picked, granted, no pet chosen on a light phone: the default pet, and the overlay on', () async {
-    final c = await container();
-    expect(c.read(petPrefsProvider).packId, noPetId, reason: 'a light phone starts without a pet');
-    await c.read(accessSetupProvider.notifier).choose({AccessFeature.pet});
-    await c.read(accessSetupProvider.notifier).apply(readingsWith(offPhone, overlay: true));
-    expect(c.read(petPrefsProvider).packId, defaultPetId);
-    expect(c.read(petPrefsProvider).packExplicit, isTrue);
-    expect(await storedPack(), defaultPetId);
-    expect(pet.calls.where((m) => m.method == 'setEnabled').single.arguments, {'enabled': true});
-  });
+  for (final tier in [DeviceTier.low, DeviceTier.high]) {
+    test('neither setup nor a saved pack enables a pet on a ${tier.name} device', () async {
+      final c = await container(tier: tier, prefs: {PetPrefsController.keys.pack: 'whale-girl'});
+      expect(c.read(petPrefsProvider).packId, noPetId);
+      expect(c.read(petPrefsProvider).enabled, isFalse);
 
-  test('picked but the floating window still off: the pet shows in the app at least', () async {
-    final c = await container();
-    await c.read(accessSetupProvider.notifier).choose({AccessFeature.pet});
-    await c.read(accessSetupProvider.notifier).apply(offPhone);
-    expect(c.read(petPrefsProvider).packId, defaultPetId);
-    expect(pet.methods, isNot(contains('setEnabled')));
-  });
-
-  test('the whole step through 继续 picks it too', () async {
-    final c = await container();
-    await c.read(accessSetupProvider.notifier).choose({AccessFeature.pet});
-    await c.read(accessSetupProvider.notifier).finish();
-    expect(c.read(petPrefsProvider).packId, defaultPetId);
-  });
-
-  for (final chosen in [noPetId, 'whale-girl']) {
-    test('a pet choice already made stays: $chosen', () async {
-      final c = await container(prefs: {PetPrefsController.keys.pack: chosen});
-      await c.read(accessSetupProvider.notifier).choose({AccessFeature.pet});
-      await c.read(accessSetupProvider.notifier).apply(readingsWith(offPhone, overlay: true));
-      expect(c.read(petPrefsProvider).packId, chosen);
-      expect(await storedPack(), chosen);
+      final setup = c.read(accessSetupProvider.notifier);
+      await setup.choose({AccessFeature.pet});
+      await setup.apply(offPhone);
+      expect(c.read(petPrefsProvider).packId, noPetId);
+      expect(c.read(petPrefsProvider).enabled, isFalse);
+      expect(await storedPack(), 'whale-girl');
+      expect(pet.methods, isNot(contains('setEnabled')));
     });
   }
 
-  test('not picked: the light phone keeps its default (no pet), nothing stored', () async {
+  test('onboarding does not request a native pet overlay', () async {
     final c = await container();
-    await c.read(accessSetupProvider.notifier).choose({AccessFeature.voice});
-    await c.read(accessSetupProvider.notifier).apply(readingsWith(offPhone, overlay: true));
-    expect(c.read(petPrefsProvider).packId, noPetId);
-    expect(c.read(petPrefsProvider).packExplicit, isFalse);
+    final setup = c.read(accessSetupProvider.notifier);
+    await setup.choose({AccessFeature.pet});
+    await setup.apply(readingsWith(offPhone, overlay: true));
+    final enabledCalls = pet.calls.where(
+      (call) => call.method == 'setEnabled' && (call.arguments as Map)['enabled'] == true,
+    );
+    expect(enabledCalls, isEmpty);
+    expect(accessFeaturesFor('android'), isNot(contains(AccessFeature.pet)));
+    expect(accessItemsFor(AccessFeature.pet, null), isEmpty);
+    expect(c.read(petPrefsProvider).enabled, isFalse);
     expect(await storedPack(), isNull);
   });
 
-  test('a full phone shows the default pet anyway; picking it makes the choice its own', () async {
-    final c = await container(tier: DeviceTier.high);
-    await c.read(accessSetupProvider.notifier).choose({AccessFeature.pet});
-    await c.read(accessSetupProvider.notifier).apply(readingsWith(offPhone, overlay: true));
-    expect(c.read(petPrefsProvider).packId, defaultPetId);
-    expect(await storedPack(), defaultPetId);
+  test('finishing setup with voice alone does not choose or show a pet', () async {
+    final c = await container();
+    final setup = c.read(accessSetupProvider.notifier);
+    await setup.choose({AccessFeature.voice});
+    await setup.finish();
+    expect(c.read(petPrefsProvider).packId, noPetId);
+    expect(c.read(petPrefsProvider).enabled, isFalse);
+    expect(await storedPack(), isNull);
+    expect(pet.methods, isNot(contains('setEnabled')));
   });
 }

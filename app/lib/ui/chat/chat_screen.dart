@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/product_features.dart';
 import '../../l10n/l10n.dart';
 import '../../notify/chat_alerts.dart' show approvalText, questionText;
 import '../../runtime/local_footprint.dart' show RuntimeMissing;
@@ -1863,6 +1864,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return _toTop == null ? framed : PrimaryScrollController(controller: _toTop, child: framed);
     }
 
+    Widget withPet(Widget child) => ProductFeatures.pets
+        ? PetStage(sessionId: sessionId, aside: typing, child: child)
+        : child;
+
     final screen = AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(Theme.of(context).brightness),
       child: backdrop(
@@ -1874,10 +1879,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           body: NativeComposerScope(
             host: _nativeHost,
             ref: ref,
-            child: PetStage(
-              sessionId: sessionId,
-              aside: typing,
-              child: CustomMultiChildLayout(
+            child: withPet(
+              CustomMultiChildLayout(
                 delegate: _ChatLayout(_veilHeight),
                 children: [
                   LayoutId(

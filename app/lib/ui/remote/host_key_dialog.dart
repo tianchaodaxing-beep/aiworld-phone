@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/product_features.dart';
 import '../../l10n/l10n.dart';
 import '../../remote/ssh/ssh_link.dart';
 import '../../state/connection_state.dart';
@@ -102,6 +103,7 @@ class HostKeyDialog extends StatelessWidget {
 /// is checked first (read key → ask → pin), so background reconnects never
 /// need to ask. Returns false when the person backed out or it failed.
 Future<bool> activateHost(BuildContext context, WidgetRef ref, HostRef host) async {
+  if (!ProductFeatures.relay && host.kind == HostKind.relay) return false;
   final l10n = context.l10n;
   if (host.kind == HostKind.ssh) {
     final config = ref.read(hostsProvider).sshById(host.id);
@@ -186,7 +188,9 @@ class RelayTrustDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              keyChanged ? l10n.remoteRelayKeyChangedBody(host.name) : l10n.remoteRelayKeyFirstBody(host.name),
+              keyChanged
+                  ? (ProductFeatures.relay ? l10n.remoteRelayKeyChangedBody(host.name) : '')
+                  : (ProductFeatures.relay ? l10n.remoteRelayKeyFirstBody(host.name) : ''),
               style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             if (host.fingerprint case final fp?) ...[

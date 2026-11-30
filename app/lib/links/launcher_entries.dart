@@ -15,6 +15,7 @@ import '../companion/companion_agent_phone_tools.dart' show companionPhoneWindow
 import '../l10n/l10n.dart';
 import '../state/connection_state.dart';
 import '../state/hosts_state.dart';
+import '../state/product_features.dart';
 import '../state/sessions_state.dart';
 import 'native_inbox.dart';
 
@@ -26,27 +27,33 @@ sealed class LauncherEntry {
   static LauncherEntry? parse(Object? raw) {
     if (raw is! Map) return null;
     final sessionId = raw['sessionId'];
-    final host = raw['host'];
+    final rawHost = raw['host'];
+    final host = HostRef.decode(rawHost is String ? rawHost : null);
     final text = raw['text'] is String ? raw['text'] as String : '';
     final path = raw['path'];
     final taskId = raw['taskId'];
     final taskRev = raw['taskRev'];
+    final kind = raw['kind'];
+    if (!ProductFeatures.companion &&
+        (kind == 'companion_assistant' ||
+            kind == 'companion_task' ||
+            (kind == 'chat' && sessionId is String && sessionId.startsWith('companion:')))) {
+      return null;
+    }
+    if (kind == 'chat' && !ProductFeatures.relay && host.kind == HostKind.relay) return null;
     final companion = companionPhoneWindow(sessionId is String ? sessionId : null);
-    return switch (raw['kind']) {
+    return switch (kind) {
       'new' => NewChatEntry(text: text),
       'voice' => NewChatEntry(voice: true, text: text),
       'companion_assistant' => CompanionAssistantEntry(
         page: raw['page'] is String ? raw['page'] as String : null,
         returnToApp: raw['returnToApp'] == true,
       ),
-      'screenshot' when path is String && path.startsWith('/') && !path.contains('\u0000') => ScreenshotEntry(path),
+      'screenshot' when ProductFeatures.pets && path is String && path.startsWith('/') && !path.contains('\u0000') => ScreenshotEntry(path),
       // A companion phone task's way back comes on its own session id: she is
       // no conversation in the chat.
       'chat' when companion != null => OpenCompanionEntry(room: companion == 'room'),
-      'chat' when sessionId is String && sessionId.isNotEmpty => OpenChatEntry(
-        HostRef.decode(host is String ? host : null),
-        sessionId,
-      ),
+      'chat' when sessionId is String && sessionId.isNotEmpty => OpenChatEntry(host, sessionId),
       'companion_task'
           when taskId is String && taskId.isNotEmpty && !taskId.contains('\u0000') && taskRev is int && taskRev > 0 =>
         OpenCompanionTaskEntry(taskId, taskRev),
@@ -58,9 +65,11 @@ sealed class LauncherEntry {
   /// task, 回到 DSH Go, a prompt) is her room like her own runs', never a chat.
   /// Her room shows the [active] host's conversation: one on another host
   /// opens as the chat it is there.
+  /// With the companion off (phase one) every entry stays what it is.
   LauncherEntry forCompanion(bool Function(HostRef host, String sessionId) hers, {required HostRef active}) =>
       switch (this) {
-        OpenChatEntry(:final host, :final sessionId) when host == active && hers(host, sessionId) =>
+        OpenChatEntry(:final host, :final sessionId)
+            when ProductFeatures.companion && host == active && hers(host, sessionId) =>
           const OpenCompanionEntry(room: true),
         _ => this,
       };

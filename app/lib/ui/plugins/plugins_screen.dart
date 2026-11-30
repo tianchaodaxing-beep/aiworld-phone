@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/plugins_state.dart';
+import '../../state/product_features.dart';
 import '../common/ask_ai.dart';
 import '../common/segmented_pill.dart';
 import '../features/feature_kit.dart';
@@ -33,7 +34,7 @@ class PluginsScreen extends ConsumerStatefulWidget {
 }
 
 class _PluginsScreenState extends ConsumerState<PluginsScreen> {
-  late PluginsTab _tab = widget.initialTab;
+  late PluginsTab _tab = ProductFeatures.pluginMarket ? widget.initialTab : PluginsTab.installed;
   bool _refreshing = false;
 
   @override
@@ -104,7 +105,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         ),
       ],
       slivers: [
-        SliverToBoxAdapter(
+        if (ProductFeatures.pluginMarket) SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: SegmentedPill<PluginsTab>(
@@ -120,7 +121,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         switch (_tab) {
           PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
             const SliverToBoxAdapter(child: _NotConnected()),
-          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => setState(() => _tab = PluginsTab.market)),
+          PluginsTab.installed => InstalledPluginsSliver(onBrowse: ProductFeatures.pluginMarket ? () => setState(() => _tab = PluginsTab.market) : null),
           PluginsTab.market => const MarketSliver(),
         },
       ],

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../support/native_private_fixture.dart';
+
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/attachment_files_ohos.dart';
 import 'package:dsh_app/state/attachments.dart';
@@ -32,7 +34,7 @@ void main() {
   }
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('dsh-ohos-attachment-consumer-');
+    root = await nativePrivateFixture('dsh-ohos-attachment-consumer-');
     selected = [];
     calls = [];
     pickError = null;

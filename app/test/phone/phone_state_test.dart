@@ -277,13 +277,11 @@ void main() {
     expect(ok, isTrue);
     expect(native.callsOf('setPolicies').single.arguments, {
       'denyPackages': ['com.eg.android.AlipayGphone', 'com.unionpay', 'cmb.pb', 'com.icbc'],
-      'confirmEveryWritePackages': <String>[],
-      'alwaysAllowEnabled': false,
-      'alwaysAllowPackages': <String>[],
+      'allowedPackages': <String>[],
       'confirmMode': 'ask',
     });
     final s = c.read(phoneProvider);
-    expect(s.policies!.ruleFor('com.tencent.mm'), AppRule.normal);
+    expect(s.policies!.ruleFor('com.tencent.mm'), AppRule.deny);
     expect(s.retained, ['com.tencent.mm']);
 
     native.accept = false;

@@ -34,6 +34,22 @@ class ManagedSkillInstallerTest {
         return obj
     }
 
+    @Test fun retiringClosedSkillPreservesManagedDefinitionAndLeavesUserCopyAlone() {
+        val root = root()
+        val install = request(root, name = "companion-adapt")
+        assertEquals("installed", ManagedSkillInstaller.install(root, install) { true }.result)
+        val folder = root.resolve("root/.dsh/skills/companion-adapt")
+        val definition = folder.resolve("SKILL.md")
+        val retire = request(root, files = emptyMap(), name = "companion-adapt")
+        assertEquals("updated", ManagedSkillInstaller.install(root, retire) { true }.result)
+        assertFalse(definition.exists())
+        assertEquals(skill, folder.resolve("SKILL.md.aiworld-disabled").readText())
+        assertEquals("unchanged", ManagedSkillInstaller.install(root, retire) { true }.result)
+        definition.writeText("user-owned")
+        assertEquals("userOwned", ManagedSkillInstaller.install(root, retire) { true }.result)
+        assertEquals("user-owned", definition.readText())
+    }
+
     @Test fun firstInstallWritesExactUtf8AndCurrentInstallDoesNotWrite() = withRoot { root ->
         val request = request(root)
         assertEquals("installed", ManagedSkillInstaller.install(root, request) { true }.result)

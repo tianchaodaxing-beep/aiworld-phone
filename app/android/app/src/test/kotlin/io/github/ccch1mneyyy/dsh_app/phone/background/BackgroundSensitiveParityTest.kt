@@ -15,7 +15,7 @@ class BackgroundSensitiveParityTest {
         }
     }
 
-    @Test fun englishCodeContentsAreMaskedAndRequireTheSecretUnlock() {
+    @Test fun englishCodeContentsRemainMaskedAndLegacyUnlockIsIgnored() {
         val code = "135790"
         val tasks = PhoneTasks().apply { begin(); approve("example.app") }
         for (hint in listOf("Verification code", "Passcode", "OTP", "One-time code")) {
@@ -24,14 +24,16 @@ class BackgroundSensitiveParityTest {
             assertFalse(hint, label.contains(code))
             assertTrue(label.contains(SafetyRules.MASK))
             val field = TargetInfo("b1", 1, "输入框", label, "example.app", "Example", false, secret, true)
-            val locked = SafetyGate({ PhonePolicies() }, tasks, { null })
+            val policy = PhonePolicies(builtInPackages = listOf("example.app"))
+            val locked = SafetyGate({ policy }, tasks, { null })
             val refused = locked.checkWrite(WriteKind.TYPE, field, "example.app", null, typed = code)
             assertEquals("secret-field", (refused as SafetyGate.Verdict.Refuse).rule)
-            val unlocked = SafetyGate({ PhonePolicies(unlocks = PhoneUnlocks(secretFields = true)) }, tasks, { null })
-            val confirm = unlocked.checkWrite(WriteKind.TYPE, field, "example.app", null, typed = code, submit = true)
-                as SafetyGate.Verdict.Confirm
-            assertFalse(confirm.request.sentence.contains(code))
-            assertTrue(confirm.request.sentence.contains(SafetyRules.MASK))
+            val legacy = PhonePolicies.fromMap(mapOf("unlocks" to mapOf("secretFields" to true)), policy)
+            val gate = SafetyGate({ legacy }, tasks, { null })
+            val result = gate.checkWrite(WriteKind.TYPE, field, "example.app", null, typed = code, submit = true)
+                as SafetyGate.Verdict.Refuse
+            assertEquals("secret-field", result.rule)
+            assertFalse(result.message.contains(code))
         }
     }
 }

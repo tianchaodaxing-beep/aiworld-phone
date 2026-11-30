@@ -134,7 +134,7 @@ T _decorationOf<T extends Decoration>(WidgetTester tester, Finder within) => tes
 void main() {
   setUpAll(() async {
     await loadTestFonts();
-    await WhaleSprites.load();
+
     chatClock = () => DateTime(2026, 10, 23, 15, 20);
   });
 

@@ -8,12 +8,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/links/app_links.dart';
+import 'package:dsh_app/links/launcher_entries.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/ui_mode_state.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
+import 'package:dsh_app/ui/forum/forum_link_host.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/web/dsh_web_launcher.dart';
@@ -154,6 +157,17 @@ void main() {
     WebViewPlatform.instance = _platform = FakeWebViewPlatform();
   });
 
+  testWidgets('phase-one WebHome does not register forum links', (tester) async {
+    final container = await _pumpHome(tester, _windows.first);
+    final router = container.read(linkRouterProvider);
+    expect(find.byType(LinkHost), findsOneWidget);
+    expect(find.byType(ForumLinkHost), findsNothing);
+    for (final link in ['dshgo://forum', 'dshgo://forum/t/42', 'dshgo://forum/auth?payload=fixture']) {
+      expect(await router.open(Uri.parse(link)), isFalse, reason: link);
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+  });
+
   group('the handle never covers the page', () {
     for (final w in _windows) {
       testWidgets('${w.name}: it takes the back button\'s seat, in the room the page keeps for it', (tester) async {
@@ -236,6 +250,7 @@ void main() {
       await tester.tap(_handle);
       await tester.pumpAndSettle();
       expect(find.text('切回原生界面'), findsOneWidget);
+      expect(find.text('AI世界手机端'), findsOneWidget);
       expect(find.text('App 设置'), findsOneWidget);
       expect(find.text('切换主机'), findsOneWidget);
       await tester.tap(find.text('切回原生界面'));
@@ -393,14 +408,25 @@ void main() {
       expect(find.text('文字已复制，粘贴到输入框即可'), findsOneWidget);
     });
 
-    testWidgets('a pet screenshot reaches the web composer as an unsent image', (tester) async {
-      final slot = Directory.systemTemp.createTempSync('dsh-web-screenshot');
+    test('the launcher parser rejects legacy pet screenshots', () {
+      const path = '/data/user/0/com.pandao.aiworld.phone/cache/screenshot.png';
+      final entry = LauncherEntry.parse({'kind': 'screenshot', 'path': path});
+
+      expect(entry, isNull);
+    });
+
+    testWidgets('a shared PNG reaches the web composer as an unsent image', (tester) async {
+      final slot = Directory('build').createTempSync('dsh-web-share');
       addTearDown(() {
         if (slot.existsSync()) slot.deleteSync(recursive: true);
       });
       final image = File('${slot.path}/screenshot.png')..writeAsBytesSync(tinyPng);
       await _pumpHome(tester, _windows.first, session: 's1');
-      await _entries.push({'kind': 'screenshot', 'path': image.path});
+      await _shares.push({
+        'files': [
+          {'path': image.absolute.path, 'name': 'screenshot.png'},
+        ],
+      });
       for (var i = 0; i < 40 && _composeCalls().isEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await pumpFrames(tester, 2);
@@ -453,10 +479,10 @@ void main() {
     });
   });
 
-  testWidgets('the floating pet hears every state and opens its settings from the web home', (tester) async {
+  testWidgets('WebHome does not push pet state or open pet settings', (tester) async {
     final native = FakeOverlayNative()..install();
     await _pumpHome(tester, _windows.first);
-    expect(native.methods, contains('push'));
+    expect(native.methods, isNot(contains('push')));
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
       FakeOverlayNative.channel.name,
       const StandardMethodCodec().encodeMethodCall(MethodCall('openSettings')),
@@ -465,7 +491,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.byType(PetSettingsPage), findsOneWidget);
+    expect(find.byType(PetSettingsPage), findsNothing);
   });
 
   group('ModeHome', () {

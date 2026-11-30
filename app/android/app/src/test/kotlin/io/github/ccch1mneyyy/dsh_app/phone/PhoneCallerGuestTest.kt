@@ -47,4 +47,14 @@ class PhoneCallerGuestTest {
             root.deleteRecursively()
         }
     }
+    @Test fun guestBridgeConfigAndRelayOnlyDescribeAnAbstractSocket() {
+        val endpoint = PhoneGuest.Endpoint("phase-one-fixture", "synthetic-fixture-value")
+        val config = Json.parse(PhoneGuest.config(endpoint)) as Map<*, *>
+        assertEquals("phase-one-fixture", config["abstract"])
+        assertFalse(config.containsKey("port"))
+        assertFalse(config.containsKey("host"))
+        assertTrue(PhoneGuest.RELAY_JS.contains("""net.connect({ path: '\0' + cfg.abstract })"""))
+        assertFalse(PhoneGuest.RELAY_JS.contains("cfg.port"))
+    }
+
 }

@@ -2,7 +2,6 @@
 // geometry, and light / dark goldens. Regenerate the goldens with
 // `flutter test --update-goldens test/share_hosted/hosted_links_page_test.dart`.
 
-import 'package:dsh_app/share_hosted/hosted_client.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/share_hosted/hosted_crypto.dart';
 import 'package:dsh_app/share_hosted/hosted_link.dart';
@@ -64,7 +63,7 @@ Future<(FakeHost, MemoryStore)> _pump(
         hostedLinkStoreProvider.overrideWithValue(store),
         hostedLinksClockProvider.overrideWithValue(() => _now),
         hostedShareClientProvider.overrideWithValue(
-          HostedShareClient(client: host.client, origin: 'https://go.example'),
+          host.storageFixture(),
         ),
       ],
     ),
@@ -153,7 +152,7 @@ void main() {
           hostedLinkStoreProvider.overrideWithValue(SecureHostedLinkStore(storage)),
           hostedLinksClockProvider.overrideWithValue(() => _now),
           hostedShareClientProvider.overrideWithValue(
-            HostedShareClient(client: host.client, origin: 'https://go.example'),
+            host.storageFixture(),
           ),
         ],
       ),

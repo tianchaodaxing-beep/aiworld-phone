@@ -137,6 +137,11 @@ void main() {
       expect(tap, const NotifyTap(host: _ssh, sessionId: 's1', kind: 'approval', eventId: 'e1'));
     });
 
+    test('rejects stale relay notifications when relay is disabled', () {
+      const relay = HostRef.relay('old-host');
+      expect(NotifyTap.fromMap({'sessionId': 's1', 'host': relay.encode()}), isNull);
+    });
+
     test('defaults to 本机 and rejects garbage', () {
       expect(NotifyTap.fromMap({'sessionId': 's1'})!.host, HostRef.local);
       expect(NotifyTap.fromMap({'sessionId': ''}), isNull);

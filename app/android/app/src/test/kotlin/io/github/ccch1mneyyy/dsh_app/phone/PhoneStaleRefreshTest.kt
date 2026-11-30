@@ -8,7 +8,7 @@ import org.junit.Test
 class PhoneStaleRefreshTest {
     private class Fixture : AutoCloseable {
         val tasks = PhoneTasks()
-        var policy = PhonePolicies()
+        var policy = PhonePolicies(builtInPackages = listOf("example.app"))
         var locked = false
         var asked = 0
         var reads = 0
@@ -106,7 +106,7 @@ class PhoneStaleRefreshTest {
                     "stop" -> f.tasks.stop("stop")
                     "replace" -> f.replace()
                     "locked" -> f.locked = true
-                    "denied" -> f.policy = PhonePolicies(denyPackages = listOf("example.app"))
+                    "denied" -> f.policy = PhonePolicies(builtInPackages = listOf("example.app"), denyPackages = listOf("example.app"))
                     "interrupt" -> Thread.currentThread().interrupt()
                 }
             }
@@ -130,7 +130,7 @@ class PhoneStaleRefreshTest {
 
     @Test fun actualReturnedPackageIsFilteredEvenWhenPreflightPackageWasAllowed() {
         Fixture().use { f ->
-            f.policy = PhonePolicies(denyPackages = listOf("blocked.app"))
+            f.policy = PhonePolicies(builtInPackages = listOf("example.app"), denyPackages = listOf("blocked.app"))
             f.next = ScreenSnapshot("b2", "PRIVATE CONTENT", "Blocked", "blocked.app")
             val out = f.tap()
             assertTrue(out.isError)

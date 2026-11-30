@@ -1,4 +1,4 @@
-// `check`: what the dsh-go app and the bridge will say about a plugin, before
+// `check`: what the AI世界手机端 app and the bridge will say about a plugin, before
 // you install it. Manifest problems come from the bridge's own parser
 // (lib/bridge/, copied from runtime/bridge), view problems from a line-by-line
 // twin of the app's parser (lib/view-check.js), with the app's words.

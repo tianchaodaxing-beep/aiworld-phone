@@ -12,7 +12,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/relay_login_sheet.dart';
-import 'package:dsh_app/ui/remote/remote_screen.dart';
+import 'support/relay_login_fixture.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter/material.dart';
@@ -252,6 +252,12 @@ class _Fixture {
         overrides: [
           secretStoreProvider.overrideWithValue(fixture.secrets),
           relayServerProvider.overrideWith(_ObservedServer.new),
+          relayBackendProvider.overrideWith((ref) {
+            final origin = ref.watch(relayServerProvider) ?? defaultRelayServer;
+            final backend = DshRemoteRelayBackend(secrets: fixture.secrets, serverUrl: origin);
+            ref.onDispose(backend.close);
+            return backend;
+          }),
           localConnectionProvider.overrideWith(_NoLocal.new),
           networkKicksProvider.overrideWithValue(const Stream<void>.empty()),
           localRuntimeProvider.overrideWith(
@@ -269,8 +275,7 @@ class _Fixture {
       fixture._controller = fixture.container.read(
         relayServerProvider.notifier,
       ) as _ObservedServer;
-      // Keep the production provider itself: each origin builds its real
-      // DshRemoteRelayBackend, and its normal dispose callback closes the old.
+      // The isolated login component still exercises SDK account ownership across origins.
       final subscription = fixture.container.listen(relayBackendProvider, (
         _,
         next,
@@ -401,7 +406,7 @@ Future<void> _withScreen(
             data: MediaQuery.of(context).copyWith(disableAnimations: true),
             child: child!,
           ),
-          home: const RemoteScreen(),
+          home: const RelayLoginFixture(),
         ),
       ),
     );
@@ -434,10 +439,8 @@ Future<void> _withScreen(
 }
 
 Future<void> _openSheet(WidgetTester tester, Uri origin) async {
-  final entry = find.descendant(
-    of: find.byType(RemoteScreen),
-    matching: find.text(appL10n.remoteSelfHostedEmailSignIn),
-  );
+  expect(find.text(appL10n.remoteSelfHostedEmailSignIn), findsNothing);
+  final entry = find.byKey(RelayLoginFixture.emailKey);
   expect(entry, findsOneWidget);
   await tester.runAsync(() => tester.tap(entry));
   await _frames(tester);
@@ -504,7 +507,7 @@ void main() {
         expect(fixture.loginCount(fixture.b), 0);
         expect(observation.values, everyElement(isTrue));
         await _frames(tester);
-        expect(find.text(FakeRemoteServer.account), findsOneWidget);
+        expect(find.text(FakeRemoteServer.account), findsNothing);
         expect(find.byType(SelfHostedLoginSheet), findsNothing);
       });
     },
@@ -530,7 +533,7 @@ void main() {
       expect(fixture.loginCount(fixture.b), 1);
       expect(observation.values, everyElement(isTrue));
         await _frames(tester);
-        expect(find.text(FakeRemoteServer.account), findsOneWidget);
+        expect(find.text(FakeRemoteServer.account), findsNothing);
     });
   });
 
@@ -561,7 +564,7 @@ void main() {
       expect(fixture.loginCount(fixture.b), 0);
       expect(observation.values, everyElement(isTrue));
         await _frames(tester);
-        expect(find.text(FakeRemoteServer.account), findsOneWidget);
+        expect(find.text(FakeRemoteServer.account), findsNothing);
     });
   });
 
@@ -657,7 +660,7 @@ void main() {
         expect(fixture.loginCount(fixture.b), 1);
         expect(fixture.preferences.replies, ['A', 'B']);
         expect(current.values, everyElement(isTrue));
-        expect(find.text(FakeRemoteServer.account), findsOneWidget);
+        expect(find.text(FakeRemoteServer.account), findsNothing);
         expect(find.byType(SelfHostedLoginSheet), findsNothing);
       });
     },

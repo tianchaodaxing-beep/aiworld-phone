@@ -1,4 +1,4 @@
-// dsh-go conversation viewer (docs/design/share-codes.md). One source,
+// Conversation viewer (docs/design/share-codes.md). One source,
 // three ways a conversation arrives ([boot]):
 //
 //   - a `.dshgo` file picked or dropped on the landing page (site/share/);
@@ -28,8 +28,8 @@
       "allText": "全文",
       "progress": "回放进度",
       "speed": "倍速",
-      "openApp": "用 dsh-go 打开",
-      "download": "下载 dsh-go",
+      "openApp": "打开 AI世界手机端",
+      "download": "下载 AI世界手机端",
       "saveChat": "存为对话文件",
       "pause": "暂停",
       "replay": "重新播放",
@@ -62,7 +62,7 @@
       "fileTooLarge": "文件太大",
       "drop": "松手打开",
       "opening": "正在打开…",
-      "errorNewer": "需要更新 dsh-go 才能打开",
+      "errorNewer": "需要更新 AI世界手机端才能打开",
       "errorBrowser": "这个浏览器打不开，换个新版浏览器试试",
       "errorKind": "这不是对话文件",
       "errorGone": "链接已过期或被删除",
@@ -80,7 +80,7 @@
       "messages": "{n} 条消息",
       "thoughts": "{n} 段思考",
       "tokenCount": "{count} tokens",
-      "viewerTitle": "查看对话 · dsh-go"
+      "viewerTitle": "查看对话 · AIWorld-Phone"
     },
     "en": {
       "chat": "Chat",
@@ -89,8 +89,8 @@
       "allText": "Full text",
       "progress": "Replay progress",
       "speed": "Speed",
-      "openApp": "Open in dsh-go",
-      "download": "Download dsh-go",
+      "openApp": "Open in AIWorld Phone",
+      "download": "Download AIWorld Phone",
       "saveChat": "Save chat file",
       "pause": "Pause",
       "replay": "Replay",
@@ -123,7 +123,7 @@
       "fileTooLarge": "File is too large",
       "drop": "Drop to open",
       "opening": "Opening…",
-      "errorNewer": "Update dsh-go to open this",
+      "errorNewer": "Update AIWorld Phone to open this",
       "errorBrowser": "Can’t open this in your browser. Try a newer one.",
       "errorKind": "This isn’t a chat file",
       "errorGone": "This link has expired or was deleted",
@@ -156,7 +156,7 @@
         "one": "{count} token",
         "other": "{count} tokens"
       },
-      "viewerTitle": "View chat · dsh-go"
+      "viewerTitle": "View chat · AIWorld-Phone"
     }
   };
 
@@ -969,9 +969,9 @@
       open.href = opts.appLink;
       actions.appendChild(open);
     }
-    if (opts.download !== false) {
+    if (opts.download) {
       var dl = el('a', 'dv-btn ' + (opts.appLink ? 'dv-secondary' : 'dv-primary'), tr('download'));
-      dl.href = opts.download || 'https://github.com/ccch1mneyyy/dsh-go/releases/latest';
+      dl.href = opts.download;
       dl.rel = 'noopener';
       dl.target = '_blank';
       actions.appendChild(dl);
@@ -1538,7 +1538,7 @@
         var text = await file.text();
         var opened = await openFile(text);
         mount(host, opened.conversation, { assets: opened.assets, fileText: text, download: opts.download });
-        document.title = opened.conversation.title + ' · dsh-go';
+        document.title = opened.conversation.title + ' · AIWorld-Phone';
         detachDrop();
       } catch (e) {
         error.textContent = errorText(e);
@@ -1571,7 +1571,8 @@
 
   /** Starts whichever page this is: the file inside it (the exported page),
    *  a hosted link, or the file opener. */
-  async function boot(host) {
+  async function boot(host, opts) {
+    opts = opts || {};
     host = host || document.getElementById('dv-root');
     var data = document.getElementById('dshgo-data');
     var embedded = data ? data.textContent.trim() : '';
@@ -1580,7 +1581,7 @@
       // split so filling it in can't touch this line.
       if (embedded && embedded !== '__DSHGO_' + 'DATA__') {
         var opened = await openFile(embedded, { trust: true });
-        mount(host, opened.conversation, { assets: opened.assets, fileText: embedded });
+        mount(host, opened.conversation, { assets: opened.assets, fileText: embedded, download: false });
         return;
       }
       var path = /\/c\/([A-Za-z0-9]{6,32})\/?$/.exec(location.pathname);
@@ -1590,21 +1591,25 @@
         if (!key) throw new Error('key');
         card(host, tr('opening'), null, null);
         var hosted = await openHosted(path[1], key);
-        document.title = hosted.conversation.title + ' · dsh-go';
+        document.title = hosted.conversation.title + ' · AIWorld-Phone';
         mount(host, hosted.conversation, {
           assets: hosted.assets,
           fileText: hosted.fileText,
           // The app opens the same link (the key stays in the fragment).
-          appLink: 'dshgo://' + location.host + location.pathname + location.hash
+          download: opts.download,
+          appLink: opts.download ? 'dshgo://' + location.host + location.pathname + location.hash : null
         });
         return;
       }
       document.title = tr('viewerTitle');
-      opener(host);
+      opener(host, opts);
     } catch (e) {
-      var dl = el('a', 'dv-btn dv-secondary', tr('download'));
-      dl.href = 'https://github.com/ccch1mneyyy/dsh-go/releases/latest';
-      dl.rel = 'noopener';
+      var dl = null;
+      if (opts.download) {
+        dl = el('a', 'dv-btn dv-secondary', tr('download'));
+        dl.href = opts.download;
+        dl.rel = 'noopener';
+      }
       card(host, errorText(e), null, dl);
     }
   }

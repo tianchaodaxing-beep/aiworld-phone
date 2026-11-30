@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../state/product_features.dart';
 import '../l10n/l10n.dart';
 import '../pets/overlay_channel.dart';
 import '../pets/pet_prefs.dart';
@@ -306,7 +307,10 @@ class CompanionFloatController extends Notifier<CompanionFloatState> {
         return CompanionFloatPage(server.pageUrl(query: options.query), server.close);
       },
       configure: (page) async {
-        await channel.configureCompanion(page: page, notice: page == null ? null : appL10n.botsPetOverlayFallback);
+        await channel.configureCompanion(
+          page: page,
+          notice: page == null ? null : (ProductFeatures.pets ? appL10n.botsPetOverlayFallback : ''),
+        );
       },
       changed: (value) {
         if (ref.mounted) state = value;

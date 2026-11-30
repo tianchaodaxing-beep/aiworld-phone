@@ -9,14 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../performance/performance_state.dart';
-import 'pet_library.dart';
 import 'pet_state.dart';
 
 /// The pets that ship with the app, in picker order.
-const builtInPets = ['deepy-whale', 'whale-girl', 'pink-fish'];
+const builtInPets = <String>[];
 
 /// The default pet.
-const defaultPetId = 'deepy-whale';
+const defaultPetId = noPetId;
 
 /// Explicit choice for the existing Android overlay. Pixel remains the default.
 enum PetOverlayRenderer {
@@ -92,7 +91,7 @@ class PetPrefs {
   final double floatY;
   final bool loaded;
 
-  bool get enabled => packId != noPetId;
+  bool get enabled => false;
 
   bool hiddenAt(DateTime now) => hiddenUntil != null && hiddenUntil!.isAfter(now);
 
@@ -159,11 +158,8 @@ class PetPrefsController extends Notifier<PetPrefs> {
 
   @override
   PetPrefs build() {
-    ref.listen(performanceDefaultsProvider.select((p) => p.petEnabled), (_, next) {
-      if (!state.packExplicit) state = state.copyWith(packId: next ? defaultPetId : noPetId);
-    });
     _loaded = _load();
-    return const PetPrefs(packExplicit: false);
+    return const PetPrefs(packId: noPetId, packExplicit: true);
   }
 
   Future<void> _load() async {
@@ -172,10 +168,6 @@ class PetPrefsController extends Notifier<PetPrefs> {
       if (!ref.mounted) return;
       await performanceReady(ref);
       if (!ref.mounted) return;
-      final pack = prefs.getString(keys.pack);
-      // A brought pet stays chosen; removing it here picks the default
-      // (UserPetsController.remove).
-      final explicit = pack == noPetId || builtInPets.contains(pack) || (pack != null && isUserPet(pack));
       final hidden = prefs.getInt(keys.hidden);
       var zoom = 0.9, y = 0.0;
       try {
@@ -189,12 +181,8 @@ class PetPrefsController extends Notifier<PetPrefs> {
         // A corrupt framing preference cannot change the renderer default.
       }
       state = PetPrefs(
-        packId: explicit
-            ? pack!
-            : ref.read(performanceDefaultsProvider).petEnabled
-            ? defaultPetId
-            : noPetId,
-        packExplicit: explicit,
+        packId: noPetId,
+        packExplicit: true,
         size: PetSize.fromName(prefs.getString(keys.size)),
         customHeight: _customHeight(prefs.getDouble(keys.customHeight)),
         quiet: prefs.getBool(keys.quiet) ?? false,

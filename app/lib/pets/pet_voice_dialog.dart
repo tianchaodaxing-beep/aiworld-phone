@@ -1,6 +1,7 @@
 // Foreground fallback when Android refuses/silences the overlay microphone.
 // It uses chat's recorder/controller, the phone's offline model, and its own
 // text field so no existing chat draft is replaced or sent.
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../state/connection_state.dart';
 import '../state/voice_settings.dart';
 import '../state/voice_state.dart';
+import '../state/product_features.dart';
 import '../ui/chat/voice/voice_controller.dart';
 import '../ui/theme/app_icons.dart';
 import '../voice/voice_model_assets.dart';
@@ -88,7 +90,7 @@ class _PetVoiceDialogState extends ConsumerState<PetVoiceDialog> with WidgetsBin
       ],
     ),
     actions: [
-      TextButton(onPressed: _return, child: Text(appL10n.petActionVoiceReturn)),
+      TextButton(onPressed: _return, child: Text((ProductFeatures.pets ? appL10n.petActionVoiceReturn : ''))),
       FilledButton.icon(
         onPressed: _voice.phase == VoicePhase.transcribing || _voice.phase == VoicePhase.starting
             ? null

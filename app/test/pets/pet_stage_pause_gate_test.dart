@@ -17,6 +17,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart' show RendererPetPrefs;
+
 const _idle = PetAnimation(
   name: 'idle',
   sheet: 'fixture.png',
@@ -120,7 +122,7 @@ Future<void> warmSheets(WidgetTester tester, PetPack pack) async {
 
 class _Prefs extends PetPrefsController {
   @override
-  PetPrefs build() => const PetPrefs(packId: 'phase-test', loaded: true);
+  PetPrefs build() => RendererPetPrefs(const PetPrefs(packId: 'phase-test', loaded: true));
 }
 
 class _Mode extends UiModeController {

@@ -11,7 +11,6 @@ import 'package:dsh_app/ui/chat/dock/dock_pill.dart';
 import 'package:dsh_app/ui/chat/dock/goal_bar.dart';
 import 'package:dsh_app/ui/chat/dock/todo_bar.dart';
 import 'package:dsh_app/ui/chat/widgets/activity_strip.dart';
-import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -34,7 +33,7 @@ Future<void> _pumpFull(WidgetTester tester, {double textScale = 1}) => DockHarne
 void main() {
   setUpAll(() async {
     await loadTestFonts();
-    await WhaleSprites.load();
+
   });
   setUp(() => runClock = () => dockNow);
   tearDown(() => runClock = DateTime.now);
@@ -60,14 +59,17 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('text starts where the strip text does', (tester) async {
+      testWidgets('dock text uses its fixed column and run text follows the phase-one spinner', (tester) async {
         await _pumpFull(tester, textScale: scale);
-        final stripText = tester.getRect(find.text('跑')).left - tester.getRect(find.byType(ActivityStrip)).left;
+        final strip = find.byType(ActivityStrip);
+        final spinner = tester.getRect(find.descendant(of: strip, matching: find.byType(CircularProgressIndicator)));
+        final stripText = tester.getRect(find.text('跑')).left;
         final todoText = tester.getRect(find.text('3/7 · 正在：跑测试')).left - _glass(tester, TodoBar).left;
         final goalText = tester.getRect(find.text('目标')).left - _glass(tester, GoalBar).left;
         expect(todoText, moreOrLessEquals(DockMetrics.textStart, epsilon: _eps));
         expect(goalText, moreOrLessEquals(DockMetrics.textStart, epsilon: _eps));
-        expect(stripText, moreOrLessEquals(DockMetrics.textStart, epsilon: 0.5));
+        expect(spinner.left - tester.getRect(strip).left, moreOrLessEquals(9, epsilon: _eps));
+        expect(stripText - spinner.right, moreOrLessEquals(6, epsilon: _eps));
       });
 
       testWidgets('one column: same side edges, equal gaps', (tester) async {

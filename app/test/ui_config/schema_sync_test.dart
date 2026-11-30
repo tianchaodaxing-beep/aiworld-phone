@@ -113,12 +113,12 @@ void main() {
 
     final bundle = await loadUiSkillBundle(readAssetFromDisk);
     expect(bundle.files.keys, unorderedEquals(files.values));
-    final skill = bundle.skillMd;
+    final skill = bundle.skillMd.replaceAll('\r\n', '\n');
     expect(skill.split('\n').first, '---', reason: 'DSH ignores a skill whose first line is not ---');
     expect(RegExp(r'^name: dsh-go-ui$', multiLine: true).hasMatch(skill), isTrue);
     expect(RegExp(r'^description: \S', multiLine: true).hasMatch(skill), isTrue);
     expect(isManagedUiSkill(skill), isTrue);
-    expect(isManagedUiSkill(skill.replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), '')), isFalse);
+    expect(isManagedUiSkill(skill.replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), '')), isFalse);
   });
 
   test('the examples apply without issues', () {

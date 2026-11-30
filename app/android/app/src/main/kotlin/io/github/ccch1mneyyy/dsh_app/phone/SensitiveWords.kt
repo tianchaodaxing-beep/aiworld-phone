@@ -87,7 +87,7 @@ object SensitiveWords {
     }
 
     /**
-     * `com.tencent.mm:id/btn_sendMsg` → [btn, send, msg, btnsend, sendmsg]: the id tail split
+     * `com.example.chat:id/btn_sendMsg` → [btn, send, msg, btnsend, sendmsg]: the id tail split
      * on separators and camelCase, lower-cased, plus each pair of neighbours joined (so
      * `verify_code` also yields `verifycode`).
      */

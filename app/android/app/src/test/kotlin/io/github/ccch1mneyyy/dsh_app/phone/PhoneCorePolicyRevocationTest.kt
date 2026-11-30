@@ -17,7 +17,7 @@ import org.junit.Test
 class PhoneCorePolicyRevocationTest {
     private val tasks = PhoneTasks()
     private val ledger = PhoneTaskObservations(tasks)
-    @Volatile private var policies = PhonePolicies()
+    @Volatile private var policies = PhonePolicies(builtInPackages = listOf("example.app"))
     private var confirm: (ConfirmRequest) -> Decision = { Decision.ALLOW_ONCE }
     private var asked = 0
     private val main = Driver(PhoneScreen.MAIN)
@@ -121,27 +121,22 @@ class PhoneCorePolicyRevocationTest {
         } finally { release.countDown(); caller.shutdownNow() }
     }
 
-    @Test fun newHardRefusalsAfterConfirmationCannotUseTheOldUnlock() {
-        val cases = listOf(
-            Triple(SafetyRules.OWN_PACKAGE, false, PhoneUnlocks(ownApp = true)),
-            Triple("com.android.settings", false, PhoneUnlocks(systemPages = true)),
-            Triple("example.app", true, PhoneUnlocks(secretFields = true)),
-        )
-        for ((pkg, secret, unlocks) in cases) {
+    @Test fun persistedUnlocksCannotReachConfirmationOrWrite() {
+        val legacy = mapOf("unlocks" to mapOf("ownApp" to true, "systemPages" to true, "secretFields" to true))
+        for ((pkg, secret) in listOf(SafetyRules.OWN_PACKAGE to false, "com.android.settings" to false, "example.app" to true)) {
             main.packageName = pkg; main.secret = secret
-            policies = PhonePolicies(denyPackages = emptyList(), unlocks = unlocks)
-            observe()
-            confirm = { policies = policies.copy(unlocks = PhoneUnlocks()); Decision.ALLOW_ONCE }
+            policies = PhonePolicies.fromMap(legacy, PhonePolicies(builtInPackages = listOf("example.app")))
             assertTrue(tap().isError)
             assertEquals(0, main.writes)
         }
-        assertEquals(3, asked)
+        assertEquals(0, asked)
     }
 
-    @Test fun globalWaiverSkipsVisualConfirmationAndItsPolicyCallback() {
-        policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+    @Test fun taskWaiverSkipsVisualConfirmationAndItsPolicyCallback() {
+        policies = PhonePolicies(builtInPackages = listOf("example.app"), confirmMode = ConfirmMode.TASK)
         main.scope = VisualScope.Main(Any(), Any(), 1, "example.app")
         observe()
+        tasks.waive()
         confirm = { request ->
             assertNotNull(request.visualScope)
             policies = policies.copy(confirmMode = ConfirmMode.ASK,
@@ -169,7 +164,7 @@ class PhoneCorePolicyRevocationTest {
 
     @Test fun policyTighteningAfterCoreReturnsFromConfirmationIsStillInTheDriverGate() {
         for (isBackground in listOf(false, true)) {
-            policies = PhonePolicies(); observe(isBackground)
+            policies = PhonePolicies(builtInPackages = listOf("example.app")); observe(isBackground)
             val driver = if (isBackground) background else main
             driver.beforeDispatch = { policies = policies.copy(denyPackages = listOf("example.app")) }
             assertTrue(tap(isBackground).isError)
@@ -180,7 +175,7 @@ class PhoneCorePolicyRevocationTest {
     }
 
     @Test fun theQueuedCoordinateClaimAlsoChecksTheCurrentPolicy() {
-        policies = PhonePolicies(confirmMode = ConfirmMode.ALWAYS)
+        policies = PhonePolicies(builtInPackages = listOf("example.app"), confirmMode = ConfirmMode.TASK)
         main.scope = VisualScope.Main(Any(), Any(), 1, "example.app")
         observe()
         confirm = { Decision.ALLOW_VISUAL_FOR_TASK }

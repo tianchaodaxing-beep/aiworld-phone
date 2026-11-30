@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/companion/companion_keeper.dart';
+import 'package:dsh_app/companion/companion_local.dart';
 import 'package:dsh_app/companion/companion_memory.dart';
 import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/companion/companion_state.dart';
@@ -27,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../chat/support/composer_fakes.dart' show FakeVoiceBridge;
 import '../support/companion_session_peer.dart';
@@ -338,6 +340,14 @@ class _Room {
       if (voice case final bridge?) voiceBridgeProvider.overrideWithValue(bridge),
       activeConnectionProvider.overrideWith((ref) => AsyncData(connections[ref.watch(activeHostProvider)])),
       companionSessionsProvider.overrideWith(() => sessions),
+      companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) {
+        final owner = CompanionMemoryOwner(
+          CompanionMemoryStore(sqlite3.openInMemory(), nowMilliseconds: () => DateTime.now().millisecondsSinceEpoch),
+          CompanionLocal.at(root),
+        );
+        ref.onDispose(owner.dispose);
+        return owner;
+      }),
       if (!sessionPeer) chatProvider.overrideWith2((id) => chats.putIfAbsent(id, () => _Chat(id))),
       settingsProvider.overrideWith(_Settings.new),
       companionLightClientProvider.overrideWithValue(() => light),
@@ -394,7 +404,7 @@ class _Room {
   Future<void> close(WidgetTester tester) async {
     if (closed) return;
     closed = true;
-    await tester.pumpWidget(app(const SizedBox()));
+    await tester.pumpWidget(const SizedBox());
     phone.releaseGates();
     await tester.pump(const Duration(seconds: 15));
     for (final client in clients) {

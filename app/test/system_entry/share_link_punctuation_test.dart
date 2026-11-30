@@ -66,7 +66,7 @@ void main() {
           );
           var code = encodeShareCode(payload);
           if (punctuation == 'damaged') code = '${code.substring(0, code.length - 1)}${code.endsWith('A') ? 'B' : 'A'}';
-          final url = ShareLink.inline(ShareKind.plugin, code).webLink;
+          final url = '${legacyShareLandingUrls.single}#p=$code';
           await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
             'dsh/share',
             const StandardMethodCodec().encodeMethodCall(
@@ -113,7 +113,7 @@ void codecCases() {
       debugDefaultTargetPlatformOverride = os == 'ios' ? TargetPlatform.iOS : TargetPlatform.android;
       try {
         final code = encodeShareCode(payload);
-        final url = ShareLink.inline(ShareKind.plugin, code).webLink;
+        final url = '${legacyShareLandingUrls.single}#p=$code';
         final text = '试试这个：$url。';
         final share = IncomingShare(text: text);
         expect(share.text, text);
@@ -129,13 +129,13 @@ void codecCases() {
       }
     });
   }
-  test('iOS current and legacy gist links preserve the exact id and checksum', () {
+  test('iOS app and legacy gist links preserve the exact id and checksum', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
       const gist = ShareLink.gist('0123456789abcdef01234567', 'Ab_cd-12');
+      expect(IncomingShare(text: gist.webLink).shareLink, isNull);
       for (final url in [
         gist.appLink.toString(),
-        gist.webLink,
         '${legacyShareLandingUrls.single}#gist=${gist.gistId}&c=${gist.gistSum}',
       ]) {
         final link = IncomingShare(text: '（$url）').shareLink!;
@@ -150,13 +150,13 @@ void codecCases() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
       const code = 'ab_cd-ef.Gh_iJ-kL';
-      final encoded = '$shareLandingUrl#p=ab%5Fcd-ef.Gh%5FiJ-kL';
+      final encoded = '${legacyShareLandingUrls.single}#p=ab%5Fcd-ef.Gh%5FiJ-kL';
       expect(IncomingShare(text: '（$encoded）').shareLink!.code, code);
       expect(
         () => decodeShareCode(IncomingShare(text: '$encoded。').shareLink!.code!),
         throwsA(isA<ShareDecodeException>()),
       );
-      final valid = ShareLink.inline(ShareKind.plugin, encodeShareCode(payload)).webLink;
+      final valid = '${legacyShareLandingUrls.single}#p=${encodeShareCode(payload)}';
       expect(
         IncomingShare(
           text: valid,

@@ -17,7 +17,7 @@ import '../../theme/theme.dart';
 import '../activity_copy.dart';
 import '../run_info.dart';
 import 'live_clock.dart';
-import 'whale_tail.dart';
+
 
 /// 生成中,输入条正上方的一颗玻璃胶囊:鲸尾(游速 = 出字速度)+ 此刻在做
 /// 什么 + 一句自述或趣味文案 + 本轮用时,有待办时右端是进度。点一下看本轮
@@ -207,7 +207,7 @@ class _ActivityStripState extends State<ActivityStrip> {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final a = widget.activity;
-    final whale = widget.whaleColor ?? (a.waiting ? dsh.warning : whaleColorFor(theme.brightness));
+    final whale = widget.whaleColor ?? (a.waiting ? dsh.warning : theme.colorScheme.primary);
 
     return Semantics(
       button: widget.onTap != null,
@@ -247,7 +247,7 @@ class _ActivityStripState extends State<ActivityStrip> {
                             children: [
                               // 自己一层:鲸尾每帧在动,不连累玻璃里的其余内容重绘。
                               RepaintBoundary(
-                                child: WhaleTail(level: widget.speedLevel, color: whale, height: 20),
+                                child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: whale)),
                               ),
                               const SizedBox(width: 6),
                             ],

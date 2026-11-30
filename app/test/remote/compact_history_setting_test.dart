@@ -1,5 +1,5 @@
 import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
-import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,16 +36,17 @@ void main() {
     expect(error.message, contains('重新加载历史'));
   });
 
-  test('restoring or toggling history preference does not recreate the live backend', () async {
+  test('restoring or toggling history preference leaves the retired relay backend unavailable', () async {
     SharedPreferences.setMockInitialValues({RemoteCompactHistoryController.prefsKey: true});
-    final container = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(MemorySecretStore())]);
+    final container = ProviderContainer();
     addTearDown(container.dispose);
-    final backend = container.read(relayBackendProvider) as DshRemoteRelayBackend;
+    final backend = container.read(relayBackendProvider);
     final preference = container.read(remoteCompactHistoryProvider.notifier);
     await preference.ready;
-    expect(backend.account.compactHistory, isTrue);
+    expect(backend, isA<UnavailableRelayBackend>());
+    expect(container.read(remoteCompactHistoryProvider), isTrue);
     await preference.set(false);
     expect(container.read(relayBackendProvider), same(backend));
-    expect(backend.account.compactHistory, isFalse);
+    expect(container.read(remoteCompactHistoryProvider), isFalse);
   });
 }

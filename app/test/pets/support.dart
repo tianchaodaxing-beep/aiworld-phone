@@ -1,4 +1,4 @@
-// Shared setup for the pet tests: the shipped packs read straight from disk,
+// Shared setup for pet renderer tests: synthetic sprite sheets and test-only packs,
 // sheets decoded ahead (decoding needs real async), and a chat-bottom
 // harness: a page with a list stand-in, the run strip, the composer and the
 // pet stage over them, as on the chat page.
@@ -28,9 +28,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 export '../chat/support/harness.dart' show testApp, usePhoneView, testTheme;
 
-/// A shipped pack, from `assets/pets/<id>/pack.json`.
-PetPack diskPack(String id) =>
-    PetPack.parse(jsonDecode(File('assets/pets/$id/pack.json').readAsStringSync()) as Map<String, Object?>);
+String rendererFixtureDir(String id) => 'test/pets/fixtures/renderer/$id';
+
+Map<String, Object?> rendererFixtureJson(String id) =>
+    jsonDecode(File('${rendererFixtureDir(id)}/pack.json').readAsStringSync()) as Map<String, Object?>;
+
+PetPack diskPack(String id) => PetPack.parse(rendererFixtureJson(id), dir: rendererFixtureDir(id));
 
 final deepy = diskPack('deepy-whale');
 final girl = diskPack('whale-girl');
@@ -73,7 +76,10 @@ List<Override> petOverrides({
   petClockProvider.overrideWithValue(clock.call),
   petPackProvider.overrideWith((ref, id) async => id == pack.id ? pack : diskPack(id)),
   petPrefsProvider.overrideWith(
-    () => FixedPetPrefs(PetPrefs(packId: pack.id, size: size, position: position, quiet: quiet, loaded: true)),
+    () => FixedPetPrefs(
+      PetPrefs(packId: pack.id, size: size, position: position, quiet: quiet, loaded: true),
+      renderEnabled: true,
+    ),
   ),
   testSignalsProvider.overrideWith(() => TestSignals(signals ?? PetSignals(lastInteraction: clock.now))),
   // As the app's own signals do: the last touch on the page counts.
@@ -110,36 +116,60 @@ final testSignalsProvider = NotifierProvider<TestSignals, PetSignals>(
 
 /// Prefs that start as given and keep changes in memory.
 class FixedPetPrefs extends PetPrefsController {
-  FixedPetPrefs(this.initial);
+  FixedPetPrefs(this.initial, {this.renderEnabled = false});
 
   final PetPrefs initial;
+  final bool renderEnabled;
+
+  PetPrefs _forRenderer(PetPrefs prefs) => renderEnabled ? RendererPetPrefs(prefs) : prefs;
 
   @override
-  PetPrefs build() => initial;
+  PetPrefs build() => _forRenderer(initial);
 
   @override
-  Future<void> setPack(String id) async => state = state.copyWith(packId: id, clearHidden: true);
+  Future<void> setPack(String id) async => state = _forRenderer(state.copyWith(packId: id, clearHidden: true));
 
   @override
-  Future<void> replacePack(String id) async => state = state.copyWith(packId: id, packExplicit: true);
+  Future<void> replacePack(String id) async => state = _forRenderer(state.copyWith(packId: id, packExplicit: true));
 
   @override
-  Future<void> setSize(PetSize v) async => state = state.copyWith(size: v);
+  Future<void> setSize(PetSize v) async => state = _forRenderer(state.copyWith(size: v));
 
   @override
-  Future<void> setCustomHeight(double dp) async => state = state.copyWith(customHeight: dp);
+  Future<void> setCustomHeight(double dp) async => state = _forRenderer(state.copyWith(customHeight: dp));
 
   @override
-  Future<void> setQuiet(bool v) async => state = state.copyWith(quiet: v);
+  Future<void> setQuiet(bool v) async => state = _forRenderer(state.copyWith(quiet: v));
 
   @override
-  Future<void> setPosition(double v) async => state = state.copyWith(position: v.clamp(0.0, 1.0));
+  Future<void> setPosition(double v) async => state = _forRenderer(state.copyWith(position: v.clamp(0.0, 1.0)));
 
   @override
-  Future<void> hideUntil(DateTime until) async => state = state.copyWith(hiddenUntil: until);
+  Future<void> hideUntil(DateTime until) async => state = _forRenderer(state.copyWith(hiddenUntil: until));
 
   @override
-  Future<void> unhide() async => state = state.copyWith(clearHidden: true);
+  Future<void> unhide() async => state = _forRenderer(state.copyWith(clearHidden: true));
+}
+
+/// Direct renderer tests opt into drawing their own sample packs.
+class RendererPetPrefs extends PetPrefs {
+  RendererPetPrefs(PetPrefs prefs)
+    : super(
+        packId: prefs.packId,
+        packExplicit: prefs.packExplicit,
+        size: prefs.size,
+        customHeight: prefs.customHeight,
+        quiet: prefs.quiet,
+        position: prefs.position,
+        hiddenUntil: prefs.hiddenUntil,
+        overlayRenderer: prefs.overlayRenderer,
+        floatZoom: prefs.floatZoom,
+        floatY: prefs.floatY,
+        loaded: prefs.loaded,
+      );
+
+  @override
+  bool get enabled => packId != noPetId;
 }
 
 /// A running-strip activity for the harness.

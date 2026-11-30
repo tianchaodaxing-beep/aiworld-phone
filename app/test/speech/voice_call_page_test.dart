@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_settings.dart';
@@ -313,13 +314,22 @@ void main() {
     expect(audio.calls, contains('callPause:patient'));
     expect(find.text('深海'), findsOneWidget);
     expect(find.text('选一张图'), findsOneWidget);
-    // No companion pack in tests: her card is there but can't be chosen.
-    await tester.tap(find.byKey(const ValueKey('backdrop-companion')));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('backdrop-companion')), findsNothing);
+    expect(find.text(appL10n.speechBackdropNoCompanion), findsNothing);
+    expect(find.text(appL10n.speechBackdropHint), findsOneWidget);
+    expect(find.text(appL10n.speechBackdropHintWithCompanion), findsNothing);
     final container = ProviderScope.containerOf(tester.element(find.byType(VoiceCallPage)));
     expect(container.read(callSettingsProvider).backdrop, CallBackdrop.sea);
     await tester.tapAt(const Offset(20, 20));
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a stored companion background falls back to the sea', (tester) async {
+    SharedPreferences.setMockInitialValues({'speech_call_v1': '{"backdrop":"companion"}'});
+    await pumpCall(tester);
+    expect(find.byType(CompanionBackdrop), findsNothing);
     await tester.tap(find.byKey(const ValueKey('call-hang-up')));
     await tester.pump(const Duration(seconds: 1));
   });

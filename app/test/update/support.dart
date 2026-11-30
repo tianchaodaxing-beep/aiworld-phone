@@ -2,11 +2,15 @@
 // fixture loading, DSHDLT01 patches.
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart';
+import 'package:dsh_app/update/checker.dart';
+import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/installer.dart';
 import 'package:dsh_app/update/update_http.dart';
 
@@ -14,9 +18,38 @@ String fixture(String name) => File('test/update/fixtures/$name').readAsStringSy
 
 typedef Route = FutureOr<UpdateHttpResponse> Function(Uri url, Map<String, String> headers);
 
+const fixtureFeed = 'https://updates.example.invalid/update.json';
+const signedOfferKey = 'aiworld_signed_update_latest';
+
+// Deterministic public test vector, independent of the app's build key.
+final _fixtureSigner = Ed25519();
+final _fixtureKey = _fixtureSigner.newKeyPairFromSeed(List<int>.filled(32, 0));
+const _fixturePublicKey = 'O2onvM62pC1io6jQKm8Nc2UyFXcd4kOmOsBIoYtZ2ik=';
+
+UpdateSources signedSources([String feed = fixtureFeed, List<String> more = const []]) =>
+    UpdateSources(feeds: [Uri.parse(feed), ...more.map(Uri.parse)], publicKey: _fixturePublicKey);
+
+Future<String> _fixtureSignature(List<int> bytes) async =>
+    base64Encode((await _fixtureSigner.sign(bytes, keyPair: await _fixtureKey)).bytes);
+
+Future<String> signedOffer(Object manifest, {String feed = fixtureFeed}) async {
+  final bytes = utf8.encode(manifest is String ? manifest : jsonEncode(manifest));
+  return SignedUpdateManifest(Uri.parse(feed), bytes, await _fixtureSignature(bytes)).encode();
+}
+
+Map<String, dynamic> signedOfferBody(String encoded) =>
+    jsonDecode(utf8.decode(SignedUpdateManifest.decode(encoded).bytes)) as Map<String, dynamic>;
+
 /// Unknown URLs fail like an unreachable host.
 class FakeHttp implements UpdateHttp {
-  FakeHttp([Map<String, Route>? routes]) : routes = routes ?? {};
+  FakeHttp([Map<String, Route>? routes]) : this.signed(routes, const []);
+
+  FakeHttp.signed([Map<String, Route>? routes, List<String> feeds = const [fixtureFeed]])
+    : routes = routes ?? {},
+      _feeds = feeds.map(Uri.parse).toSet();
+
+  final Set<Uri> _feeds;
+  final _pendingSignatures = <Uri, Queue<String>>{};
 
   final Map<String, Route> routes;
   final requests = <(Uri, Map<String, String>)>[];
@@ -31,8 +64,22 @@ class FakeHttp implements UpdateHttp {
   }) async {
     requests.add((url, headers));
     final route = routes[url.toString()];
-    if (route == null) throw SocketException('unreachable: ${url.host}');
-    return route(url, headers);
+    if (route == null) {
+      final pending = _pendingSignatures[url];
+      if (pending != null && pending.isNotEmpty) return textResponse(pending.removeFirst());
+      throw SocketException('unreachable: ${url.host}');
+    }
+    final response = await route(url, headers);
+    if (!_feeds.contains(url) || response.status != 200) return response;
+    final bytes = await response.bytes(maxBytes: 2 * 1024 * 1024, timeout: timeout);
+    final signatureUrl = url.replace(path: '${url.path}.sig');
+    (_pendingSignatures[signatureUrl] ??= Queue()).add(await _fixtureSignature(bytes));
+    return UpdateHttpResponse(
+      status: 200,
+      headers: response.headers,
+      contentLength: bytes.length,
+      body: Stream.value(bytes),
+    );
   }
 }
 

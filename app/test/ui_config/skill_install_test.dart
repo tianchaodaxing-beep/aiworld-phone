@@ -57,7 +57,7 @@ void main() {
   test('a SKILL.md without the managed line is the person\'s: not touched', () async {
     await installUiSkill(root, bundle);
     final skill = File('${skillDir(root).path}/SKILL.md');
-    final mine = skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), '');
+    final mine = skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), '');
     skill.writeAsStringSync('$mine\n我的补充\n');
     File('${skillDir(root).path}/schema.json').writeAsStringSync('{}');
     expect(await installUiSkill(root, bundle), UiSkillInstallResult.userOwned);
@@ -126,7 +126,7 @@ void main() {
       expectInstalled(dir);
       final skill = File('${dir.path}/SKILL.md');
       skill.writeAsStringSync(
-        skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), ''),
+        skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), ''),
       );
       File('${dir.path}/schema.json').writeAsStringSync('{}');
       final r = await sh(uiSkillShellScript(bundle), env);

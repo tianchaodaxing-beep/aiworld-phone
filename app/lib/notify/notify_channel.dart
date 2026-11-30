@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../state/hosts_state.dart';
+import '../state/product_features.dart';
 import 'live_activity.dart';
 
 /// Whether the system lets DSH's chat notifications through.
@@ -114,11 +115,13 @@ class NotifyTap {
     if (raw is! Map) return null;
     final session = raw['sessionId'];
     if (session is! String || session.isEmpty || session.length > 200) return null;
-    final host = raw['host'];
+    final encodedHost = raw['host'];
+    final host = HostRef.decode(encodedHost is String ? encodedHost : null);
+    if (!ProductFeatures.relay && host.kind == HostKind.relay) return null;
     final kind = raw['kind'];
     final event = raw['eventId'];
     return NotifyTap(
-      host: HostRef.decode(host is String ? host : null),
+      host: host,
       sessionId: session,
       kind: kind is String ? kind : null,
       eventId: event is String ? event : null,

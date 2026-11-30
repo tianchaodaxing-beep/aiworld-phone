@@ -15,16 +15,16 @@ void main() {
 
   test('the installed full-mode contract is exactly the light prompt; user ownership persists', () async {
     final bundle = await loadUiSkillBundle(readAssetFromDisk, companionAdaptSkillName);
-    expect(bundle.files['references/contract.txt'], companionAdaptSystem);
+    expect(bundle.files['references/contract.txt']?.replaceAll('\r\n', '\n'), companionAdaptSystem);
     expect(bundle.writeOrder.last.key, 'SKILL.md');
     expect(isManagedUiSkill(bundle.skillMd), isTrue);
     final root = tempRootfs();
     addTearDown(() => root.deleteSync(recursive: true));
     expect(await installUiSkill(root, bundle), UiSkillInstallResult.installed);
     final installed = Directory('${root.path}/root/.dsh/skills/$companionAdaptSkillName');
-    expect(File('${installed.path}/references/contract.txt').readAsStringSync(), companionAdaptSystem);
+    expect(File('${installed.path}/references/contract.txt').readAsStringSync().replaceAll('\r\n', '\n'), companionAdaptSystem);
     final skill = File('${installed.path}/SKILL.md');
-    skill.writeAsStringSync(bundle.skillMd.replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), ''));
+    skill.writeAsStringSync(bundle.skillMd.replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), ''));
     expect(await installUiSkill(root, bundle), UiSkillInstallResult.userOwned);
   });
 
@@ -49,7 +49,7 @@ void main() {
     await until(() => container.read(uiSkillAutoInstallProvider) != null);
     await container.read(uiSkillAutoInstallProvider.notifier).running;
     expect(
-      File('${root.path}/root/.dsh/skills/companion-adapt/references/contract.txt').readAsStringSync(),
+      File('${root.path}/root/.dsh/skills/companion-adapt/references/contract.txt').readAsStringSync().replaceAll('\r\n', '\n'),
       companionAdaptSystem,
     );
   });

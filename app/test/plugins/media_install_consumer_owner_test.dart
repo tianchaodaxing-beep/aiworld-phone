@@ -66,6 +66,7 @@ void main() {
           activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
           readListIdentityProvider.overrideWithValue(null),
           localSafeModeProvider.overrideWithValue(false),
+          ...marketFixtureProviders,
           marketIndexFetcherProvider.overrideWithValue((url) async => parseMarketIndex(sampleIndex, url)),
           officialMarketFetcherProvider.overrideWithValue(() async => officialFixtureMarket()),
           npmIntegrityProvider.overrideWithValue((name, _) async => officialFixtureMarket().byName[name]?.listing?.integrity),

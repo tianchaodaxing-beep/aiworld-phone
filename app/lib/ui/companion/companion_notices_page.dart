@@ -17,24 +17,9 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
-/// Kinds of apps people most often want her to watch: messages, SMS,
-/// calendar, mail, parcels. They lead the list but are never preselected.
-const _recommended = [
-  'com.tencent.mm',
-  'com.tencent.mobileqq',
-  'com.tencent.tim',
-  'com.google.android.apps.messaging',
-  'com.android.mms',
-  'com.samsung.android.messaging',
-  'com.google.android.calendar',
-  'com.android.calendar',
-  'com.google.android.gm',
-  'com.tencent.androidqqmail',
-  'com.netease.mail',
-  'com.microsoft.office.outlook',
-  'com.cainiao.wireless',
-  'com.sf.activity',
-];
+/// This fork ships no app recommendations: the list carries no third-party
+/// package names, so every app sorts by name only.
+const _recommended = <String>[];
 
 class CompanionNoticesPage extends ConsumerStatefulWidget {
   const CompanionNoticesPage({super.key});

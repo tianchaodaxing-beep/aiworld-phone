@@ -12,7 +12,6 @@ import 'package:dsh_app/ui/chat/widgets/activity_strip.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/pets/pet_bubble.dart';
-import 'package:dsh_app/ui/pets/pet_picker.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -50,11 +49,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    testWidgets('with the tail: the tail leads, 9 from the edge', (tester) async {
+    testWidgets('the progress indicator leads, 9 from the edge', (tester) async {
       await strip(tester, whale: true);
-      expect(find.byType(WhaleTail), findsOneWidget);
+      expect(find.byType(WhaleTail), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       final glass = tester.getRect(find.byType(ActivityStrip));
-      expect(tester.getRect(find.byType(WhaleTail)).left - glass.left, closeTo(9, 0.01));
+      expect(tester.getRect(find.byType(CircularProgressIndicator)).left - glass.left, closeTo(9, 0.01));
     });
 
     testWidgets('without: no tail, the text starts 14 in, and ends 14 from the other end', (tester) async {
@@ -210,7 +210,10 @@ void main() {
   });
 
   group('宠物设置', () {
-    Future<ProviderContainer> page(WidgetTester tester) async {
+    Future<ProviderContainer> page(
+      WidgetTester tester, {
+      PetPrefs prefs = const PetPrefs(loaded: true),
+    }) async {
       usePhoneView(tester);
       final clock = TestClock();
       await tester.pumpWidget(
@@ -219,7 +222,7 @@ void main() {
           overrides: [
             petClockProvider.overrideWithValue(clock.call),
             petPackProvider.overrideWith((ref, id) async => diskPack(id)),
-            petPrefsProvider.overrideWith(() => FixedPetPrefs(const PetPrefs(loaded: true))),
+            petPrefsProvider.overrideWith(() => FixedPetPrefs(prefs)),
           ],
         ),
       );
@@ -281,62 +284,36 @@ void main() {
       image!.dispose();
     });
 
-    testWidgets('three choices with names, the source line, size and quiet mode', (tester) async {
-      await page(tester);
-      expect(find.text('Deepy 小鲸鱼'), findsOneWidget);
-      expect(find.text('鲸娘'), findsOneWidget);
+    testWidgets('the retained picker removes built-in packs and retains source attribution', (tester) async {
+      final container = await page(tester);
+      expect(builtInPets, isEmpty);
+      expect(find.text('Deepy 小鲸鱼'), findsNothing);
+      expect(find.text('鲸娘'), findsNothing);
       expect(find.text('不显示'), findsOneWidget);
       expect(find.textContaining('来自 DSH-TUI'), findsOneWidget);
-      expect(find.text('大小'), findsOneWidget);
-      for (final s in ['小', '标准', '大', '自定义']) {
-        expect(find.text(s), findsOneWidget);
-      }
-      expect(find.text('安静模式'), findsOneWidget);
-      expect(find.text('只做动作，不冒气泡'), findsOneWidget);
+      expect(container.read(petPrefsProvider).packId, noPetId);
     });
 
-    testWidgets('choosing: the pet, its size, quiet; 不显示 folds the rest away', (tester) async {
-      final c = await page(tester);
-      await tester.tap(find.text('鲸娘'));
-      await tester.pump();
-      expect(c.read(petPrefsProvider).packId, 'whale-girl');
-      await tester.ensureVisible(find.text('大'));
-      await tester.tap(find.text('大'));
-      await tester.pump();
-      expect(c.read(petPrefsProvider).size, PetSize.large);
-      await tester.ensureVisible(find.text('安静模式'));
-      await tester.tap(find.text('安静模式'));
-      await tester.pump();
-      expect(c.read(petPrefsProvider).quiet, isTrue);
-      await tester.ensureVisible(find.text('不显示'));
-      await tester.tap(find.text('不显示'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(c.read(petPrefsProvider).packId, noPetId);
+    testWidgets('saved pet choices cannot expose the pet or size and quiet controls', (tester) async {
+      final container = await page(
+        tester,
+        prefs: const PetPrefs(loaded: true, packId: 'whale-girl', size: PetSize.large, quiet: true),
+      );
+      expect(find.text('鲸娘'), findsNothing);
+      expect(find.text('大小'), findsNothing);
       expect(find.text('安静模式'), findsNothing);
-      expect(find.byType(PetPreview), findsNWidgets(builtInPets.length + 1));
+      expect(container.read(petPrefsProvider).enabled, isFalse);
     });
 
-    testWidgets('自定义: a slider under the sizes, saved on release, the pet at that height', (tester) async {
-      final c = await page(tester);
+    testWidgets('a saved custom size has no slider while pets are retired', (tester) async {
+      final container = await page(
+        tester,
+        prefs: const PetPrefs(loaded: true, packId: 'whale-girl', size: PetSize.custom, customHeight: 60),
+      );
+      expect(find.text('自定义'), findsNothing);
       expect(find.byKey(const ValueKey('pet-custom-size')), findsNothing);
-      await tester.tap(find.text('自定义'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(c.read(petPrefsProvider).size, PetSize.custom);
-      expect(find.text('100%'), findsOneWidget);
-      final slider = find.byKey(const ValueKey('pet-custom-size'));
-      await tester.ensureVisible(slider);
-      await tester.pumpAndSettle();
-      await tester.drag(slider, Offset(tester.getSize(slider).width, 0));
-      await tester.pump();
-      expect(c.read(petPrefsProvider).customHeight, PetSize.customMax);
-      expect(c.read(petPrefsProvider).bodyHeight, PetSize.customMax);
-      expect(find.text('300%'), findsOneWidget);
-      await tester.tap(find.text('标准'));
-      await tester.pump();
-      expect(c.read(petPrefsProvider).bodyHeight, 30);
-      expect(c.read(petPrefsProvider).customHeight, PetSize.customMax, reason: 'kept for the next 自定义');
+      expect(container.read(petPrefsProvider).customHeight, 60);
+      expect(container.read(petPrefsProvider).enabled, isFalse);
     });
   });
 }

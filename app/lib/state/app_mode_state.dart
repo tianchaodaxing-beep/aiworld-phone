@@ -12,6 +12,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'product_features.dart';
+
 enum AppMode { work, companion, tavern }
 
 class AppModeState {
@@ -36,6 +38,7 @@ class AppModeController extends Notifier<AppModeState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       startup = AppMode.values.asNameMap()[prefs.getString(key)] ?? AppMode.work;
+      if (!ProductFeatures.companion && startup == AppMode.companion) startup = AppMode.work;
     } catch (_) {
       // No preferences backend (tests) or an unreadable store: 工作.
     }
@@ -44,6 +47,7 @@ class AppModeController extends Notifier<AppModeState> {
   }
 
   Future<void> setStartup(AppMode mode) async {
+    if (!ProductFeatures.companion && mode == AppMode.companion) return;
     state = AppModeState(startup: mode, loaded: true);
     try {
       final prefs = await SharedPreferences.getInstance();

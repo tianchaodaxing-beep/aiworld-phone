@@ -61,6 +61,8 @@ import '../../state/voice_model_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
 import '../../state/workshop_catalog_state.dart' show WorkshopKindFilter, workshopCatalogProvider;
+import '../../state/product_features.dart';
+import '../../state/workshop_dependencies.dart';
 import '../../usage/usage_stats.dart';
 import '../chat/model_sheet.dart';
 import '../chat/voice/voice_controller.dart';
@@ -112,6 +114,7 @@ typedef CompanionStageBuilder = Widget Function(CompanionStageController control
 final _openRooms = Provider((_) => <_CompanionPageState>[]);
 
 Future<void> openCompanionAssistant(BuildContext context, WidgetRef ref, CompanionAssistantEntry entry) async {
+  if (!ProductFeatures.companion) return;
   if (ref.read(_openRooms).reversed.any((room) => room._receiveAssistant(entry))) return;
   await Navigator.of(
     context,
@@ -124,6 +127,7 @@ Future<void> openCompanionAssistant(BuildContext context, WidgetRef ref, Compani
 /// opened over it. Only when none is open (closed meanwhile) does a new one
 /// come up.
 Future<void> showCompanionRoom(BuildContext context, WidgetRef ref) async {
+  if (!ProductFeatures.companion) return;
   final rooms = ref.read(_openRooms);
   if (rooms.isNotEmpty) return rooms.last._comeForward();
   await Navigator.of(
@@ -2098,6 +2102,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         await _import();
         if (mounted && widget.sections) _selectTab(_CompanionTab.room);
       case 'workshop':
+        if (!ProductFeatures.workshop(ref.read(workshopOriginProvider))) return;
         ref.read(workshopCatalogProvider.notifier).setKind(WorkshopKindFilter.companion);
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen()));
         await _afterRosterWorkshop();
@@ -2783,6 +2788,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   /// No companion yet: one from 创意工坊, opened on its companions. Whoever
   /// comes back installed moves straight in.
   Future<void> _workshopFromSetup() async {
+    if (!ProductFeatures.workshop(ref.read(workshopOriginProvider))) return;
     ref.read(workshopCatalogProvider.notifier).setKind(WorkshopKindFilter.companion);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen()));
     final store = _store;
@@ -3424,7 +3430,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             onTap: () => run(_openAdapt, stage: true),
           ),
           // 创意工坊: companions other people made. Only where this build has one to open.
-          if (ref.read(workshopAvailableProvider))
+          if (ProductFeatures.workshop(ref.read(workshopOriginProvider)))
             SettingsTile(
               icon: AppIcons.workshop,
               tinted: false,

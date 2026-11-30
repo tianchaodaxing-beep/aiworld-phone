@@ -6,11 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/app_info.dart';
+import '../../state/product_features.dart';
 import '../../state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import '../../state/update_state.dart';
 import '../../update/release.dart' show releaseNotesFor;
 import '../../update/privileged_installer.dart';
-import '../../update/update_config.dart';
 import '../chat/render/markdown_body.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -122,6 +123,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         update.privilegedStatus.shizukuUid != null && update.privilegedStatus.shizukuUid != 2000) {
       return;
     }
+    if (!ProductFeatures.selfAdb && update.installRoute == UpdateInstallRoute.adb) return;
     final rawPort = update.installRoute == UpdateInstallRoute.adb ? _adbPort.text : '';
     final port = rawPort.isEmpty ? null : int.tryParse(rawPort);
     // A queued callback may run before the invalid input disables its button.
@@ -137,7 +139,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   static const _buttonSize = Size.fromHeight(48);
 
   /// 「导出安装包」: says what signing by hand costs, then copies the verified
-  /// download into `Download/DSH-Go` and shows where it landed.
+  /// download into `Download/AIWorld-Phone` and shows where it landed.
   Future<void> _exportApk() async {
     final l10n = appL10n;
     final save = await showAppDialog<bool>(
@@ -159,7 +161,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         content: Text(
           where == null
               ? l10n.updateExportApkFailed
-              // `Download/DSH-Go/x.apk`, named as the rest of the app names it.
+              // `Download/AIWorld-Phone/x.apk`, named as the rest of the app names it.
               : l10n.updateExportApkDone(where.replaceFirst(RegExp(r'^Download/'), '')),
         ),
       ),
@@ -168,7 +170,8 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
 
   Future<void> _openPage(BuildContext context, Uri? page) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final uri = page ?? githubReleasesPage;
+    if (page == null) return;
+    final uri = page;
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) messenger?.showSnackBar(SnackBar(content: Text(appL10n.updateBrowserOpenFailed(uri.host, uri.path))));
   }
@@ -244,7 +247,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('DSH ${latest.version.name}', style: theme.textTheme.titleLarge),
+                            Text('${AppInfo.name} ${latest.version.name}', style: theme.textTheme.titleLarge),
                             const SizedBox(height: 2),
                             Text(facts, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
                           ],
@@ -315,13 +318,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
       children: [
         DropdownButtonFormField<UpdateInstallRoute>(
           key: ValueKey('update-route-${route.name}'),
-          initialValue: route,
+          initialValue: !ProductFeatures.selfAdb && route == UpdateInstallRoute.adb ? null : route,
           isExpanded: true,
           decoration: InputDecoration(labelText: l10n.selfUpdateTransport),
           items: [
             DropdownMenuItem(value: UpdateInstallRoute.system, child: Text(l10n.selfUpdateSystem)),
             DropdownMenuItem(value: UpdateInstallRoute.shizuku, child: Text(l10n.selfUpdateShizuku)),
-            DropdownMenuItem(value: UpdateInstallRoute.adb, child: Text(l10n.selfUpdateAdb)),
+            if (ProductFeatures.selfAdb)
+              DropdownMenuItem(value: UpdateInstallRoute.adb, child: Text(l10n.selfUpdateAdb)),
           ],
           onChanged: update.loadingInstallStatus ? null : (value) {
             if (value == null) return;
@@ -347,7 +351,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               onPressed: update.loadingInstallStatus ? null : () => unawaited(controller.requestUpdateShizukuPermission()),
               child: Text(l10n.selfUpdateAuthorize),
             ),
-          ] else ...[
+          ] else if (ProductFeatures.selfAdb) ...[
             const SizedBox(height: 8),
             Text(status.adbPaired ? l10n.selfUpdateAdbPaired : l10n.selfUpdateAdbNotPaired),
             Text(l10n.selfUpdateAdbHint, style: small),

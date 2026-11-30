@@ -21,10 +21,10 @@ class L10nEn extends L10n {
 
   @override
   String get a11yRestoreNotice =>
-      'Once authorized, accessibility will be turned back on if disabled in system settings. To stop phone control, turn it off in DSH Go.';
+      'Once authorized, accessibility will be turned back on if disabled in system settings. To stop phone control, turn it off in AI世界手机端.';
 
   @override
-  String get a11yRestoreForceStop => 'After a force stop, reopen DSH Go to restore the service.';
+  String get a11yRestoreForceStop => 'After a force stop, reopen AI世界手机端 to restore the service.';
 
   @override
   String get a11yRestoreGrant => 'Authorize and enable';
@@ -60,7 +60,7 @@ class L10nEn extends L10n {
   String get a11yRestoreCopied => 'Command copied';
 
   @override
-  String get accessPickTitle => 'What should DSH Go help with?';
+  String get accessPickTitle => 'What should AI世界手机端 help with?';
 
   @override
   String get accessPickMessage => 'Pick any, then turn each one on';
@@ -183,7 +183,7 @@ class L10nEn extends L10n {
   String get accessAutostartTitle => 'Allow auto-start';
 
   @override
-  String get accessAutostartWhy => 'Lets DSH Go come back after the system clears it';
+  String get accessAutostartWhy => 'Lets AI世界手机端 come back after the system clears it';
 
   @override
   String accessVivoAutostartPath(String app) {
@@ -205,7 +205,7 @@ class L10nEn extends L10n {
   String get accessPopupTitle => 'Allow pop-ups in background';
 
   @override
-  String get accessPopupWhy => 'Brings you back to DSH Go when phone control is done';
+  String get accessPopupWhy => 'Brings you back to AI世界手机端 when phone control is done';
 
   @override
   String accessVivoPopupPath(String app) {
@@ -221,7 +221,7 @@ class L10nEn extends L10n {
   String get accessOverlayTitle => 'Allow display over other apps';
 
   @override
-  String get accessOverlayWhy => 'Lets your pet appear over other apps';
+  String get accessOverlayWhy => 'Allows a window to appear over other apps';
 
   @override
   String get accessOverlayGreyed => 'Switch greyed out?';
@@ -231,7 +231,7 @@ class L10nEn extends L10n {
 
   @override
   String get accessRestrictedTap =>
-      'In Accessibility, tap “DSH Phone Control”; when “Restricted setting” appears, tap OK';
+      'In Accessibility, tap “AI世界手机端 Phone Control”; when “Restricted setting” appears, tap OK';
 
   @override
   String get accessRestrictedMenu =>
@@ -242,7 +242,7 @@ class L10nEn extends L10n {
       'In App info, open “Advanced settings” and turn on “Allow restricted settings”';
 
   @override
-  String get accessRestrictedBack => 'Back in Accessibility, turn on “DSH Phone Control”';
+  String get accessRestrictedBack => 'Back in Accessibility, turn on “AI世界手机端 Phone Control”';
 
   @override
   String get accessRestrictedHelp => 'See how';
@@ -1781,7 +1781,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellAuthorizeHint =>
-      'Install and start Shizuku, then press this button to authorize dsh-Go. Opening or refreshing this page never requests permission.';
+      'Install and start Shizuku, then press this button to authorize AI世界手机端. Opening or refreshing this page never requests permission.';
 
   @override
   String get androidShellStatus => 'Execution status';
@@ -2584,7 +2584,7 @@ class L10nEn extends L10n {
   String get botsMentionMember => 'Mention member';
 
   @override
-  String get botsRelayUnavailable => 'Bots aren’t available over Relay';
+  String get botsRelayUnavailable => 'Bots are unavailable on this connection';
 
   @override
   String get botsUseSsh => 'Connect to this computer over SSH to use bots';
@@ -2953,7 +2953,7 @@ class L10nEn extends L10n {
   String get botsForumSubtitle => 'Ask, share, connect';
 
   @override
-  String get botsProjectHome => 'DSH Go project home';
+  String get botsProjectHome => 'AI世界手机端 project home';
 
   @override
   String get botsOpenSource => 'Open-source project';
@@ -3158,12 +3158,6 @@ class L10nEn extends L10n {
   String get botsPetSettings => 'Pet settings';
 
   @override
-  String get botsPetDeepy => 'Deepy';
-
-  @override
-  String get botsPetWhaleGirl => 'Whale girl';
-
-  @override
   String get botsPetPinkFish => 'Pink fish';
 
   @override
@@ -3363,7 +3357,7 @@ class L10nEn extends L10n {
   String get botsTerminalUnsupported => 'Terminal isn’t available on this connection';
 
   @override
-  String get botsTerminalSupportedHosts => 'Available on this phone, an SSH host or a Remote computer';
+  String get botsTerminalSupportedHosts => 'Available on this phone or an SSH host';
 
   @override
   String get botsTerminalOpening => 'Opening terminal…';
@@ -3554,7 +3548,7 @@ class L10nEn extends L10n {
   String get botsEffortXhigh => 'Extra high';
 
   @override
-  String get botsRelayLimit => 'Bot relay limit';
+  String get botsRelayLimit => 'Bot-to-bot call limit';
 
   @override
   String get botsRelayLimitHint =>
@@ -3740,7 +3734,7 @@ class L10nEn extends L10n {
   String get catalogPlugins => 'Plugins';
 
   @override
-  String get catalogPluginsSummary => 'Installed plugins and markets';
+  String get catalogPluginsSummary => 'Manage installed plugins';
 
   @override
   String get catalogPluginInventory => 'Plugin inventory';
@@ -4522,7 +4516,7 @@ class L10nEn extends L10n {
   String get chatOpenInDefaultApp => 'Open in default app';
 
   @override
-  String get chatDownloadsFolderHint => 'Downloads/DSH-Go folder';
+  String get chatDownloadsFolderHint => 'Downloads/AIWorld-Phone folder';
 
   @override
   String chatSavedToDownloadsPath(String path) {
@@ -5448,7 +5442,7 @@ class L10nEn extends L10n {
 
   @override
   String get companionAssistantChooseHint =>
-      'Choose DSH Go Companion in Android Settings, then use your phone\'s assistant gesture or button.';
+      'Choose AI世界手机端 Companion in Android Settings, then use your phone\'s assistant gesture or button.';
 
   @override
   String get companionAssistantSelected => 'Companion is the default. Open Android Settings here to switch assistants.';
@@ -5789,7 +5783,7 @@ class L10nEn extends L10n {
 
   @override
   String get companionMemoryUnsupportedHint =>
-      'It isn\'t available over the DSH Remote relay, or this host\'s dsh-go bridge is older.';
+      'It isn\'t available over the DSH Remote relay, or this host\'s AI世界手机端 bridge is older.';
 
   @override
   String get companionMemoryLoadFailed => 'Couldn\'t load';
@@ -7781,7 +7775,7 @@ class L10nEn extends L10n {
       'When an app you pick gets a notification, she takes a look and only speaks up if it matters';
 
   @override
-  String get companionNoticesNeedsAccess => 'One more step: let DSH Go read notifications';
+  String get companionNoticesNeedsAccess => 'One more step: let AI世界手机端 read notifications';
 
   @override
   String get companionNoticesAllow => 'Allow';
@@ -8239,7 +8233,7 @@ class L10nEn extends L10n {
   String get engineAccountFinishInBrowser => 'Finish sign-in in your browser';
 
   @override
-  String get engineAccountReturnToDsh => 'Return to DSH Go after signing in';
+  String get engineAccountReturnToDsh => 'Return to AI世界手机端 after signing in';
 
   @override
   String get engineAccountFinishingSignIn => 'Finishing sign-in';
@@ -8386,7 +8380,7 @@ class L10nEn extends L10n {
   String get engineThinkingTranslationTitle => 'Thinking translation';
 
   @override
-  String get enginePluginIndexesTitle => 'Plugin market indexes';
+  String get enginePluginIndexesTitle => 'Plugin source indexes';
 
   @override
   String get enginePermissionTitle => 'Permission';
@@ -9350,7 +9344,7 @@ class L10nEn extends L10n {
   String get featuresCordisUnavailable => 'Cordis isn’t available here';
 
   @override
-  String get featuresCordisRemoteUnavailable => 'Unavailable over DSH Remote';
+  String get featuresCordisRemoteUnavailable => 'This connection does not support this feature';
 
   @override
   String get featuresCordisReadFailed => 'Couldn’t load plugins';
@@ -9678,7 +9672,7 @@ class L10nEn extends L10n {
   String get featuresModulePluginManager => 'Plugin management tool';
 
   @override
-  String get featuresModulePluginMarket => 'Plugin marketplace tool';
+  String get featuresModulePluginMarket => 'Plugin directory tool';
 
   @override
   String get featuresModuleToolCalls => 'Tool call style';
@@ -10448,8 +10442,7 @@ class L10nEn extends L10n {
   String get featuresExportUnavailable => 'Can’t export over this connection';
 
   @override
-  String get featuresExportRemoteHint =>
-      'Logs aren’t available over DSH Remote. Export them from DSH Web on your computer.';
+  String get featuresExportRemoteHint => 'Export these logs from DSH Web on the host.';
 
   @override
   String get featuresExportShareHint => 'Attach to feedback or send to yourself';
@@ -10458,7 +10451,7 @@ class L10nEn extends L10n {
   String get featuresExportSaveDownloads => 'Save to Downloads';
 
   @override
-  String get featuresExportDownloadsHint => 'Save in Downloads/DSH-Go';
+  String get featuresExportDownloadsHint => 'Save in Downloads/AIWorld-Phone';
 
   @override
   String get featuresExportContents => 'All records and attachments from this chat and its subagents';
@@ -10775,7 +10768,7 @@ class L10nEn extends L10n {
 
   @override
   String get harmonyNotificationSettingsFailed =>
-      'Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → DSH Go.';
+      'Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → AI世界手机端.';
 
   @override
   String get harmonySearchUnavailable => 'This isn\'t available in this version';
@@ -10795,7 +10788,7 @@ class L10nEn extends L10n {
 
   @override
   String get harmonyCredentialsClearBody =>
-      'Trying again won’t help. Clearing removes the API keys, DSH Remote sign-in, SSH passwords and private keys, and forum sign-in the app has saved, and you’ll need to enter them or sign in again. Links you’ve already shared stay up, but this phone can no longer delete them. Conversations and the host list stay. This can’t be undone.';
+      'Clearing removes saved credentials, including API keys, SSH passwords and private keys. Enter them or sign in again. Published links remain available, but this phone can no longer delete them. Conversations and the host list are retained. This cannot be undone.';
 
   @override
   String get harmonyCredentialsClearAction => 'Clear keys';
@@ -10920,7 +10913,7 @@ class L10nEn extends L10n {
   String get harmonyLiveBlockedTitle => 'The system isn\'t allowing progress notifications';
 
   @override
-  String get harmonyLiveBlockedText => 'Turn on notifications for DSH Go in system settings';
+  String get harmonyLiveBlockedText => 'Turn on notifications for AI世界手机端 in system settings';
 
   @override
   String get harmonyAlertsOffTitle => 'Alert notifications are off';
@@ -11076,6 +11069,9 @@ class L10nEn extends L10n {
       'Uses an SSH tunnel. LAN / P2P route inspection and latency measurements are not available for this connection.';
 
   @override
+  String get hubAboutForkNotice => 'Modified from DSH Go by ccch1mneyyy under AGPL-3.0.';
+
+  @override
   String get hubSessionDetails => 'Chat details';
 
   @override
@@ -11191,7 +11187,7 @@ class L10nEn extends L10n {
 
   @override
   String get hubSettingsStorageDenied =>
-      'Storage access wasn’t granted. Allow “All files access” for DSH Go in system settings, then try again.';
+      'Storage access wasn’t granted. Allow “All files access” for AI世界手机端 in system settings, then try again.';
 
   @override
   String get hubSettingsRestartRequired => 'Takes effect after restarting the engine';
@@ -11584,10 +11580,10 @@ class L10nEn extends L10n {
   String get hubTableTintNoneHint => 'Grid lines only, the lightest';
 
   @override
-  String get hubAbout => 'About DSH Go';
+  String get hubAbout => 'About AI世界手机端';
 
   @override
-  String get hubAboutAuthor => 'Original author of DSH Go';
+  String get hubAboutAuthor => 'Original author of AI世界手机端';
 
   @override
   String get hubAboutBilibili => 'Bilibili profile';
@@ -11596,7 +11592,7 @@ class L10nEn extends L10n {
   String get hubAboutX => 'X profile';
 
   @override
-  String get hubAboutGithub => 'GitHub profile';
+  String get hubAboutGithub => 'Source code';
 
   @override
   String get hubAboutNewVersion => 'Update available';
@@ -11670,7 +11666,7 @@ class L10nEn extends L10n {
   String get iosSaveToFiles => 'Save to Files';
 
   @override
-  String get iosFilesFolderHint => 'DSH Go folder in the Files app';
+  String get iosFilesFolderHint => 'AI世界手机端 folder in the Files app';
 
   @override
   String get iosSavingToFiles => 'Saving to Files…';
@@ -11683,7 +11679,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosNotificationSettingsFailed =>
-      'Couldn’t open system settings. Turn on notifications in Settings → DSH Go → Notifications.';
+      'Couldn’t open system settings. Turn on notifications in Settings → AI世界手机端 → Notifications.';
 
   @override
   String get iosVoiceSystemHint => 'Use the system’s speech recognition';
@@ -11950,7 +11946,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosSpeechCallEndNoRecognizerSignedIn =>
-      'This connection can\'t use your signed-in account to recognize call recordings (for example, through DSH Remote). Add a DeepSeek API key or configure another available cloud recognizer. The local voice model is not available on iOS yet.';
+      'This connection cannot recognize call recordings with the signed-in account. Add a DeepSeek API key or configure another cloud recognizer. The local voice model is unavailable on iOS.';
 
   @override
   String get iosPhoneLinkErrorPairingRejected =>
@@ -12150,7 +12146,7 @@ class L10nEn extends L10n {
 
   @override
   String get iconShortcutNote =>
-      'Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens DSH Go. Some home screens put a small badge on its corner.';
+      'Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens AI世界手机端. Some home screens put a small badge on its corner.';
 
   @override
   String get iconShortcutAdded => 'Added to your home screen';
@@ -12159,7 +12155,7 @@ class L10nEn extends L10n {
   String get iconShortcutConfirm => 'Confirm in the dialog that appears';
 
   @override
-  String get iconShortcutNoDialog => 'No dialog? Allow DSH Go to create home screen shortcuts in system settings.';
+  String get iconShortcutNoDialog => 'No dialog? Allow AI世界手机端 to create home screen shortcuts in system settings.';
 
   @override
   String get iconShortcutSettings => 'Settings';
@@ -12369,16 +12365,16 @@ class L10nEn extends L10n {
   String get liveChipFailed => 'Failed';
 
   @override
-  String get livePublicRunning => 'DSH is working';
+  String get livePublicRunning => 'AI世界手机端 is working';
 
   @override
-  String get livePublicWaiting => 'DSH is waiting for you';
+  String get livePublicWaiting => 'AI世界手机端 is waiting for you';
 
   @override
-  String get livePublicDone => 'DSH is done';
+  String get livePublicDone => 'AI世界手机端 is done';
 
   @override
-  String get livePublicFailed => 'DSH ran into an error';
+  String get livePublicFailed => 'AI世界手机端 ran into an error';
 
   @override
   String get liveSettingsTitle => 'Live activity';
@@ -12388,7 +12384,7 @@ class L10nEn extends L10n {
 
   @override
   String get liveSettingsSubtitle =>
-      'While DSH works, waits on you or controls the phone: in the status bar chip and on the lock screen, and in the island on phones that have one';
+      'While AI世界手机端 works, waits on you or controls the phone: in the status bar chip and on the lock screen, and in the island on phones that have one';
 
   @override
   String get liveSettingsFooter =>
@@ -12398,11 +12394,11 @@ class L10nEn extends L10n {
   String get liveUnsupported => 'This phone\'s system doesn\'t support live activities yet';
 
   @override
-  String get liveBlockedTitle => 'Live activities are off for DSH Go';
+  String get liveBlockedTitle => 'Live activities are off for AI世界手机端';
 
   @override
   String get liveBlockedText =>
-      'Turn on live activities for DSH Go in system settings (some phones call it “Show on Live Alerts”)';
+      'Turn on live activities for AI世界手机端 in system settings (some phones call it “Show on Live Alerts”)';
 
   @override
   String get liveStop => 'Stop';
@@ -12411,8 +12407,7 @@ class L10nEn extends L10n {
   String get liveStale => 'Not updating · open the app';
 
   @override
-  String get liveIosSubtitle =>
-      'While DSH works or waits on you: your pet, progress and time in the Dynamic Island and on the lock screen';
+  String get liveIosSubtitle => 'See progress and elapsed time in the Dynamic Island and on the lock screen';
 
   @override
   String get liveIosFooter =>
@@ -12422,7 +12417,7 @@ class L10nEn extends L10n {
   String get liveIosUnsupported => 'Needs iOS 16.2 or later';
 
   @override
-  String get liveIosBlockedText => 'Turn on Live Activities in Settings → DSH Go';
+  String get liveIosBlockedText => 'Turn on Live Activities in Settings → AI世界手机端';
 
   @override
   String get localeTitle => 'Language';
@@ -12541,7 +12536,7 @@ class L10nEn extends L10n {
   String get engineCapNodeScripts => 'Node scripts';
 
   @override
-  String get engineCapMarket => 'Market plugins';
+  String get engineCapMarket => 'Plugin index support';
 
   @override
   String get engineCapBackground => 'In the background';
@@ -12559,10 +12554,10 @@ class L10nEn extends L10n {
   String get engineCapNone => 'Unavailable';
 
   @override
-  String get marketInstallRefused => 'This engine can\'t install market plugins';
+  String get marketInstallRefused => 'This engine cannot install plugins';
 
   @override
-  String get localEnvChooseUseTitle => 'How will you use dsh-Go?';
+  String get localEnvChooseUseTitle => 'How will you use AI世界手机端?';
 
   @override
   String get localEnvTavernTitle => 'Chat with characters';
@@ -12574,7 +12569,7 @@ class L10nEn extends L10n {
   String get marketSectionOfficial => 'Official';
 
   @override
-  String get marketSectionAdapted => 'Made for DSH Go';
+  String get marketSectionAdapted => 'Made for AI世界手机端';
 
   @override
   String get marketSectionAll => 'All';
@@ -12592,7 +12587,7 @@ class L10nEn extends L10n {
   String get marketTierOfficial => 'Official';
 
   @override
-  String get marketTierAdapted => 'Made for DSH Go';
+  String get marketTierAdapted => 'Made for AI世界手机端';
 
   @override
   String get marketRiskMedium => 'Medium risk';
@@ -12639,10 +12634,10 @@ class L10nEn extends L10n {
   String get marketFlagObfuscatedBody => 'Has large minified or obfuscated files; hard to tell what they do';
 
   @override
-  String get marketFlagNotAdapted => 'Not made for DSH Go';
+  String get marketFlagNotAdapted => 'Not made for AI世界手机端';
 
   @override
-  String get marketFlagNotAdaptedBody => 'Declares no DSH Go native protocol, so it has no native screens in the app';
+  String get marketFlagNotAdaptedBody => 'Declares no AI世界手机端 native protocol, so it has no native screens in the app';
 
   @override
   String get marketFlagOtherBody => 'Another trait the automatic checks reported';
@@ -12678,11 +12673,11 @@ class L10nEn extends L10n {
   String get marketPinnedVersion => 'Pinned version';
 
   @override
-  String get marketRequiresApp => 'Requires DSH Go';
+  String get marketRequiresApp => 'Requires AI世界手机端';
 
   @override
   String marketNeedsApp(String version) {
-    return 'Needs DSH Go $version or later';
+    return 'Needs AI世界手机端 $version or later';
   }
 
   @override
@@ -12693,7 +12688,7 @@ class L10nEn extends L10n {
 
   @override
   String marketBlockedMessage(String version) {
-    return 'The installed $version was withdrawn from the plugin market. Uninstalling it is recommended.';
+    return 'The installed version $version was withdrawn. Uninstalling it is recommended.';
   }
 
   @override
@@ -12710,7 +12705,7 @@ class L10nEn extends L10n {
 
   @override
   String marketMismatchMessage(String version) {
-    return '$version on npm isn\'t the package the plugin market checked. Nothing was installed.';
+    return 'Version $version on npm differs from the reviewed package. Installation was cancelled.';
   }
 
   @override
@@ -13378,7 +13373,7 @@ class L10nEn extends L10n {
   String get performanceLightHint => 'Reduce ongoing effects and resource use';
 
   @override
-  String get performanceChoiceHint => 'Your pet and engine choices take priority';
+  String get performanceChoiceHint => 'Your engine settings take priority';
 
   @override
   String get performanceCooling => 'Reducing effects until the device cools';
@@ -13483,7 +13478,7 @@ class L10nEn extends L10n {
   String get phoneDiagnosticsSave => 'Save to Downloads';
 
   @override
-  String get phoneDiagnosticsSaveHint => 'Save in Downloads/DSH-Go';
+  String get phoneDiagnosticsSaveHint => 'Save in Downloads/AIWorld-Phone';
 
   @override
   String get phoneDiagnosticsNote =>
@@ -13529,7 +13524,7 @@ class L10nEn extends L10n {
   String get phoneEngineLogs => 'Logs';
 
   @override
-  String get phoneEngineAutoStart => 'Start when DSH Go opens';
+  String get phoneEngineAutoStart => 'Start when AI世界手机端 opens';
 
   @override
   String get phoneEngineKeepAlive => 'Background running';
@@ -13626,7 +13621,7 @@ class L10nEn extends L10n {
   String get phoneEngineError => 'Something went wrong';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'The bundled runtime is damaged. Reinstall DSH.';
+  String get phoneEngineRuntimeCorrupt => 'The bundled runtime is damaged. Reinstall AI世界手机端.';
 
   @override
   String get phoneEngineExited => 'The engine quit unexpectedly';
@@ -13635,10 +13630,10 @@ class L10nEn extends L10n {
   String get phoneEngineRuntimeMissing => 'The runtime isn’t installed yet';
 
   @override
-  String get phoneEngineSafeUnsupported => 'This runtime doesn’t support Safe mode. Update DSH.';
+  String get phoneEngineSafeUnsupported => 'This runtime doesn’t support Safe mode. Update AI世界手机端.';
 
   @override
-  String get phoneEngineRuntimeIncomplete => 'The bundled runtime is incomplete. Reinstall DSH.';
+  String get phoneEngineRuntimeIncomplete => 'The bundled runtime is incomplete. Reinstall AI世界手机端.';
 
   @override
   String get phoneLogEmpty => 'No logs yet';
@@ -13758,7 +13753,7 @@ class L10nEn extends L10n {
   String get phoneAppRulesTitle => 'App rules';
 
   @override
-  String get phoneAppRulesSubtitle => 'Unlisted apps work as usual. Sensitive actions still need approval.';
+  String get phoneAppRulesSubtitle => 'Allows the system calendar and clock, plus apps you add.';
 
   @override
   String get phoneAppRulesUnavailable => 'Can’t read app rules';
@@ -13843,7 +13838,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDndShizukuPermissionFailed =>
-      'Permission not granted. Allow DSH Go in Shizuku’s “Application management”.';
+      'Permission not granted. Allow AI世界手机端 in Shizuku’s “Application management”.';
 
   @override
   String get phoneDndPairedConnect => 'Paired. Tap “Connect”.';
@@ -13949,11 +13944,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDndRootConnected =>
-      'Root is connected. If it drops, choose it here again; DSH Go asks for root on its own only with “Keep root channel” enabled under More settings.';
+      'Root is connected. If it drops, choose it here again; AI世界手机端 asks for root on its own only with “Keep root channel” enabled under More settings.';
 
   @override
   String get phoneDndRootConnectedKept =>
-      'Root is connected. If it drops, DSH Go asks your root manager again on its own.';
+      'Root is connected. If it drops, AI世界手机端 asks your root manager again on its own.';
 
   @override
   String get phoneDndRootRetry => 'Ask for root again';
@@ -13969,10 +13964,10 @@ class L10nEn extends L10n {
       'Open Shizuku and follow “Start via Wireless debugging” (requires Wi-Fi). This page refreshes when you return.';
 
   @override
-  String get phoneDndGrantShizukuHint => 'Shizuku is running. Allow DSH Go to use it next.';
+  String get phoneDndGrantShizukuHint => 'Shizuku is running. Allow AI世界手机端 to use it next.';
 
   @override
-  String get phoneDndGrantShizuku => 'Allow DSH Go';
+  String get phoneDndGrantShizuku => 'Allow AI世界手机端';
 
   @override
   String get phoneDndShizukuAllSet => 'Shizuku is running and authorized. Connect the background screen next.';
@@ -13984,7 +13979,7 @@ class L10nEn extends L10n {
   String get phoneDndShizukuRunning => 'Shizuku running';
 
   @override
-  String get phoneDndShizukuGranted => 'DSH Go allowed';
+  String get phoneDndShizukuGranted => 'AI世界手机端 allowed';
 
   @override
   String get phoneDndShizukuCompatibility =>
@@ -14008,7 +14003,7 @@ class L10nEn extends L10n {
       'Turn on “Wireless debugging” in Developer options while connected to Wi-Fi. Developer options is usually in “System” or “Additional settings”.';
 
   @override
-  String get phoneDndStartPairingStep => 'Return here and tap “Start pairing”. DSH sends a notification.';
+  String get phoneDndStartPairingStep => 'Return here and tap “Start pairing”. AI世界手机端 sends a notification.';
 
   @override
   String get phoneDndGetPairingCodeStep =>
@@ -14016,7 +14011,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDndEnterPairingCodeStep =>
-      'Pull down notifications and enter the code in DSH’s notification. Once paired, tap “Connect”.';
+      'Pull down notifications and enter the code in AI世界手机端’s notification. Once paired, tap “Connect”.';
 
   @override
   String get phoneDndStartPairing => 'Start pairing';
@@ -14095,10 +14090,11 @@ class L10nEn extends L10n {
   String get phoneDisabled => 'Off';
 
   @override
-  String get phoneOpenAccessibilityFailed => 'Can’t open settings. Find DSH in Settings → Accessibility.';
+  String get phoneOpenAccessibilityFailed =>
+      'Can’t open settings. Find “AI世界手机端 Phone Control” in Settings → Accessibility.';
 
   @override
-  String get phoneOpenAppInfoFailed => 'Can’t open app info. Find DSH Go in Settings → Apps.';
+  String get phoneOpenAppInfoFailed => 'Can’t open app info. Find AI世界手机端 in Settings → Apps.';
 
   @override
   String get phoneStopFailed => 'Couldn’t stop. Tap “Stop” on the floating bar or notification.';
@@ -14344,13 +14340,13 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRestrictedTryAccessibility =>
-      'First try turning on DSH in “Accessibility”. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.';
+      'First try turning on “AI世界手机端 Phone Control” in “Accessibility”. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.';
 
   @override
   String get phoneRestrictedOpenInfoStep => 'Return here and tap “Open app info”.';
 
   @override
-  String get phoneRestrictedBackAccessibility => 'Return to “Accessibility” and turn on DSH.';
+  String get phoneRestrictedBackAccessibility => 'Return to “Accessibility” and turn on “AI世界手机端 Phone Control”.';
 
   @override
   String get phoneRestrictedMenuStep =>
@@ -14358,18 +14354,18 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRestrictedTryOverlay =>
-      'First try turning on DSH Go in floating window settings. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.';
+      'First try turning on AI世界手机端 in floating window settings. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.';
 
   @override
-  String get phoneRestrictedBackOverlay => 'Return to floating window settings and turn on DSH Go.';
+  String get phoneRestrictedBackOverlay => 'Return to floating window settings and turn on AI世界手机端.';
 
   @override
   String get phoneRestrictedHuaweiOverlay =>
-      'HarmonyOS 4 and earlier usually skip this step. Turn on DSH Go directly in floating window settings.';
+      'HarmonyOS 4 and earlier usually skip this step. Turn on AI世界手机端 directly in floating window settings.';
 
   @override
   String get phoneRestrictedHuaweiAccessibility =>
-      'HarmonyOS 4 and earlier usually skip this step. Turn on DSH directly in “Accessibility”.';
+      'HarmonyOS 4 and earlier usually skip this step. Turn on “AI世界手机端 Phone Control” directly in “Accessibility”.';
 
   @override
   String get phoneRestrictedVivoNote =>
@@ -14380,7 +14376,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRestrictedOppoNote =>
-      'ColorOS may hide this option. Use the built-in Files app to find DSH’s installer and install over the existing app (no need to uninstall; chats and settings stay). Then turn on accessibility.';
+      'ColorOS may hide this option. Use the built-in Files app to find AI世界手机端’s installer and install over the existing app (no need to uninstall; chats and settings stay). Then turn on accessibility.';
 
   @override
   String get phoneRestrictedHuaweiNote =>
@@ -14844,7 +14840,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneAppRulesLoosenBody =>
-      'Banking and payment apps detect automation and may restrict sign-in or freeze your account. By default, DSH won’t enter passwords or pay.';
+      'Banking and payment apps detect automation and may restrict sign-in or freeze your account. By default, AI世界手机端 won’t enter passwords or pay.';
 
   @override
   String get phoneAppRulesSkipStepsBody =>
@@ -14892,7 +14888,7 @@ class L10nEn extends L10n {
   String get phoneControlEnabledPending => 'On · Takes effect when the engine starts';
 
   @override
-  String get phoneReturnAfterDone => 'Back to DSH Go when done';
+  String get phoneReturnAfterDone => 'Back to AI世界手机端 when done';
 
   @override
   String get phoneReturnAfterDoneHint => 'Closes the bar, opens the chat';
@@ -15150,7 +15146,7 @@ class L10nEn extends L10n {
   String get phoneSelfCheckSaving => 'Saving…';
 
   @override
-  String get phoneSelfCheckSaved => 'Report saved to Downloads/DSH-Go.';
+  String get phoneSelfCheckSaved => 'Report saved to Downloads/AIWorld-Phone.';
 
   @override
   String get phoneSelfCheckSaveFailed => 'Could not save the report.';
@@ -15342,7 +15338,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneLocalOcrDetails =>
-      'Enabled by default. While off, text recognition requests do not trigger SDK loading or initialization. Remote pairing initializes the shared SDK separately when its scanner opens; it does not enable text recognition. Screenshots and recognized text may be sent to your configured model. Turning this off prevents new local recognition; work already started may still finish. It does not uninstall the SDK or promise to clear or stop sending previously accumulated SDK statistics.';
+      'Enabled by default. While off, text recognition requests do not trigger SDK loading or initialization. Screenshots and recognized text may be sent to your configured model. Turning this off prevents new local recognition; work already started may still finish. It does not uninstall the SDK or promise to clear or stop sending previously accumulated SDK statistics.';
 
   @override
   String get phoneBackgroundParallelTitle => 'Background task limit';
@@ -15458,15 +15454,15 @@ class L10nEn extends L10n {
 
   @override
   String get phoneBackgroundGuideBody =>
-      'When a step needs your decision, a DSH Go card appears. If the card is unavailable, the app tries a notification or returns here. Allow phone-control notifications and pop-up alerts in system settings.';
+      'When a step needs your decision, a AI世界手机端 card appears. If the card is unavailable, the app tries a notification or returns here. Allow phone-control notifications and pop-up alerts in system settings.';
 
   @override
   String get phoneBackgroundOemHint =>
-      'In the system permissions for DSH Go, check “Display pop-up windows while running in the background”, if available. Allowing it can help the app return automatically. Menu names vary by system version.';
+      'In the system permissions for AI世界手机端, check “Display pop-up windows while running in the background”, if available. Allowing it can help the app return automatically. Menu names vary by system version.';
 
   @override
   String get phoneBackgroundReturnHint =>
-      'If the app does not return when a task finishes, tap “Task complete · View result”. If system notifications or background windows are blocked, you may need to open DSH Go yourself.';
+      'If the app does not return when a task finishes, tap “Task complete · View result”. If system notifications or background windows are blocked, you may need to open AI世界手机端 yourself.';
 
   @override
   String get phoneBackgroundGotIt => 'Got it';
@@ -15479,7 +15475,7 @@ class L10nEn extends L10n {
 
   @override
   String get phonePrivilegedUpgrade =>
-      'This app build does not support that privileged channel. Update DSH Go to use it.';
+      'This app build does not support that privileged channel. Update AI世界手机端 to use it.';
 
   @override
   String get phonePrivilegedSui => 'Sui';
@@ -15514,11 +15510,11 @@ class L10nEn extends L10n {
   String get phonePrivilegedSuggested => 'Suggested';
 
   @override
-  String get phonePrivilegedRootRiskTitle => 'Give DSH Go root access?';
+  String get phonePrivilegedRootRiskTitle => 'Give AI世界手机端 root access?';
 
   @override
   String get phonePrivilegedRootRiskBody =>
-      'Your root manager (Magisk, KernelSU or APatch) will ask you. If you allow it, DSH Go runs its own background service as root. It asks again on its own after a disconnect or restart only with “Keep root channel” on.';
+      'Your root manager (Magisk, KernelSU or APatch) will ask you. If you allow it, AI世界手机端 runs its own background service as root. It asks again on its own after a disconnect or restart only with “Keep root channel” on.';
 
   @override
   String phoneKeepTitle(String mode) {
@@ -15534,15 +15530,15 @@ class L10nEn extends L10n {
 
   @override
   String get phoneKeepRootDescription =>
-      'After a drop, an app restart or a reboot, DSH Go asks your root manager again by itself. The manager still decides.';
+      'After a drop, an app restart or a reboot, AI世界手机端 asks your root manager again by itself. The manager still decides.';
 
   @override
   String get phoneKeepSharedDescription =>
-      'After a drop, an app restart or a reboot, DSH Go reconnects with the permission it already has. It never asks for permission.';
+      'After a drop, an app restart or a reboot, AI世界手机端 reconnects with the permission it already has. It never asks for permission.';
 
   @override
   String get phoneKeepAdbDescription =>
-      'After a drop, an app restart or a reboot, DSH Go reconnects over Wi‑Fi with the existing pairing. With the permission from “Restore accessibility automatically”, it also tries once to turn on wireless debugging.';
+      'After a drop, an app restart or a reboot, AI世界手机端 reconnects over Wi‑Fi with the existing pairing. With the permission from “Restore accessibility automatically”, it also tries once to turn on wireless debugging.';
 
   @override
   String get phoneKeepRestoring => 'Reconnecting';
@@ -15789,7 +15785,7 @@ class L10nEn extends L10n {
   String get searchKwPhoneSkills => 'skills, learn, habits, how-to, saved skills';
 
   @override
-  String get phoneModeTitle => 'How DSH confirms';
+  String get phoneModeTitle => 'How AI世界手机端 confirms';
 
   @override
   String get phoneModeMessage => 'You can change this in Settings anytime';
@@ -15811,7 +15807,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneModeAutoNote =>
-      'System settings and permission pages, passwords and verification codes, and DSH Go itself stay with you. Banking and payment apps are off limits by default; you can change that in Settings.';
+      'System settings and permission pages, passwords and verification codes, and AI世界手机端 itself stay with you. Banking and payment apps are off limits by default; you can change that in Settings.';
 
   @override
   String get phoneModeAutoUnlockNote =>
@@ -15830,7 +15826,7 @@ class L10nEn extends L10n {
   String get phoneYoursSecrets => 'Passwords and verification codes';
 
   @override
-  String get phoneYoursOwnApp => 'DSH Go itself';
+  String get phoneYoursOwnApp => 'AI世界手机端 itself';
 
   @override
   String get phoneYoursDenyList => 'Apps set to Hands off in App rules, banking and payment by default';
@@ -15854,10 +15850,10 @@ class L10nEn extends L10n {
   String get phoneUnlockSecretsHint => 'Fill in passwords, verification and payment codes';
 
   @override
-  String get phoneUnlockOwnApp => 'DSH Go itself';
+  String get phoneUnlockOwnApp => 'AI世界手机端 itself';
 
   @override
-  String get phoneUnlockOwnAppHint => 'Tap and type inside DSH Go';
+  String get phoneUnlockOwnAppHint => 'Tap and type inside AI世界手机端';
 
   @override
   String get phoneUnlockBusy => 'Can’t turn on while a task is running';
@@ -15890,7 +15886,7 @@ class L10nEn extends L10n {
   String get phoneUnlockConfirmSecretsTitle => 'Let AI fill in passwords and codes?';
 
   @override
-  String get phoneUnlockConfirmOwnAppTitle => 'Let AI operate DSH Go itself?';
+  String get phoneUnlockConfirmOwnAppTitle => 'Let AI operate AI世界手机端 itself?';
 
   @override
   String get phoneUnlockCanTitle => 'Once on, AI can';
@@ -15936,10 +15932,10 @@ class L10nEn extends L10n {
   String get phoneUnlockSecretsRisk2 => 'It could complete a payment or transfer you didn’t intend';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'Tap and type inside DSH Go, including changing settings';
+  String get phoneUnlockOwnAppCan1 => 'Tap and type inside AI世界手机端, including changing settings';
 
   @override
-  String get phoneUnlockOwnAppCan2 => 'Read conversations and settings on DSH Go’s screens';
+  String get phoneUnlockOwnAppCan2 => 'Read conversations and settings on AI世界手机端’s screens';
 
   @override
   String get phoneUnlockOwnAppRisk1 =>
@@ -15956,7 +15952,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneUnlockDisclaimer3 =>
-      'Any resulting loss to your accounts, money, data or device is yours to bear. DSH Go and its developers accept no liability.';
+      'Any resulting loss to your accounts, money, data or device is yours to bear. AI世界手机端 and its developers accept no liability.';
 
   @override
   String get phoneUnlockDisclaimer4 => 'Turn it on only when you need it, and off when you’re done.';
@@ -16459,7 +16455,7 @@ class L10nEn extends L10n {
   String get pluginsFileWriteFailed => 'Couldn’t write the file';
 
   @override
-  String get pluginsProfileTitle => 'DSH Go settings';
+  String get pluginsProfileTitle => 'AI世界手机端 settings';
 
   @override
   String get pluginsGistTokenInvalid => 'GitHub token is invalid or lacks Gist permission';
@@ -16816,7 +16812,7 @@ class L10nEn extends L10n {
 
   @override
   String pluginsRelayToggleOnly(String host) {
-    return '$host · Relay only supports turning plugins on or off. Install on that computer.';
+    return '$host · This connection can only enable or disable plugins. Install plugins on the host.';
   }
 
   @override
@@ -16828,8 +16824,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get pluginsOfflineDescription =>
-      'Installed plugins appear when the engine is running. You can browse the market now.';
+  String get pluginsOfflineDescription => 'Installed plugins appear when the engine is running.';
 
   @override
   String get pluginsIconChanged => 'Icon selected. Return to your home screen to see the change.';
@@ -17057,7 +17052,7 @@ class L10nEn extends L10n {
 
   @override
   String get pluginsNotificationSettingsFailed =>
-      'Couldn’t open system settings. Turn on notifications in Settings → Apps → DSH Go → Notifications.';
+      'Couldn’t open system settings. Turn on notifications in Settings → Apps → AI世界手机端 → Notifications.';
 
   @override
   String get pluginsSystemNotificationsOff => 'System notifications are off';
@@ -17335,7 +17330,7 @@ class L10nEn extends L10n {
   String get pluginsShareOpenFailed => 'Couldn’t open this share code';
 
   @override
-  String get pluginsPluginShareTitle => 'DSH Go plugin';
+  String get pluginsPluginShareTitle => 'AI世界手机端 plugin';
 
   @override
   String get pluginsShareSheetOpenFailed => 'Couldn’t open sharing';
@@ -17414,7 +17409,7 @@ class L10nEn extends L10n {
 
   @override
   String pluginsRelayCommandInstruction(String host) {
-    return 'DSH Remote only supports turning plugins on or off. Run this in a terminal on $host:';
+    return 'Run the command below on $host';
   }
 
   @override
@@ -17612,7 +17607,7 @@ class L10nEn extends L10n {
 
   @override
   String plugslotsIssueNeedsApp(String version) {
-    return 'Needs DSH Go $version or later';
+    return 'Needs AI世界手机端 $version or later';
   }
 
   @override
@@ -18110,7 +18105,7 @@ class L10nEn extends L10n {
   String get remoteErrHostNotOwned => 'Host isn’t in your DSH Remote account';
 
   @override
-  String get remoteErrUpdateNeeded => 'Version mismatch. Update DSH Go and the host’s remote plugin';
+  String get remoteErrUpdateNeeded => 'Version mismatch. Update AI世界手机端 and the host’s remote plugin';
 
   @override
   String get remoteErrVersionIncompatible => 'Update DSH or the remote plugin on the host';
@@ -18790,7 +18785,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get remoteHostKeyChangeWarning => 'DSH will refuse to connect if the fingerprint changes.';
+  String get remoteHostKeyChangeWarning => 'AI世界手机端 will refuse to connect if the fingerprint changes.';
 
   @override
   String get remoteHostKeyTrustAgain => 'Trust again';
@@ -18828,7 +18823,7 @@ class L10nEn extends L10n {
   String get remoteManageHosts => 'Manage remote hosts';
 
   @override
-  String get remoteConnectionMethods => 'Via SSH or DSH Remote';
+  String get remoteConnectionMethods => 'Connect over SSH';
 
   @override
   String get remoteRelayLoginRequired => 'Enter the server address, email and password';
@@ -18856,7 +18851,7 @@ class L10nEn extends L10n {
   String get remotePassword => 'Password';
 
   @override
-  String get remoteRestoreServer => 'Restore default server dsh.r2049.cn';
+  String get remoteRestoreServer => 'Restore default server';
 
   @override
   String get remoteConsole => 'Remote console';
@@ -18880,7 +18875,7 @@ class L10nEn extends L10n {
   String get remoteWebConsole => 'Web remote console';
 
   @override
-  String get remoteWebConsoleProvider => 'dsh.r2049.cn · Third-party page';
+  String get remoteWebConsoleProvider => 'Third-party page';
 
   @override
   String remoteActiveHost(String name) {
@@ -19114,7 +19109,7 @@ class L10nEn extends L10n {
   String get remoteTestConnection => 'Test';
 
   @override
-  String get remoteHostedUpdateRequired => 'Update DSH to open this link';
+  String get remoteHostedUpdateRequired => 'Update AI世界手机端 to open this link';
 
   @override
   String get remoteHostedCannotOpen => 'Can’t open this link';
@@ -19466,7 +19461,7 @@ class L10nEn extends L10n {
 
   @override
   String remoteHostKeyVerifyCommand(String command) {
-    return 'Run $command on that host to see the same fingerprint. DSH will refuse to connect if it changes.';
+    return 'Run $command on that host to see the same fingerprint. AI世界手机端 will refuse to connect if it changes.';
   }
 
   @override
@@ -19645,7 +19640,7 @@ class L10nEn extends L10n {
 
   @override
   String get remotePairNeedsDeepSeekBody =>
-      'Pairing needs the DeepSeek account signed in on DSH Go. Only its account ID goes along, to label this phone; no password, cookie or token.';
+      'Pairing needs the DeepSeek account signed in on AI世界手机端. Only its account ID goes along, to label this phone; no password, cookie or token.';
 
   @override
   String get remotePairScanHint => 'Point the camera at the pairing code the Remote plugin shows on your computer';
@@ -19743,7 +19738,7 @@ class L10nEn extends L10n {
 
   @override
   String remotePairOtherServerBody(String server) {
-    return 'This code is from $server, not the Remote server DSH Go uses now. Switch to it and continue? Each server keeps its own sign-in.';
+    return 'This code is from $server, not the Remote server AI世界手机端 uses now. Switch to it and continue? Each server keeps its own sign-in.';
   }
 
   @override
@@ -19753,7 +19748,7 @@ class L10nEn extends L10n {
   String get remotePairScanAgain => 'Scan again';
 
   @override
-  String get remotePairErrInvalidCode => 'That isn’t a DSH Go pairing code';
+  String get remotePairErrInvalidCode => 'That isn’t a AI世界手机端 pairing code';
 
   @override
   String get remotePairErrOtherServer => 'This code is from another Remote server';
@@ -19820,8 +19815,7 @@ class L10nEn extends L10n {
   String get stateRemoteUploadLimit => 'The host refused the upload. Check the file size or try again later.';
 
   @override
-  String get stateRemoteUploadUnsupported =>
-      'This host does not support file uploads. Update its Remote plugin and reconnect.';
+  String get stateRemoteUploadUnsupported => 'This host does not support file uploads.';
 
   @override
   String get stateRemoteUploadTooLarge => 'The file exceeds the remote upload protocol\'s size limit';
@@ -19845,8 +19839,7 @@ class L10nEn extends L10n {
   String get remoteWebPairingRequired => 'Connection authorization expired. Reconnect or pair the Host again.';
 
   @override
-  String get remoteWebHostNotReady =>
-      'The Host web page is not ready. Start DSH Web and update the Remote plugin to 0.6.6 or later.';
+  String get remoteWebHostNotReady => 'The host web page is not ready. Start DSH Web and try again.';
 
   @override
   String get remoteWebReconnect => 'Disconnected. Reconnect to the Host before reopening.';
@@ -19901,7 +19894,7 @@ class L10nEn extends L10n {
 
   @override
   String get riskPetOverlayBody =>
-      'Turn on “Display over other apps” for DSH Go in system settings so your pet can appear outside the app.';
+      'Turn on “Display over other apps” for AI世界手机端 in system settings so your pet can appear outside the app.';
 
   @override
   String get riskPetOverlayAction => 'Open settings';
@@ -19917,19 +19910,19 @@ class L10nEn extends L10n {
 
   @override
   String askAiAboutApp(String question) {
-    return 'About the DSH Go app: $question';
+    return 'About the AI世界手机端 app: $question';
   }
 
   @override
   String askAiWithGuide(String question) {
-    return 'About the DSH Go app: $question\nPlease answer from the attached guide.';
+    return 'About the AI世界手机端 app: $question\nPlease answer from the attached guide.';
   }
 
   @override
-  String get askAiNoGuide => 'This host doesn’t have the DSH Go guide, so answers may be off';
+  String get askAiNoGuide => 'This host doesn’t have the AI世界手机端 guide, so answers may be off';
 
   @override
-  String get askAiQuestionOverview => 'What can DSH Go do, and where should I start?';
+  String get askAiQuestionOverview => 'What can AI世界手机端 do, and where should I start?';
 
   @override
   String get askAiQuestionPhoneControl => 'How does phone control work, and what are the risks?';
@@ -20093,7 +20086,7 @@ class L10nEn extends L10n {
   String get searchKwPluginInventory => 'inventory,installed plugins,bundles';
 
   @override
-  String get searchKwPlugins => 'extensions,market,install,marketplace';
+  String get searchKwPlugins => 'extensions,install,manage';
 
   @override
   String get searchKwAllFeatures => 'features,catalog,everything';
@@ -20102,7 +20095,7 @@ class L10nEn extends L10n {
   String get searchKwAccount => 'account,balance,top up,sign in,sign out,api key,usage,DeepSeek';
 
   @override
-  String get searchKwRemote => 'remote,ssh,computer,server,DSH Remote,connect';
+  String get searchKwRemote => 'remote,ssh,computer,server,connect';
 
   @override
   String get searchKwPermission => 'permissions,approval,don\'t ask,read only,full access,auto-run commands';
@@ -20159,7 +20152,7 @@ class L10nEn extends L10n {
   String get searchKwHelp => 'help,guide,ask ai,how to';
 
   @override
-  String get searchKwCommunity => 'group,forum,feedback,chat group';
+  String get searchKwCommunity => 'group,feedback,chat group';
 
   @override
   String get searchKwStar => 'github,star';
@@ -20844,7 +20837,7 @@ class L10nEn extends L10n {
 
   @override
   String get shellUsageTermsBody =>
-      'DSH Go is an unofficial app built on DeepSeek Harness. Its source code is released under AGPL-3.0. The models, remote hosts, and plugins you choose are subject to their own terms.';
+      'AI世界手机端 is an unofficial app built on DeepSeek Harness. Its source code is released under AGPL-3.0. The models, remote hosts, and plugins you choose are subject to their own terms.';
 
   @override
   String get shellUsageDisclaimerTitle => 'Risks and disclaimer';
@@ -20862,11 +20855,11 @@ class L10nEn extends L10n {
 
   @override
   String get shellUsagePrivacyStats =>
-      'DSH Go’s anonymous usage stats are on by default and contain no chats, files, or account information. You can adjust the switch in Settings › Privacy & Sharing.';
+      'AI世界手机端’s anonymous usage stats are on by default and contain no chats, files, or account information. You can adjust the switch in Settings › Privacy & Sharing.';
 
   @override
   String get shellUsagePrivacyAndroid =>
-      'Android still reports basic daily activity when anonymous usage stats are turned off. Text recognition and QR pairing use Google ML Kit, whose SDK can send its own usage metrics to Google independently of DSH Go’s stats switch.';
+      'Android still reports basic daily activity when anonymous usage stats are turned off. Text recognition and QR pairing use Google ML Kit, whose SDK can send its own usage metrics to Google independently of AI世界手机端’s stats switch.';
 
   @override
   String get shellSearchChats => 'Search chats';
@@ -21326,7 +21319,7 @@ class L10nEn extends L10n {
   String get shellAccentColor => 'Accent color';
 
   @override
-  String get shellPet => 'Pet';
+  String get shellPet => 'Appearance configuration';
 
   @override
   String get shellConfigured => 'Set';
@@ -21569,7 +21562,7 @@ class L10nEn extends L10n {
 
   @override
   String shellSkillInstallPrompt(String skill) {
-    return 'Install the DSH Go interface skill $skill on this host:';
+    return 'Install the AI世界手机端 interface skill $skill on this host:';
   }
 
   @override
@@ -21722,7 +21715,11 @@ class L10nEn extends L10n {
   String get speechReadSection => 'Read aloud';
 
   @override
-  String get speechReadFooter => 'Used by the read-aloud key under replies, the companion room and voice calls.';
+  String get speechReadFooter => 'Used by the read-aloud button under replies and by voice calls.';
+
+  @override
+  String get speechReadFooterWithCompanion =>
+      'Used by the read-aloud key under replies, the companion room and voice calls.';
 
   @override
   String get speechVoiceTitle => 'Reading voice';
@@ -21767,7 +21764,7 @@ class L10nEn extends L10n {
 
   @override
   String get speechAccountUnusable =>
-      'Your signed-in account can\'t pay for DeepSeek speech here: the DSH you\'re connected to is older (updating fixes it), or you\'re going through DSH Remote. Add a DeepSeek API key in Settings to use it';
+      'This connection cannot use DeepSeek speech with the signed-in account. Update the engine or add a DeepSeek API key in Settings.';
 
   @override
   String get speechSignIn =>
@@ -21940,7 +21937,7 @@ class L10nEn extends L10n {
 
   @override
   String get speechCallEndNoRecognizerSignedIn =>
-      'A call needs a way to recognize speech. Your signed-in account can\'t pay for DeepSeek speech here (the DSH you\'re connected to is older, or you\'re going through DSH Remote): add a DeepSeek API key in Settings, or download the voice model in Settings › Voice';
+      'This connection cannot recognize call recordings with the signed-in account. Add a DeepSeek API key in Settings or download the model in Voice settings.';
 
   @override
   String get speechCallEndNoRecognizer =>
@@ -22028,11 +22025,17 @@ class L10nEn extends L10n {
   String get speechBackdropCompanion => 'Companion';
 
   @override
-  String get speechBackdropHint =>
+  String get speechBackdropHint => 'Pictures are softened and darkened so captions stay readable.';
+
+  @override
+  String get speechBackdropHintWithCompanion =>
       'Pictures are softened and darkened so captions stay readable. With your companion, she speaks along with the voice.';
 
   @override
-  String get speechBackdropHintChange =>
+  String get speechBackdropHintChange => 'Tap My picture again to change it.';
+
+  @override
+  String get speechBackdropHintChangeWithCompanion =>
       'Tap My picture again to change it. With your companion, she speaks along with the voice.';
 
   @override
@@ -22064,37 +22067,37 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'I’ve kept you company in DSH Go for $hours hours now~',
-      one: 'I’ve kept you company in DSH Go for an hour now~',
-      zero: 'I’ve kept you company in DSH Go for half an hour now~',
+      other: 'I’ve kept you company in AI世界手机端 for $hours hours now~',
+      one: 'I’ve kept you company in AI世界手机端 for an hour now~',
+      zero: 'I’ve kept you company in AI世界手机端 for half an hour now~',
     );
     return '$_temp0';
   }
 
   @override
   String get starPromptBody =>
-      'DSH Go is free and open source. If it’s made your phone a little nicer to use, please give it a Star — it means so much to this little whale!';
+      'AI世界手机端 is free and open source. If it’s made your phone a little nicer to use, please give it a Star — it means so much to this little whale!';
 
   @override
   String get starPromptPlea => 'Pretty please~ It really matters!!';
 
   @override
   String get starPromptBody2 =>
-      'Looks like you like it here! A Star takes a few seconds, helps more people find DSH Go, and keeps this little whale going!';
+      'Looks like you like it here! A Star takes a few seconds, helps more people find AI世界手机端, and keeps this little whale going!';
 
   @override
   String get starPromptPlea2 => 'Just one star from you~';
 
   @override
   String get starPromptBody3 =>
-      'DSH Go is free, with no ads — Stars are how more people get to see it. If it’s helped you, would you give this little whale a star?';
+      'AI世界手机端 is free, with no ads — Stars are how more people get to see it. If it’s helped you, would you give this little whale a star?';
 
   @override
   String get starPromptPlea3 => 'Waiting here with hopeful eyes~';
 
   @override
   String get starPromptBody4 =>
-      'I’ve been here all along. If DSH Go is something you open every day now, a Star is the best thank-you its author could get.';
+      'I’ve been here all along. If AI世界手机端 is something you open every day now, a Star is the best thank-you its author could get.';
 
   @override
   String get starPromptPlea4 => 'Pretty please, just one tap~';
@@ -22116,7 +22119,7 @@ class L10nEn extends L10n {
   String get starPromptLater => 'Maybe later';
 
   @override
-  String get starSettingsTitle => 'Star DSH Go on GitHub';
+  String get starSettingsTitle => 'Star AI世界手机端 on GitHub';
 
   @override
   String get hubStartPage => 'Start page';
@@ -22147,7 +22150,7 @@ class L10nEn extends L10n {
       'The startup token arrived, but the local service port did not become ready. Check the logs.';
 
   @override
-  String get stateDiagnosticsSubject => 'DSH Go diagnostics bundle';
+  String get stateDiagnosticsSubject => 'AI世界手机端 diagnostics bundle';
 
   @override
   String get stateStoragePermission => 'No storage permission to save to Downloads';
@@ -22905,7 +22908,7 @@ class L10nEn extends L10n {
   String get statePluginRemoteForbidden => 'This host doesn’t allow remote installation';
 
   @override
-  String get statePluginRelayToggleOnly => 'Relay connections can only turn plugins on or off';
+  String get statePluginRelayToggleOnly => 'This connection can only enable or disable plugins.';
 
   @override
   String get statePluginManagementUnsupported => 'Host doesn’t support plugin management';
@@ -23047,7 +23050,7 @@ class L10nEn extends L10n {
   String get stateQuestionPending => 'Needs an answer';
 
   @override
-  String get stateExportRelayUnsupported => 'Export isn’t available over Relay yet';
+  String get stateExportRelayUnsupported => 'This connection does not support export.';
 
   @override
   String get stateExportChatMissing => 'Chat not found';
@@ -23081,7 +23084,7 @@ class L10nEn extends L10n {
 
   @override
   String get stateTerminalDisabledOnHost =>
-      'This computer turned off the remote terminal. Turn on “Terminal” in Remote settings on the computer, then try again.';
+      'This computer turned off the remote terminal. Turn on “Terminal” in the host settings on the computer, then try again.';
 
   @override
   String get stateTileDuotone => 'Duotone';
@@ -23477,7 +23480,7 @@ class L10nEn extends L10n {
   String get systemActionsWaitingEngine => 'On, waiting for the local engine';
 
   @override
-  String get systemActionsOffScreen => 'On, works once you\'re back in DSH Go';
+  String get systemActionsOffScreen => 'On, works once you\'re back in AI世界手机端';
 
   @override
   String get systemActionsConnecting => 'Connecting';
@@ -23498,11 +23501,11 @@ class L10nEn extends L10n {
   String get systemActionsRemoteHint => 'System actions only work in the local engine\'s chats';
 
   @override
-  String get systemActionsOnScreenTitle => 'Only works with DSH Go on screen';
+  String get systemActionsOnScreenTitle => 'Only works with AI世界手机端 on screen';
 
   @override
   String get systemActionsOnScreenBody =>
-      'The system doesn\'t let background apps do these. After the AI opens another app, it can\'t go on until you\'re back in DSH Go.';
+      'The system doesn\'t let background apps do these. After the AI opens another app, it can\'t go on until you\'re back in AI世界手机端.';
 
   @override
   String get systemActionsCanTitle => 'What it can do';
@@ -23609,7 +23612,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemActionsDisclosureWhenBody =>
-      'Only when a chat calls for it and DSH Go is on screen. It asks each time by default, and not in chats with full access.';
+      'Only when a chat calls for it and AI世界手机端 is on screen. It asks each time by default, and not in chats with full access.';
 
   @override
   String get systemActionsDisclosureWhoTitle => 'Who gets what';
@@ -23635,7 +23638,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemActionsHandoffNote =>
-      'When you\'re done, come back to DSH Go and press Continue. That only says you confirmed; the AI can\'t see what happened in other apps.';
+      'When you\'re done, come back to AI世界手机端 and press Continue. That only says you confirmed; the AI can\'t see what happened in other apps.';
 
   @override
   String get systemActionsHandoffFailed => 'That didn\'t count. If the prompt is still here, press it again';
@@ -23665,7 +23668,7 @@ class L10nEn extends L10n {
   String get systemActionsResultUnsupported => 'HarmonyOS doesn\'t support this action. Nothing ran.';
 
   @override
-  String get systemActionsResultOffScreen => 'DSH Go wasn\'t on screen. Nothing ran.';
+  String get systemActionsResultOffScreen => 'AI世界手机端 wasn\'t on screen. Nothing ran.';
 
   @override
   String get systemActionsResultUnavailable =>
@@ -24826,7 +24829,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get tavernStorybookMadeWith => 'Written in the DSH Go tavern';
+  String get tavernStorybookMadeWith => 'Written in the AI世界手机端 tavern';
 
   @override
   String get tavernStorybookContents => 'Contents';
@@ -24864,7 +24867,10 @@ class L10nEn extends L10n {
   String get tavernLive2dRemove => 'Remove the model';
 
   @override
-  String get tavernLive2dNoRuntime =>
+  String get tavernLive2dNoRuntime => 'Import a complete Live2D pack to add the runtime to this phone.';
+
+  @override
+  String get tavernLive2dNoRuntimeWithCompanion =>
       'There’s no Live2D runtime on this phone yet: set one up in the companion room first, or import a whole pack.';
 
   @override
@@ -26803,7 +26809,7 @@ class L10nEn extends L10n {
 
   @override
   String get tavernChannelsNote =>
-      'Any OpenAI-compatible service works: a relay, OpenRouter, a model running on your own computer. Keys stay in this phone\'s secure storage. Cost estimates know DeepSeek\'s prices only; other channels show token counts.';
+      'Add any OpenAI-compatible service, including OpenRouter or a model on your computer. Keys stay in this phone’s secure storage. Cost estimates use DeepSeek prices. Other channels show token counts.';
 
   @override
   String get tavernChannelName => 'Name';
@@ -26851,7 +26857,7 @@ class L10nEn extends L10n {
 
   @override
   String get tavernChannelDeepSeekApiNote =>
-      'Uses DeepSeek\'s continuation and the Thinking switch. Turn on only for DeepSeek itself or a relay that forwards it as is.';
+      'Uses DeepSeek’s continuation and Thinking switch. Check that the service supports both.';
 
   @override
   String get tavernChannelDelete => 'Delete channel';
@@ -27778,7 +27784,7 @@ class L10nEn extends L10n {
 
   @override
   String get updateSettingsOpenFailedMessage =>
-      'Allow “Install unknown apps” in Settings → Apps → DSH Go, then return to install.';
+      'Allow “Install unknown apps” in Settings → Apps → AI世界手机端, then return to install.';
 
   @override
   String get updateInstallCancelled => 'Installation cancelled';
@@ -27798,10 +27804,10 @@ class L10nEn extends L10n {
 
   @override
   String get updateSignatureMismatchMessage =>
-      'The DSH Go on your phone has a different signature (usually a test build). Uninstall it before installing this version. Uninstalling erases your chats, Linux environment, and settings.';
+      'The AI世界手机端 on your phone has a different signature (usually a test build). Uninstall it before installing this version. Uninstalling erases your chats, Linux environment, and settings.';
 
   @override
-  String get updateWrongPackage => 'This isn’t a DSH package';
+  String get updateWrongPackage => 'This isn’t a AI世界手机端 package';
 
   @override
   String get updateWrongPackageMessage => 'The wrong file was downloaded and deleted. Try again later.';
@@ -27810,7 +27816,7 @@ class L10nEn extends L10n {
   String get updateDowngradeBlocked => 'Can’t install an older version';
 
   @override
-  String get updateDowngradeBlockedMessage => 'The DSH on your phone is newer than this package.';
+  String get updateDowngradeBlockedMessage => 'The AI世界手机端 on your phone is newer than this package.';
 
   @override
   String get updateIncompatible => 'Incompatible with this phone';
@@ -27863,7 +27869,7 @@ class L10nEn extends L10n {
   String get updateNoReleaseNotes => 'No release notes for this version.';
 
   @override
-  String get updateInstallKeepsData => 'DSH Go closes to install. Your chats and settings stay.';
+  String get updateInstallKeepsData => 'AI世界手机端 closes to install. Your chats and settings stay.';
 
   @override
   String get updateNoCompatiblePackage => 'No package for this phone';
@@ -27898,7 +27904,7 @@ class L10nEn extends L10n {
   String get updateReadyToInstall => 'Verified and ready to install.';
 
   @override
-  String get updateAllowInstall => 'Allow DSH Go to install apps';
+  String get updateAllowInstall => 'Allow AI世界手机端 to install apps';
 
   @override
   String get updateAllowInstallMessage =>
@@ -27927,7 +27933,7 @@ class L10nEn extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      'Copies the package downloaded and verified now into Downloads/DSH-Go, so you can sign it yourself (MT Manager and the like) and install that.\n\nA package you signed has a different signature from ours: in-app updates then always report a signature mismatch, and every later version has to be signed and installed by hand.\n\nIf the system simply blocks the install (Xiaomi and other vendors), try Shizuku or on-device ADB under Installation route first; that needs no signing.';
+      'Copies the package downloaded and verified now into Downloads/AIWorld-Phone, so you can sign it yourself (MT Manager and the like) and install that.\n\nA package you signed has a different signature from ours: in-app updates then always report a signature mismatch, and every later version has to be signed and installed by hand.\n\nIf the system simply blocks the install (Xiaomi and other vendors), try Shizuku or on-device ADB under Installation route first; that needs no signing.';
 
   @override
   String updateExportApkDone(String path) {
@@ -27972,17 +27978,17 @@ class L10nEn extends L10n {
   String get usageStatsTitle => 'Send anonymous usage stats';
 
   @override
-  String get usageStatsSection => 'Improve DSH Go';
+  String get usageStatsSection => 'Improve AI世界手机端';
 
   @override
   String get usageStatsFooter =>
-      'This switch controls dsh-go’s own statistics: feature counts (tavern messages, companion room visits and voice calls included), the token counts model replies report, versions, phone maker and model, and system version. It includes no chats, character cards, files or accounts, and does not control Google ML Kit SDK statistics.';
+      'This switch controls AI世界手机端’s own statistics: feature counts (including tavern messages and voice calls), the token counts model replies report, versions, phone maker and model, and system version. It includes no chats, character cards, files or accounts, and does not control Google ML Kit SDK statistics.';
 
   @override
   String get usageNoticeBody => 'No chats or personal info.\nTurn off anytime.';
 
   @override
-  String get usageUpgradeNotice => 'New: anonymous usage stats, to help improve DSH Go.\nNo chats or personal info.';
+  String get usageUpgradeNotice => 'New: anonymous usage stats, to help improve AI世界手机端.\nNo chats or personal info.';
 
   @override
   String get usageV4Welcome => 'Daily usage and token counts. No chats. Turn off anytime.';
@@ -28137,7 +28143,7 @@ class L10nEn extends L10n {
   String get viewBalanceNoAlert => 'Off';
 
   @override
-  String get viewBalanceBannerHidden => 'Balance alert hidden until DSH Go restarts';
+  String get viewBalanceBannerHidden => 'Balance alert hidden until AI世界手机端 restarts';
 
   @override
   String get viewBalanceTurnOff => 'Turn off';
@@ -28750,7 +28756,7 @@ class L10nEn extends L10n {
   String get viewTipKeyboard => 'With a keyboard: Ctrl+Enter sends, Esc twice stops';
 
   @override
-  String get viewTipShareIn => 'Share text or images to DSH Go from another app to start a new chat with them';
+  String get viewTipShareIn => 'Share text or images to AI世界手机端 from another app to start a new chat with them';
 
   @override
   String get viewTipShareSelect => 'When sharing a chat, long-press and slide to pick several messages at once';
@@ -28991,7 +28997,7 @@ class L10nEn extends L10n {
 
   @override
   String viewContinueHeader(String value) {
-    return '> Shared DSH Go chat · $value\n';
+    return '> Shared AI世界手机端 chat · $value\n';
   }
 
   @override
@@ -29046,7 +29052,7 @@ class L10nEn extends L10n {
 
   @override
   String viewShareLinkText(String first, String second) {
-    return '“$first” · DSH Go chat\n$second';
+    return '“$first” · AI世界手机端 chat\n$second';
   }
 
   @override
@@ -29065,7 +29071,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get viewShareFileHint => 'Replay and continue in DSH Go';
+  String get viewShareFileHint => 'Replay and continue in AI世界手机端';
 
   @override
   String get viewShareWebHint => 'Opens in any browser, even offline';
@@ -29193,10 +29199,10 @@ class L10nEn extends L10n {
   String get viewShareProjectQr => 'Project QR code';
 
   @override
-  String get viewShareBrandLine => 'DSH on your phone · Scan to get it';
+  String get viewShareBrandLine => 'Scan to open the link';
 
   @override
-  String get viewShareBrandLineNoQr => 'DSH on your phone';
+  String get viewShareBrandLineNoQr => 'Shared from phone';
 
   @override
   String viewShareSteps(int count) {
@@ -29938,7 +29944,7 @@ class L10nEn extends L10n {
   String get webSshAppOnly => 'SSH tunnel links only open in the app';
 
   @override
-  String get webRelayUnavailable => 'DSH Web isn’t available through DSH Remote. Open it on that computer.';
+  String get webRelayUnavailable => 'This connection cannot open DSH Web. Open it on the host.';
 
   @override
   String get webSshHost => 'SSH host';
@@ -30145,7 +30151,7 @@ class L10nEn extends L10n {
 
   @override
   String workshopMinApp(String version) {
-    return 'Needs DSH Go $version or later.';
+    return 'Needs AI世界手机端 $version or later.';
   }
 
   @override
