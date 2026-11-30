@@ -451,6 +451,8 @@ class BackgroundControl private constructor(context: Context) {
 
     /** Root for the explicit WSS grant; it never changes the background mode. */
     fun prepareRoot(mayStart: () -> Boolean): Map<String, Any?> {
+        if (SecureSettingsGrant.ROOT !in PrivilegedPathPolicy.modes)
+            return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_unknown_mode))
         if (!beginTransportUse()) return transportBusy()
         var ownsSelection = false
         try {
@@ -480,7 +482,7 @@ class BackgroundControl private constructor(context: Context) {
         }
     }
 
-    fun rootGrantSelected(): Boolean = rootSelected
+    fun rootGrantSelected(): Boolean = SecureSettingsGrant.ROOT in PrivilegedPathPolicy.modes && rootSelected
 
     /** Detach invalidates only the caller's unpublished UI attempt, not borrowed healthy channels. */
     fun cancelUnwantedPending() {
@@ -501,6 +503,8 @@ class BackgroundControl private constructor(context: Context) {
 
     /** The RPC result isn't the answer: the permission itself is. An existing root connection is required. */
     fun grantRootSecureSettings(): Map<String, Any?> {
+        if (SecureSettingsGrant.ROOT !in PrivilegedPathPolicy.modes)
+            return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_unknown_mode))
         if (!beginTransportUse()) return transportBusy()
         try {
             if (secureSettingsGranted()) return mapOf("ok" to true)
@@ -525,10 +529,12 @@ class BackgroundControl private constructor(context: Context) {
      * take seconds). Retains this attempt before closing any temporary channel.
      */
     fun grantSecureSettings(via: String, mayStart: () -> Boolean): SecureSettingsGrant.Attempt {
+        val sharedApi = via == SecureSettingsGrant.SHIZUKU || via == SecureSettingsGrant.SUI
+        if (!sharedApi && (via != SecureSettingsGrant.ADB || via !in PrivilegedPathPolicy.modes))
+            return SecureSettingsGrant.Attempt.UNAVAILABLE
         if (!beginTransportUse()) return SecureSettingsGrant.Attempt.UNAVAILABLE
         try {
             if (!mayStart()) return SecureSettingsGrant.Attempt.CANCELLED
-            val sharedApi = via == SecureSettingsGrant.SHIZUKU || via == SecureSettingsGrant.SUI
             val shared = PrivilegedPathPolicy.sharesGrantChannel(mode, via)
             val ch = when {
                 shared -> activeChannel(mayStart, transportReserved = true)

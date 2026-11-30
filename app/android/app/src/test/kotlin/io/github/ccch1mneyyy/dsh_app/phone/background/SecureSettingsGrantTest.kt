@@ -14,14 +14,18 @@ class SecureSettingsGrantTest {
             SecureSettingsGrant.path(false, ShizukuStatus.fromFacts(false, true, false, true), noAdb))
     }
 
-    @Test fun prefersAnAuthorizedChannelWithoutAnotherPrompt() {
+    @Test fun pairedAdbNeverReplacesTheSharedPermissionOrSetupRoute() {
         val shizuku = ShizukuStatus(installed = true, running = true, granted = true)
         val adb = AdbStatus(paired = true, wirelessDebugging = true, connected = false)
         assertEquals(SecureSettingsGrant.GRANTED, SecureSettingsGrant.path(true, shizuku, adb))
         assertEquals(SecureSettingsGrant.SHIZUKU, SecureSettingsGrant.path(false, shizuku, adb))
-        assertEquals(SecureSettingsGrant.ADB, SecureSettingsGrant.path(false, shizuku.copy(granted = false), adb))
-        assertEquals(SecureSettingsGrant.SHIZUKU_PERMISSION,
-            SecureSettingsGrant.path(false, shizuku.copy(granted = false), adb.copy(wirelessDebugging = false)))
+        for (wirelessDebugging in listOf(true, false, null)) {
+            val staleAdb = adb.copy(wirelessDebugging = wirelessDebugging, connected = true)
+            assertEquals(SecureSettingsGrant.SHIZUKU_PERMISSION,
+                SecureSettingsGrant.path(false, shizuku.copy(granted = false), staleAdb))
+            assertEquals(SecureSettingsGrant.SETUP,
+                SecureSettingsGrant.path(false, shizuku.copy(running = false, granted = false), staleAdb))
+        }
     }
 
     @Test fun explicitSystemDenialIsNotReportedAsAnAdbDisconnection() {

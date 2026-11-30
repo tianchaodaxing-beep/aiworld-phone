@@ -95,13 +95,15 @@ class PrivilegedPathPolicyTest {
             rootSelected = true, rootConnected = true))
     }
 
-    @Test fun newGrantPathsPreserveLegacyPathsAndTheExplicitRootChoice() {
+    @Test fun grantPathsIgnoreStaleRootAndAdbFacts() {
         val sui = ShizukuStatus.fromFacts(false, true, true, true)
         val adb = AdbStatus(true, true, true)
         assertEquals("shizuku", SecureSettingsGrant.path(false, sui, adb))
         assertEquals("sui", SecureSettingsGrant.privilegedPath(false, sui, adb, false, false))
-        assertEquals("root", SecureSettingsGrant.privilegedPath(false, sui, adb, true, true))
-        assertEquals("setup", SecureSettingsGrant.privilegedPath(false, sui, adb, true, false))
+        assertEquals("sui", SecureSettingsGrant.privilegedPath(false, sui, adb, true, true))
+        assertEquals("sui", SecureSettingsGrant.privilegedPath(false, sui, adb, true, false))
+        assertEquals("setup", SecureSettingsGrant.privilegedPath(false,
+            sui.copy(running = false, granted = false), adb, true, true))
         assertEquals("granted", SecureSettingsGrant.privilegedPath(true, sui, adb, true, false))
         assertEquals("suiPermission", SecureSettingsGrant.privilegedPath(false, sui.copy(granted = false),
             adb.copy(paired = false), false, false))

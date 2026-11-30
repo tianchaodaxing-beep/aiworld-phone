@@ -16,7 +16,7 @@ object SecureSettingsGrant {
     /** Shizuku runs and has let us in: the tap grants. */
     const val SHIZUKU = "shizuku"
 
-    /** Self-ADB is paired, and wireless debugging isn't known to be off: the tap connects and grants. */
+    /** Legacy grant route name consumed by PhoneControl. */
     const val ADB = "adb"
 
     /** Shizuku runs but hasn't let us in: the tap asks it first, then grants. */
@@ -33,7 +33,7 @@ object SecureSettingsGrant {
     fun path(granted: Boolean, shizuku: ShizukuStatus, adb: AdbStatus): String = when {
         granted -> GRANTED
         shizuku.running && shizuku.granted -> SHIZUKU
-        adb.paired && adb.wirelessDebugging != false -> ADB
+        ADB in PrivilegedPathPolicy.modes && adb.paired && adb.wirelessDebugging != false -> ADB
         shizuku.running -> SHIZUKU_PERMISSION
         else -> SETUP
     }
@@ -60,12 +60,12 @@ object SecureSettingsGrant {
         Attempt.CANCELLED -> R.string.background_selection_cancelled
     }
 
-    /** `background.privileged.grantPath`: a chosen root never falls back to another provider. */
+    /** `background.privileged.grantPath`: report only a route supported by this build. */
     fun privilegedPath(granted: Boolean, shizuku: ShizukuStatus, adb: AdbStatus, rootSelected: Boolean, rootConnected: Boolean): String {
         val legacy = path(granted, shizuku, adb)
         return when {
             granted -> GRANTED
-            rootSelected -> if (rootConnected) ROOT else SETUP
+            ROOT in PrivilegedPathPolicy.modes && rootSelected -> if (rootConnected) ROOT else SETUP
             shizuku.provider != ShizukuStatus.SUI -> legacy
             legacy == SHIZUKU -> SUI
             legacy == SHIZUKU_PERMISSION -> SUI_PERMISSION
