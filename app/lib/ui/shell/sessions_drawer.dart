@@ -171,6 +171,8 @@ class SessionsDrawer extends ConsumerWidget {
                           child: FittedBox(fit: BoxFit.scaleDown, child: BrandLockup(height: 19)),
                         ),
                       ),
+                      // The longer wordmark would otherwise touch the first key.
+                      const SizedBox(width: 8),
                       // 模式 and 网页模式, quietly: the one solid element stays 新对话.
                       const ModeKey(),
                       const SizedBox(width: 8),
@@ -180,7 +182,7 @@ class SessionsDrawer extends ConsumerWidget {
                       // keeps its glyph and lets its words go.
                       NewChatButton(
                         onTap: newChat,
-                        compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
+                        compact: NewChatButton.widthOf(context) > box.maxWidth - (8 + 36 + 8 + 36 + 8),
                       ),
                     ],
                   ),
