@@ -210,8 +210,8 @@ class PetPackTest {
     }
 
     /** The same table as `pet_pixel_test.dart` (the app) and `test/pets/pet_pixel_test.dart`: a drift on either side is caught. */
-    @Test fun screenScaleMatchesTheAppForTheShippedPacks() {
-        val packs = shipped()
+    @Test fun screenScaleMatchesTheAppForTheRendererFixtures() {
+        val packs = PetRendererFixtures.packs.associateBy { it.id }
         val expected = mapOf(
             "whale-girl" to mapOf(
                 2.0f to listOf(1, 2, 3),
@@ -361,22 +361,21 @@ class PetPackTest {
     }
 
     /** The bundled packs, by id, with their folder. */
-    private fun shippedDirs(): Map<String, Pair<File, PetPack>> {
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "app/assets/pets") }.firstOrNull { it.isDirectory }
-            ?: generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "assets/pets") }.firstOrNull { it.isDirectory }
-            ?: return emptyMap()
-        return root.listFiles { f -> File(f, "pack.json").isFile }.orEmpty().associate { dir ->
-            dir.name to (dir to PetPack.parse(File(dir, "pack.json").readText()))
-        }
+    @Test fun bundledPetsStayOutOfTheReleaseAssets() {
+        val app = PetRendererFixtures.app
+        assertFalse(File(app, "assets/pets").exists())
+        val pubspec = File(app, "pubspec.yaml").readLines()
+        assertFalse(pubspec.any { it.trimStart().startsWith("- assets/pets/") })
+        val features = File(app, "lib/state/product_features.dart").readText()
+        assertTrue(features.contains("static bool get pets => false;"))
+        assertTrue(features.contains("static bool get companion => false;"))
     }
 
-    private fun shipped(): Map<String, PetPack> = shippedDirs().mapValues { it.value.second }
-
-    /** The bundled packs parse, and every sheet fits the decode budget at the scale it is drawn. */
-    @Test fun shippedPacksParse() {
-        for ((id, dirAndPack) in shippedDirs()) {
-            val (dir, p) = dirAndPack
-            assertEquals(id, p.id)
+    /** The renderer fixtures parse and stay within the sprite decoder's size budget. */
+    @Test fun fixturePacksParseWithinTheirSpriteBudget() {
+        for (p in PetRendererFixtures.packs) {
+            val dir = PetRendererFixtures.directory(p.id)
+            assertEquals(dir.name, p.id)
             for (a in p.animations.values) {
                 assertTrue("${p.id}/${a.sheet}", File(dir, a.sheet).isFile)
                 for (size in PetSize.values()) {
