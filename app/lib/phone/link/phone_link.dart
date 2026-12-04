@@ -91,6 +91,7 @@ class PhoneLink extends ChangeNotifier {
   String Function(PhoneLinkStatus)? label;
   int _generation = 0;
   int _attempt = 0;
+  int _busy = 0;
   bool _unlocked = false;
   bool _disposed = false;
   bool _started = false;
@@ -300,6 +301,8 @@ class PhoneLink extends ChangeNotifier {
     _idle?.cancel();
     _idle = Timer(_idleTime, () {
       if (generation != _generation) return;
+      // A long handoff or update download is activity, not idleness.
+      if (_busy > 0) return _touch(generation);
       _closeTransport();
       _setStatus(PhoneLinkStatus.idle);
     });
@@ -329,9 +332,18 @@ class PhoneLink extends ChangeNotifier {
           continue;
         }
         if (pending >= 32) break;
-        if (isPhoneLinkToolCall(line)) _touch(generation);
+        final call = isPhoneLinkToolCall(line);
+        if (call) {
+          _touch(generation);
+          _busy++;
+        }
         pending++;
-        unawaited(_dispatch(peer, session, line, live).whenComplete(() => pending--));
+        unawaited(_dispatch(peer, session, line, live).whenComplete(() {
+          pending--;
+          if (!call) return;
+          _busy--;
+          if (generation == _generation) _touch(generation);
+        }));
       }
     } on Object {
       // A malformed stream or a platform close has no retryable operations.
