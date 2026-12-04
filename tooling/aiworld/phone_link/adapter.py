@@ -169,12 +169,27 @@ def bridge(process, token, audit, source, target, *, handshake_timeout=15):
     return not failed.is_set()
 
 
+def ssh_command(host, port):
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,252}", host):
+        raise ValueError("Invalid SSH alias")
+    if not 1 <= port <= 65535:
+        raise ValueError("Port must be between 1 and 65535")
+    return [
+        "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+        "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15",
+        "-o", "ServerAliveCountMax=2", "-W", f"127.0.0.1:{port}", host,
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--ssh-host", required=True, help="Existing OpenSSH host alias")
     options = parser.parse_args()
-    if not 1 <= options.port <= 65535:
-        parser.error("port must be between 1 and 65535")
+    try:
+        command = ssh_command(options.ssh_host, options.port)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         token = load_token(os.environ)
     except (OSError, ValueError, binascii.Error):
@@ -182,11 +197,6 @@ def main():
         return 1
     child_env = {k: v for k, v in os.environ.items()
                  if k.upper() not in {TOKEN_ENV, TOKEN_FILE_ENV}}
-    command = [
-        "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-        "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15",
-        "-o", "ServerAliveCountMax=2", "-W", f"127.0.0.1:{options.port}", "pandao-hk",
-    ]
     try:
         directory = Path.home() / ".aiworld-phone-link"
         directory.mkdir(mode=0o700, exist_ok=True)

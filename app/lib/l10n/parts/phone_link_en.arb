@@ -1,10 +1,10 @@
 {
   "@@locale": "en",
-  "phoneLinkTitle": "Connect to AIWorld via Hong Kong relay",
-  "phoneLinkHost": "Relay address",
+  "phoneLinkTitle": "Connect to AIWorld via Hong Kong SSH",
+  "phoneLinkHost": "SSH server address",
   "phoneLinkSshPort": "SSH port",
   "phoneLinkUser": "SSH username",
-  "phoneLinkRemotePort": "Relay loopback port",
+  "phoneLinkRemotePort": "Remote loopback port",
   "phoneLinkFingerprint": "Host key fingerprint (SHA256)",
   "phoneLinkPublicKey": "Phone public key",
   "phoneLinkGenerateToken": "Generate pairing token",
@@ -17,6 +17,6 @@
   "phoneLinkRetrying": "Connection lost. Retrying.",
   "phoneLinkLocked": "Paused while the screen is locked",
   "phoneLinkIdle": "Paused after three idle minutes",
-  "phoneLinkConfiguration": "Check the relay configuration and pairing.",
-  "phoneLinkFingerprintMismatch": "Relay fingerprint did not match."
+  "phoneLinkConfiguration": "Check the SSH configuration and pairing.",
+  "phoneLinkFingerprintMismatch": "SSH server fingerprint did not match."
 }

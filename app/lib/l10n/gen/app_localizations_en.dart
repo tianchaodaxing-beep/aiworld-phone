@@ -15562,10 +15562,10 @@ class L10nEn extends L10n {
   String get phoneKeepFailed => 'Couldn’t reconnect. Tries again when you open the app or start a task.';
 
   @override
-  String get phoneLinkTitle => 'Connect to AIWorld via Hong Kong relay';
+  String get phoneLinkTitle => 'Connect to AIWorld via Hong Kong SSH';
 
   @override
-  String get phoneLinkHost => 'Relay address';
+  String get phoneLinkHost => 'SSH server address';
 
   @override
   String get phoneLinkSshPort => 'SSH port';
@@ -15574,7 +15574,7 @@ class L10nEn extends L10n {
   String get phoneLinkUser => 'SSH username';
 
   @override
-  String get phoneLinkRemotePort => 'Relay loopback port';
+  String get phoneLinkRemotePort => 'Remote loopback port';
 
   @override
   String get phoneLinkFingerprint => 'Host key fingerprint (SHA256)';
@@ -15613,10 +15613,10 @@ class L10nEn extends L10n {
   String get phoneLinkIdle => 'Paused after three idle minutes';
 
   @override
-  String get phoneLinkConfiguration => 'Check the relay configuration and pairing.';
+  String get phoneLinkConfiguration => 'Check the SSH configuration and pairing.';
 
   @override
-  String get phoneLinkFingerprintMismatch => 'Relay fingerprint did not match.';
+  String get phoneLinkFingerprintMismatch => 'SSH server fingerprint did not match.';
 
   @override
   String get phoneSkillsTitle => 'Phone skills';

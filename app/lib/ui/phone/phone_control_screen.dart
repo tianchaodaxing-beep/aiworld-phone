@@ -530,7 +530,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             gap,
             ListPageCard(children: [
               ListPageRow(
-                icon: Icons.link,
+                icon: AppIcons.link,
                 title: l10n.phoneLinkTitle,
                 onTap: () => _push(const PhoneLinkSettings()),
               ),

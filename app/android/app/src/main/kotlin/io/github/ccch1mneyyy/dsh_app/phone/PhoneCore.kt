@@ -382,7 +382,7 @@ class PhoneCore(
                 if (!env.enabled()) return stoppedOut(name)
                 if (!tasks.hasGrant(null, EXTERNAL_LINK_GRANT)) {
                     val verdict = safety.confirmationOnce(
-                        ui.get("phone_link_task_consent", "Allow this task from AIWorld over the Hong Kong relay?"),
+                        ui.get("phone_link_task_consent", "Allow this task from AIWorld via Hong Kong SSH?"),
                         null, null, EXTERNAL_LINK_GRANT,
                     )
                     when (val answer = safety.resolve(verdict, scope, owner)) {

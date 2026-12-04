@@ -2,8 +2,8 @@
 
 See the bundled [English guide](../../../docs/guide/en/04-phone-control.md) or
 [中文指南](../../../docs/guide/zh/04-phone-control.md) to pair a phone.
-The [T3 Code example](t3-mcp.example.json) uses the existing SSH alias
-`pandao-hk`, the relay's loopback port and a local token-file path. T3 Code
+The [T3 Code example](t3-mcp.example.json) uses your existing SSH alias, the relay's loopback port and a local token-file path.
+Replace `YOUR_HK_SSH_ALIAS` with your local alias. T3 Code
 loads new MCP settings when it next starts an agent session. See the
 [T3 Code settings documentation](https://t3.codes/docs/tools).
 

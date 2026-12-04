@@ -156,16 +156,16 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
 - **Background running**: prevents Android from turning off accessibility; opens the phone settings guide.
 - **Confirmations and return**: see confirmations and task results in time; see Confirmations and return above.
 
-## Connect to AIWorld via the Hong Kong relay
+## Connect to AIWorld via Hong Kong SSH
 
-1. On Android, turn on phone control under Settings → Phone control and open **Connect to AIWorld via Hong Kong relay**. Enter the relay address, SSH port, username, reserved loopback port and the `SHA256:…` host fingerprint from a trusted record.
-2. Add the phone's public key yourself. Copy the displayed key or scan its QR code. Add the key to the relay user's `~/.ssh/authorized_keys`. Prefix the key with the following options and one space if you chose port `22410`. Use the same port on both devices. The server must allow remote forwarding with `GatewayPorts no` or `GatewayPorts clientspecified`. After enabling, verify it listens only on `127.0.0.1:22410`.
+1. On Android, turn on phone control under Settings → Phone control and open **Connect to AIWorld via Hong Kong SSH**. Enter the SSH server address, SSH port, username, reserved loopback port and the `SHA256:…` host fingerprint from a trusted record.
+2. Add the phone's public key yourself. Copy the displayed key or scan its QR code. Add the key to the SSH user's `~/.ssh/authorized_keys`. Prefix the key with the following options and one space if you chose port `22410`. Use the same port on both devices. The server must allow remote forwarding with `GatewayPorts no` or `GatewayPorts clientspecified`. After enabling, verify it listens only on `127.0.0.1:22410`.
 
    ```text
    restrict,port-forwarding,permitlisten="127.0.0.1:22410",command="/bin/false"
    ```
 
-3. Enter the pairing token on the PC yourself. Tap **Generate pairing token** on the phone. Save the one-time display value as a single plain-text line in `.aiworld-phone-link/token` in your PC user's home directory and restrict read access to that account. In the T3 Code environment's `userdata/settings.json`, add the MCP server using `tooling/aiworld/phone_link/t3-mcp.example.json` from the repository. Set the absolute adapter path, absolute token file path and matching port. The PC needs an existing working `pandao-hk` SSH alias and a verified host key.
+3. Enter the pairing token on the PC yourself. Tap **Generate pairing token** on the phone. Save the one-time display value as a single plain-text line in `.aiworld-phone-link/token` in your PC user's home directory and restrict read access to that account. In the T3 Code environment's `userdata/settings.json`, add the MCP server using `tooling/aiworld/phone_link/t3-mcp.example.json` from the repository. Set the absolute adapter path, absolute token file path and matching port. Set `--ssh-host` to your PC's existing SSH alias for the Hong Kong host. The server's host key must already be verified on the PC.
 4. Switch the connection on and allow notifications. When it says **Ready to connect**, start a new agent session in T3 Code. The first tool call prompts you for consent on the phone. A single channel can hold one phone task for up to 30 minutes. This connection can interact with the system clock and calendar on the main screen, subject to the existing deny list and native approvals.
 5. Turning off the screen, losing the connection or reaching the deadline ends the task. Reconnect after unlocking. After three minutes without tool calls, use **Save and connect** to resume. Read the current screen after reconnecting. Keep the phone app in the foreground for `update_check_now`. If a newer signed update is available, the app downloads and verifies it, then opens the system installer for you to decide whether to install.
 

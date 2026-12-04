@@ -7,11 +7,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from adapter import ACK, HELLO, Audit, TOKEN_ENV, TOKEN_FILE_ENV, bridge, load_token
+from adapter import ACK, HELLO, Audit, TOKEN_ENV, TOKEN_FILE_ENV, bridge, load_token, ssh_command
 
 
 class AdapterTest(unittest.TestCase):
     TOKEN = base64.urlsafe_b64encode(bytes(range(32))).rstrip(b"=")
+
+    def test_ssh_accepts_only_an_alias_and_preserves_loopback_target(self):
+        command = ssh_command("hk-test", 22410)
+        self.assertEqual(command[-3:], ["-W", "127.0.0.1:22410", "hk-test"])
+        self.assertIn("StrictHostKeyChecking=yes", command)
+        for alias in ("-oProxyCommand=bad", "name with space", "user@host", ""):
+            with self.assertRaises(ValueError):
+                ssh_command(alias, 22410)
 
     def test_token_sources_and_canonical_length(self):
         with tempfile.TemporaryDirectory() as temp:
