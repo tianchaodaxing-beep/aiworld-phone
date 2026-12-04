@@ -159,13 +159,13 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
 ## Connect to AIWorld via Hong Kong SSH
 
 1. On Android, turn on phone control under Settings → Phone control and open **Connect to AIWorld via Hong Kong SSH**. Enter the SSH server address, SSH port, username, reserved loopback port and the `SHA256:…` host fingerprint from a trusted record.
-2. Add the phone's public key on the relay. Copy the displayed key or scan its QR code. Use a dedicated, low-privilege SSH user for the phone (the example uses `aiworld-phone`). Add the key to that user's `~/.ssh/authorized_keys`, on one line with the prefix below and one space before the public key. If you change the port, use the same port on both devices and in both restrictions below.
+2. Add the phone's public key on the SSH server. Copy the displayed key or scan its QR code. Use a dedicated, low-privilege SSH user for the phone (the example uses `aiworld-phone`). Add the key to that user's `~/.ssh/authorized_keys`, on one line with the prefix below and one space before the public key. If you change the port, use the same port on both devices and in both restrictions below.
 
    ```text
    restrict,port-forwarding,permitopen="127.0.0.1:1",permitlisten="127.0.0.1:22410",command="/bin/false"
    ```
 
-   Have the relay administrator add the following to `sshd_config` for the phone's actual SSH username. Run `sshd -t` before reloading the service. After enabling the phone connection, verify that the relay listens for this port only on `127.0.0.1:22410`.
+   Have the SSH administrator add the following to `sshd_config` for the phone's actual SSH username. Run `sshd -t` before reloading the service. After enabling the phone connection, verify that the SSH server listens for this port only on `127.0.0.1:22410`.
 
    ```text
    Match User aiworld-phone
@@ -188,7 +188,7 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
 
    The second line should list only the current Windows account with one `(R)` read permission and no `(I)` inheritance marker. If other entries appear, remove them in the file's "Properties → Security" and check again. To replace the token later, temporarily give yourself write permission there and run both lines again after saving. [Microsoft icacls documentation](https://learn.microsoft.com/windows-server/administration/windows-commands/icacls)
 
-   In the T3 Code environment's `userdata/settings.json`, add the MCP server using `tooling/aiworld/phone_link/t3-mcp.example.json` from the repository. Enter the absolute paths to the adapter and token file and the matching loopback port. Set `--ssh-host` to your existing SSH alias for the relay, with its host key already verified. Use a different SSH user from the phone. That user needs permission to connect to `127.0.0.1:22410` on the relay with `ssh -W`.
+   In the T3 Code environment's `userdata/settings.json`, add the MCP server using `tooling/aiworld/phone_link/t3-mcp.example.json` from the repository. Enter the absolute paths to the adapter and token file and the matching loopback port. Set `--ssh-host` to your existing SSH alias for the SSH server, with its host key already verified. Use a different SSH user from the phone. That user needs permission to connect to `127.0.0.1:22410` on the SSH server with `ssh -W`.
 
 4. Switch the connection on and allow notifications. When it says **Ready to connect**, start a new agent session in T3 Code. The first tool call prompts you for consent on the phone. A single channel can hold one phone task for up to 30 minutes. This connection can interact with the system clock and calendar on the main screen, subject to the existing deny list and native approvals.
 5. Turning off the screen, losing the connection or reaching the deadline ends the task. Reconnect after unlocking. After three minutes without tool calls, use **Save and connect** to resume. Read the current screen after reconnecting. Keep the phone app in the foreground for `update_check_now`. If a newer signed update is available, the app downloads and verifies it, then opens the system installer for you to decide whether to install.
