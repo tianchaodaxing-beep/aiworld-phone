@@ -75,6 +75,8 @@ jobs:
         run: |
           version=$(python3 -c 'import json; print(json.load(open("runtime/tawcroot/source.json"))["ndkVersion"])')
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
+          # The runner presets ANDROID_NDK_HOME to its own NDK, which tawcroot/build.py would prefer.
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$version" >> "$GITHUB_ENV"
       - name: Build and verify the signed APK and update manifest
         env:
           TAG: ${{ github.ref_name }}
