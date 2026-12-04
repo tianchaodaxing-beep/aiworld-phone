@@ -293,11 +293,13 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         // Her full-mode session asks the same way. It is the exact engine session id the
         // app registered, read live so forgetting her or leaving this host takes it back.
         fun companion() = bridged || sessionId in companionSessions
-        val gate = prompts.scoped(task, sessionId) { companion() || isEnabled() }
+        fun canRun() = if (external == null) companion() || isEnabled()
+            else external.live() && isEnabled() && !isLocked()
+        // An SSH task has no in-app chat. Open the app itself from the approval notification.
+        val gate = prompts.scoped(task, sessionId.takeIf { external == null }, ::canRun)
         val observations = PhoneTaskObservations(task)
         val env = object : PhoneEnv by this@PhoneControl {
-            override fun enabled(): Boolean = if (external == null) companion() || isEnabled()
-                else external.live() && isEnabled() && !isLocked()
+            override fun enabled(): Boolean = canRun()
             override fun externalLink(): Boolean = external != null
             override fun policies(): PhonePolicies = this@PhoneControl.policies().let {
                 if (external == null) it else it.copy(confirmEveryWritePackages = emptyList())

@@ -34,4 +34,5 @@ new native task consent. Locking the phone, a disconnected stream or an
 expired lease invalidates that task. Three minutes without a tool call
 closes the forward. The external tool list excludes arbitrary Android shell,
 runtime diagnostics and direct web links. Native package rules on this
-transport allow the system clock and calendar and still honor the deny list.
+transport allow the system clock and calendar on the main screen and still
+honor the deny list.

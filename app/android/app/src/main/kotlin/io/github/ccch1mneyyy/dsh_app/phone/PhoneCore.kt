@@ -481,6 +481,8 @@ class PhoneCore(
             is Either.Left -> return Either.Left(Out(route.value, error = true))
             is Either.Right -> route.value
         }
+        if (env.externalLink() && PhoneScreen.BACKGROUND in screens) return Either.Left(Out(
+            "Use the phone's main screen for this connection.", error = true, decision = "refused:background"))
         var launch: SystemLaunch? = null
         var requestedApp = selectedApp
         when (name) {

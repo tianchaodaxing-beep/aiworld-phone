@@ -210,6 +210,14 @@ class PhoneTaskSessionsTest {
         }
     }
 
+    @Test fun phoneLinkNeverCreatesABackgroundDisplayThatWouldNeedTeardown() {
+        val link = link()
+        confirm = { error("Background requests must fail before approval") }
+        assertTrue(link.tool(PhoneToolCatalog.SCREEN, mapOf("background" to true)).toolError())
+        assertEquals(0L, backgroundPreparations.get())
+        link.close()
+    }
+
     @Test fun phoneLinkDisallowsShellAndUpdateArgumentsBeforeNativeAdmission() {
         val link = link()
         val shell = link.tool(PhoneToolCatalog.ANDROID_SHELL)
