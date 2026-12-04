@@ -1,0 +1,455 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../remote/ssh/ssh_host_config.dart';
+import '../../remote/ssh/ssh_transport.dart';
+import '../../secrets/secure_storage.dart';
+import 'phone_link_protocol.dart';
+
+enum PhoneLinkStatus { off, connecting, online, retrying, screenLocked, idle, configuration, fingerprint }
+
+class PhoneLinkConfig {
+  const PhoneLinkConfig({
+    this.enabled = false,
+    this.host = '',
+    this.sshPort = 22,
+    this.user = '',
+    this.remotePort = 22410,
+    this.fingerprint = '',
+  });
+
+  final bool enabled;
+  final String host;
+  final int sshPort;
+  final String user;
+  final int remotePort;
+  final String fingerprint;
+
+  bool get valid =>
+      host.isNotEmpty &&
+      !host.contains(RegExp(r'\s|/|@')) &&
+      user.isNotEmpty &&
+      !user.contains(RegExp(r'\s|@|/')) &&
+      sshPort >= 1 &&
+      sshPort <= 65535 &&
+      remotePort >= 1 &&
+      remotePort <= 65535 &&
+      RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$').hasMatch(fingerprint);
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'host': host,
+    'sshPort': sshPort,
+    'user': user,
+    'remotePort': remotePort,
+    'fingerprint': fingerprint,
+  };
+
+  factory PhoneLinkConfig.fromJson(Map<String, Object?> map) => PhoneLinkConfig(
+    enabled: map['enabled'] == true,
+    host: map['host'] as String? ?? '',
+    sshPort: map['sshPort'] as int? ?? 22,
+    user: map['user'] as String? ?? '',
+    remotePort: map['remotePort'] as int? ?? 22410,
+    fingerprint: map['fingerprint'] as String? ?? '',
+  );
+}
+
+final phoneLinkProvider = Provider<PhoneLink>((ref) {
+  final link = PhoneLink();
+  ref.onDispose(link.dispose);
+  return link;
+});
+
+/// Owns the forwarding connection, without creating a listening socket on the phone.
+class PhoneLink extends ChangeNotifier {
+  static const _native = MethodChannel('dsh/phone-link');
+  static const _vault = AppSecureStorage();
+  static const _settingsKey = 'phone_link.settings';
+  static const _privateKey = 'phone_link.ssh';
+  static const _tokenKey = 'phone_link.bearer';
+  static const _idleTime = Duration(minutes: 3);
+  static const _handshakeTime = Duration(seconds: 10);
+
+  PhoneLinkConfig config = const PhoneLinkConfig();
+  PhoneLinkStatus status = PhoneLinkStatus.off;
+  bool loaded = false;
+  bool paired = false;
+  String? publicKey;
+
+  Future<void>? _loading;
+  Future<String>? _makingKey;
+  Future<void> Function(String, bool Function())? update;
+  String Function(PhoneLinkStatus)? label;
+  int _generation = 0;
+  int _attempt = 0;
+  bool _unlocked = false;
+  bool _disposed = false;
+  bool _started = false;
+  Timer? _retry;
+  Timer? _idle;
+  Timer? _ping;
+  DartSshTransport? _ssh;
+  StreamSubscription<TunnelChannel>? _forward;
+  TunnelChannel? _peer;
+  String? _session;
+  bool _checkingUpdate = false;
+
+  Future<void> start() => _loading ??= _load();
+
+  Future<void> _load() async {
+    if (_disposed) return;
+    _started = true;
+    _native.setMethodCallHandler(_event);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_settingsKey);
+      if (saved != null) config = PhoneLinkConfig.fromJson(phoneLinkJson(saved) ?? {});
+      paired = await _vault.read(key: _tokenKey) != null;
+      if (_disposed) return;
+      loaded = true;
+      notifyListeners();
+      if (config.enabled) await resume();
+    } on Object {
+      if (_disposed) return;
+      loaded = true;
+      _setStatus(PhoneLinkStatus.configuration);
+    }
+  }
+
+  Future<Object?> _event(MethodCall event) async {
+    if (_disposed || !config.enabled) return null;
+    switch (event.method) {
+      case 'screen':
+        _unlocked = event.arguments == true;
+        if (!_unlocked) {
+          _closeTransport();
+          _setStatus(PhoneLinkStatus.screenLocked);
+        } else if (status == PhoneLinkStatus.screenLocked) {
+          await resume();
+        }
+      case 'expired':
+        if (event.arguments == _session) _peer?.destroy();
+    }
+    return null;
+  }
+
+  Future<void> save(PhoneLinkConfig next) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (next.enabled && (!next.valid || !paired)) throw StateError('Phone link configuration incomplete');
+    if (!await prefs.setString(_settingsKey, jsonEncode(next.toJson()))) throw StateError('Settings not saved');
+    if (_disposed) return;
+    config = next;
+    _closeTransport();
+    if (next.enabled) {
+      await resume();
+    } else {
+      await _native.invokeMethod<void>('disable');
+      _setStatus(PhoneLinkStatus.off);
+    }
+  }
+
+  /// Only the current settings action receives the newly minted bearer.
+  Future<String> pair() async {
+    final bytes = _randomBytes(32);
+    final token = base64Url.encode(bytes).replaceAll('=', '');
+    _closeTransport();
+    final wasEnabled = config.enabled;
+    if (wasEnabled) await _native.invokeMethod<void>('disable');
+    await _vault.write(key: _tokenKey, value: token);
+    if (_disposed) return token;
+    paired = true;
+    notifyListeners();
+    if (wasEnabled) await resume();
+    return token;
+  }
+
+  Future<String> ensurePublicKey() async {
+    await (_makingKey ??= _loadOrCreatePrivateKey().whenComplete(() => _makingKey = null));
+    return publicKey!;
+  }
+
+  Future<String> _loadOrCreatePrivateKey() async {
+    var pem = await _vault.read(key: _privateKey);
+    final SSHKeyPair identity;
+    if (pem == null) {
+      final keyPair = await Ed25519().newKeyPairFromSeed(_randomBytes(32));
+      final data = await keyPair.extract();
+      final public = Uint8List.fromList(data.publicKey.bytes);
+      identity = OpenSSHEd25519KeyPair(public, Uint8List.fromList([...data.bytes, ...public]), 'aiworld-phone');
+      pem = identity.toPem();
+      await _vault.write(key: _privateKey, value: pem);
+    } else {
+      identity = SSHKeyPair.fromPem(pem).single;
+    }
+    publicKey = '${identity.type} ${base64Encode(identity.toPublicKey().encode())} aiworld-phone';
+    return pem;
+  }
+
+  static Uint8List _randomBytes(int length) {
+    final random = Random.secure();
+    return Uint8List.fromList(List.generate(length, (_) => random.nextInt(256)));
+  }
+
+  Future<void> requestNotificationPermission() => _native.invokeMethod<void>('notificationPermission');
+
+  Future<void> resume() async {
+    if (_disposed || !config.enabled) return;
+    _closeTransport();
+    final generation = _generation;
+    _attempt = 0;
+    try {
+      _unlocked = await _native.invokeMethod<bool>('enable') == true;
+    } on PlatformException {
+      if (generation == _generation) _setStatus(PhoneLinkStatus.configuration);
+      return;
+    }
+    if (generation != _generation) return;
+    if (!_unlocked) {
+      _setStatus(PhoneLinkStatus.screenLocked);
+    } else if (!config.valid || !paired) {
+      _setStatus(PhoneLinkStatus.configuration);
+    } else {
+      unawaited(_connect(generation));
+    }
+  }
+
+  Future<void> _connect(int generation) async {
+    if (generation != _generation || !_unlocked || !config.enabled) return;
+    _setStatus(PhoneLinkStatus.connecting);
+    final settings = config;
+    var fingerprintMismatch = false;
+    DartSshTransport? ssh;
+    try {
+      final pem = await (_makingKey ??= _loadOrCreatePrivateKey().whenComplete(() => _makingKey = null));
+      final token = await _vault.read(key: _tokenKey);
+      if (generation != _generation) return;
+      if (token == null) {
+        _setStatus(PhoneLinkStatus.configuration);
+        return;
+      }
+      ssh = await DartSshTransport.connect(
+        SshConnectParams(
+          host: settings.host,
+          port: settings.sshPort,
+          username: settings.user,
+          auth: SshAuthMethod.privateKey,
+          secrets: SshSecrets(privateKey: pem),
+          compression: false,
+          connectTimeout: const Duration(seconds: 10),
+        ),
+        (key) => !(fingerprintMismatch = key.fingerprint != settings.fingerprint),
+      );
+      if (generation != _generation) return;
+      _ssh = ssh;
+      final forward = await ssh.requestLoopbackForward(settings.remotePort).timeout(const Duration(seconds: 10));
+      if (generation != _generation) return;
+      _forward = forward.listen(
+        (peer) => unawaited(_accept(peer, token, generation)),
+        onError: (Object _) => _lost(generation),
+        onDone: () => _lost(generation),
+      );
+      _attempt = 0;
+      _touch(generation);
+      _schedulePing(ssh, generation);
+      _setStatus(PhoneLinkStatus.online);
+      await ssh.done;
+    } on Object {
+      if (generation != _generation) return;
+      if (fingerprintMismatch) {
+        _closeTransport();
+        _setStatus(PhoneLinkStatus.fingerprint);
+        return;
+      }
+    } finally {
+      ssh?.close();
+    }
+    _lost(generation);
+  }
+
+  void _lost(int generation) {
+    if (generation != _generation || !_unlocked || !config.enabled) return;
+    _closeTransport();
+    final next = _generation;
+    final delay = Duration(seconds: min(60, 1 << min(_attempt++, 6)));
+    _setStatus(PhoneLinkStatus.retrying);
+    _retry = Timer(delay, () => unawaited(_connect(next)));
+  }
+
+  void _schedulePing(DartSshTransport ssh, int generation) {
+    if (generation != _generation) return;
+    _ping = Timer(const Duration(seconds: 15), () async {
+      try {
+        await ssh.ping(timeout: const Duration(seconds: 8));
+        _schedulePing(ssh, generation);
+      } on Object {
+        _lost(generation);
+      }
+    });
+  }
+
+  void _touch(int generation) {
+    _idle?.cancel();
+    _idle = Timer(_idleTime, () {
+      if (generation != _generation) return;
+      _closeTransport();
+      _setStatus(PhoneLinkStatus.idle);
+    });
+  }
+
+  Future<void> _accept(TunnelChannel peer, String token, int generation) async {
+    if (generation != _generation || _peer != null) {
+      peer.destroy();
+      return;
+    }
+    _peer = peer;
+    final timeout = Timer(_handshakeTime, peer.destroy);
+    String? session;
+    var pending = 0;
+    bool live() => generation == _generation && identical(_peer, peer);
+
+    try {
+      await for (final line in phoneLinkFrames(peer.stream)) {
+        if (!live()) break;
+        if (session == null) {
+          if (!acceptsPhoneLinkHandshake(line, token)) break;
+          session = await _native.invokeMethod<String>('open');
+          if (session == null || !live()) break;
+          _session = session;
+          timeout.cancel();
+          peer.sink.add(utf8.encode(phoneLinkAck));
+          continue;
+        }
+        if (pending >= 32) break;
+        if (isPhoneLinkToolCall(line)) _touch(generation);
+        pending++;
+        unawaited(_dispatch(peer, session, line, live).whenComplete(() => pending--));
+      }
+    } on Object {
+      // A malformed stream or a platform close has no retryable operations.
+    } finally {
+      timeout.cancel();
+      if (identical(_peer, peer)) {
+        _peer = null;
+        _session = null;
+      }
+      if (session != null) unawaited(_closeNative(session));
+      peer.destroy();
+    }
+  }
+
+  Future<void> _dispatch(TunnelChannel peer, String session, String request, bool Function() live) async {
+    try {
+      final answer = await _native.invokeMapMethod<String, Object?>('line', {'id': session, 'line': request});
+      if (!live()) return;
+      if (answer == null) {
+        peer.destroy();
+        return;
+      }
+      final reply = answer['line'];
+      if (reply is! String) return;
+      if (answer['update'] == true) {
+        await _checkUpdate(peer, session, reply, live);
+      } else {
+        peer.sink.add(utf8.encode('$reply\n'));
+      }
+    } on Object {
+      if (live()) peer.destroy();
+    }
+  }
+
+  Future<void> _checkUpdate(TunnelChannel peer, String session, String reply, bool Function() live) async {
+    final handler = update;
+    final requestId = phoneLinkJson(reply)?['id'];
+    var summary = 'Update check unavailable.';
+    var error = true;
+    if (!_checkingUpdate &&
+        handler != null &&
+        await _native.invokeMethod<bool>('live', {'id': session}) == true &&
+        live()) {
+      _checkingUpdate = true;
+      try {
+        await handler(session, live);
+        summary = 'Signed update check completed on the phone.';
+        error = false;
+      } on StateError {
+        summary = 'The update check or system installer could not complete. See the phone.';
+      } finally {
+        _checkingUpdate = false;
+      }
+    }
+    if (!live()) return;
+    peer.sink.add(
+      utf8.encode(
+        '${jsonEncode({
+          'jsonrpc': '2.0',
+          'id': requestId,
+          'result': {
+            'content': [
+              {'type': 'text', 'text': summary},
+            ],
+            'isError': error,
+          },
+        })}\n',
+      ),
+    );
+  }
+
+  Future<bool> nativeLive(String session) async => await _native.invokeMethod<bool>('live', {'id': session}) == true;
+
+  Future<void> _closeNative(String session) async {
+    try {
+      await _native.invokeMethod<void>('close', {'id': session});
+    } on Object {
+      // Native also revokes on screen-off, expiry and engine detach.
+    }
+  }
+
+  void _closeTransport() {
+    _generation++;
+    _retry?.cancel();
+    _idle?.cancel();
+    _ping?.cancel();
+    unawaited(_forward?.cancel());
+    _forward = null;
+    final session = _session;
+    _session = null;
+    if (session != null) unawaited(_closeNative(session));
+    final peer = _peer;
+    _peer = null;
+    peer?.destroy();
+    _ssh?.close();
+    _ssh = null;
+  }
+
+  void refreshNotification() {
+    if (_disposed || status == PhoneLinkStatus.off || label == null) return;
+    unawaited(_native.invokeMethod<void>('status', {'label': label!(status)}).catchError((Object _) {}));
+  }
+
+  void _setStatus(PhoneLinkStatus next) {
+    if (_disposed) return;
+    status = next;
+    notifyListeners();
+    refreshNotification();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _closeTransport();
+    if (_started) {
+      _native.setMethodCallHandler(null);
+      unawaited(_native.invokeMethod<void>('disable').catchError((Object _) {}));
+    }
+    super.dispose();
+  }
+}

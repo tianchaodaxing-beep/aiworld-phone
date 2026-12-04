@@ -27264,6 +27264,120 @@ abstract class L10n {
   /// **'没连上；下次打开 App 或开始操控时再试'**
   String get phoneKeepFailed;
 
+  /// No description provided for @phoneLinkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 AI世界（经香港中转）'**
+  String get phoneLinkTitle;
+
+  /// No description provided for @phoneLinkHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转机地址'**
+  String get phoneLinkHost;
+
+  /// No description provided for @phoneLinkSshPort.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSH 端口'**
+  String get phoneLinkSshPort;
+
+  /// No description provided for @phoneLinkUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSH 用户名'**
+  String get phoneLinkUser;
+
+  /// No description provided for @phoneLinkRemotePort.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转机回环端口'**
+  String get phoneLinkRemotePort;
+
+  /// No description provided for @phoneLinkFingerprint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机指纹（SHA256）'**
+  String get phoneLinkFingerprint;
+
+  /// No description provided for @phoneLinkPublicKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机公钥'**
+  String get phoneLinkPublicKey;
+
+  /// No description provided for @phoneLinkGenerateToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成配对令牌'**
+  String get phoneLinkGenerateToken;
+
+  /// No description provided for @phoneLinkReplaceToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换配对令牌？电脑需要填写新令牌。'**
+  String get phoneLinkReplaceToken;
+
+  /// No description provided for @phoneLinkPairOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'请现在填到电脑。令牌只显示一次。'**
+  String get phoneLinkPairOnce;
+
+  /// No description provided for @phoneLinkConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并连接'**
+  String get phoneLinkConnect;
+
+  /// No description provided for @phoneLinkOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get phoneLinkOff;
+
+  /// No description provided for @phoneLinkConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接'**
+  String get phoneLinkConnecting;
+
+  /// No description provided for @phoneLinkOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待电脑连接'**
+  String get phoneLinkOnline;
+
+  /// No description provided for @phoneLinkRetrying.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接中断，正在重试'**
+  String get phoneLinkRetrying;
+
+  /// No description provided for @phoneLinkLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'息屏或锁屏时已挂起'**
+  String get phoneLinkLocked;
+
+  /// No description provided for @phoneLinkIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'三分钟无操作，已挂起'**
+  String get phoneLinkIdle;
+
+  /// No description provided for @phoneLinkConfiguration.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查中转机配置和配对。'**
+  String get phoneLinkConfiguration;
+
+  /// No description provided for @phoneLinkFingerprintMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转机主机指纹不匹配。'**
+  String get phoneLinkFingerprintMismatch;
+
   /// No description provided for @phoneSkillsTitle.
   ///
   /// In zh, this message translates to:

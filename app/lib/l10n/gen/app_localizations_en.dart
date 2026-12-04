@@ -15562,6 +15562,63 @@ class L10nEn extends L10n {
   String get phoneKeepFailed => 'Couldn’t reconnect. Tries again when you open the app or start a task.';
 
   @override
+  String get phoneLinkTitle => 'Connect to AIWorld via Hong Kong relay';
+
+  @override
+  String get phoneLinkHost => 'Relay address';
+
+  @override
+  String get phoneLinkSshPort => 'SSH port';
+
+  @override
+  String get phoneLinkUser => 'SSH username';
+
+  @override
+  String get phoneLinkRemotePort => 'Relay loopback port';
+
+  @override
+  String get phoneLinkFingerprint => 'Host key fingerprint (SHA256)';
+
+  @override
+  String get phoneLinkPublicKey => 'Phone public key';
+
+  @override
+  String get phoneLinkGenerateToken => 'Generate pairing token';
+
+  @override
+  String get phoneLinkReplaceToken => 'Replace the pairing token? The PC will need the new token.';
+
+  @override
+  String get phoneLinkPairOnce => 'Copy to the PC now. Shown once.';
+
+  @override
+  String get phoneLinkConnect => 'Save and connect';
+
+  @override
+  String get phoneLinkOff => 'Off';
+
+  @override
+  String get phoneLinkConnecting => 'Connecting';
+
+  @override
+  String get phoneLinkOnline => 'Ready to connect';
+
+  @override
+  String get phoneLinkRetrying => 'Connection lost. Retrying.';
+
+  @override
+  String get phoneLinkLocked => 'Paused while the screen is locked';
+
+  @override
+  String get phoneLinkIdle => 'Paused after three idle minutes';
+
+  @override
+  String get phoneLinkConfiguration => 'Check the relay configuration and pairing.';
+
+  @override
+  String get phoneLinkFingerprintMismatch => 'Relay fingerprint did not match.';
+
+  @override
   String get phoneSkillsTitle => 'Phone skills';
 
   @override

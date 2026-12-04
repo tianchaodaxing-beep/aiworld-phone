@@ -155,6 +155,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "phone_role_tab" -> R.string.phone_role_tab
             "phone_role_image" -> R.string.phone_role_image
             "phone_role_text" -> R.string.phone_role_text
+            "phone_link_task_consent" -> R.string.phone_link_task_consent
             else -> null
         }
         id?.let { AppStrings.get(app, it, *args.toTypedArray()) }
@@ -288,13 +289,19 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         // from the person asking her directly, which is its own go-ahead. Only her own
         // bridge marks that admission; a session name the engine picks proves nothing.
         val bridged = companionAdmission.get() == true
+        val external = phoneLinkAdmission.get()
         // Her full-mode session asks the same way. It is the exact engine session id the
         // app registered, read live so forgetting her or leaving this host takes it back.
         fun companion() = bridged || sessionId in companionSessions
         val gate = prompts.scoped(task, sessionId) { companion() || isEnabled() }
         val observations = PhoneTaskObservations(task)
         val env = object : PhoneEnv by this@PhoneControl {
-            override fun enabled(): Boolean = companion() || isEnabled()
+            override fun enabled(): Boolean = if (external == null) companion() || isEnabled()
+                else external.live() && isEnabled() && !isLocked()
+            override fun externalLink(): Boolean = external != null
+            override fun policies(): PhonePolicies = this@PhoneControl.policies().let {
+                if (external == null) it else it.copy(confirmEveryWritePackages = emptyList())
+            }
             override fun gate(): UserGate = gate
             override fun onTaskStarted(owner: PhoneTasks.Owner) {} // Registry owns managed trace start.
             override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? =
@@ -544,6 +551,30 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     /** Set only on this thread while [companionPhoneCall] admits: the Task it creates is hers. */
     private val companionAdmission = ThreadLocal<Boolean>()
+    private val phoneLinkAdmission = ThreadLocal<PhoneLinkSession>()
+
+    internal fun phoneLinkWork(call: McpServer.Dispatch.Call, caller: PhoneCaller, link: PhoneLinkSession): PhoneCallWork {
+        phoneLinkAdmission.set(link)
+        val admission = try { sessions.admit(caller) } finally { phoneLinkAdmission.remove() }
+        val commit = PhoneReplyCommit()
+        return PhoneCallWork(
+            invoke = { call.runWithCommit(commit) { name, args, _ -> sessions.run(admission, name, args) } },
+            remainingMs = { sessions.remainingMs(admission) },
+            expiredReply = { call.run { _, _, _ -> sessions.expire(admission) } },
+            nativeReplyCommit = commit,
+        )
+    }
+
+    internal fun endPhoneLink(sessionId: String, runId: String) {
+        // Seal admission and invalidate the exact owner synchronously. Physical cleanup can drain off-main.
+        val task = try { sessions.admitEnd(sessionId, runId, "other") }
+            catch (_: PhoneTaskSessions.CapacityExceeded) { null } ?: return
+        task.tasks.invalidateOwners()
+        cleanupIo.execute {
+            prompts.stopTask(task.tasks)
+            sessions.settleEnd(task)
+        }
+    }
 
     /** Local Agent transport; the original managed admission/Core/Gate stay authoritative. */
     internal fun companionPhoneCall(caller: PhoneCaller, name: String, args: Map<String, Any?>,

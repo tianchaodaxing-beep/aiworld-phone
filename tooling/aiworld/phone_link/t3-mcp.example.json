@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "aiworld-phone": {
+      "command": "py",
+      "args": ["-3.11", "-X", "utf8", "F:/Apps/AIWorld-Phone-publish/tooling/aiworld/phone_link/adapter.py", "--port", "22410"],
+      "env": {
+        "AIWORLD_PHONE_LINK_TOKEN_FILE": "C:/Users/YOUR_USER/.aiworld-phone-link/token"
+      }
+    }
+  }
+}

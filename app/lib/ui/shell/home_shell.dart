@@ -27,6 +27,7 @@ import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
 import '../notify/voice_model_host.dart';
 import '../plugins/plugins_screen.dart';
+import '../phone/phone_link_settings.dart';
 import '../phone/phone_stop_watcher.dart';
 import '../phone/system_actions_host.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
@@ -350,6 +351,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                       ],
                       // Daily update check + install resume (draws nothing).
                       const UpdateLaunchCheck(),
+                      if (ref.watch(operatingSystemProvider) == 'android') const PhoneLinkHost(),
                       // The voice model chosen during setup: download, resume, ready / failed notices (draws nothing).
                       const VoiceModelHost(),
                       // 公测版: once in a while, an invitation to star the project (draws nothing).

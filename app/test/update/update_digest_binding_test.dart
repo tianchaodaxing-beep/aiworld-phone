@@ -37,6 +37,13 @@ UpdateHttpResponse _answer(String? digest) => textResponse(jsonEncode(_release(d
 /// Records the SHA-256 of what each `install` call was handed.
 class _ReadingInstaller extends FakeInstaller {
   final received = <String>[];
+  final prompted = <String>[];
+
+  @override
+  Future<bool> openWithSystemInstaller(String path) async {
+    prompted.add(sha256.convert(await File(path).readAsBytes()).toString());
+    return true;
+  }
 
   @override
   Future<InstallResult> install(String path) async {
@@ -147,6 +154,37 @@ void main() {
     expect(r.installer.received, [_hashB]);
     expect(r.state.task, UpdateTaskPhase.idle);
   }
+
+  test('phone link hands the verified APK only to the system prompt', () async {
+    final r = await rig();
+    await r.download();
+    await r.controller.installFromPhoneLink(() async => true);
+    expect(r.installer.prompted, [_hashA]);
+    expect(r.installer.received, isEmpty);
+    expect(r.state.task, UpdateTaskPhase.ready);
+  });
+
+  test('phone link revocation before the system prompt prevents handoff', () async {
+    final r = await rig();
+    await r.download();
+    await r.controller.installFromPhoneLink(() async => false);
+    expect(r.installer.prompted, isEmpty);
+    expect(r.installer.received, isEmpty);
+    expect(r.state.task, UpdateTaskPhase.ready);
+  });
+
+  test('phone link rechecks a signed offer that changes before handoff', () async {
+    final r = await rig();
+    await r.download();
+    final check = await r.holdCheck();
+    await r.controller.installFromPhoneLink(() async {
+      check.answer.complete(_answer(_hashB));
+      await check.done;
+      return true;
+    });
+    expect(r.installer.prompted, isEmpty);
+    await expectThrownAway(r, shown: _hashB);
+  });
 
   group('U1: the offer on screen, the bytes verified and the APK installed are one', () {
     test('the verified APK digest persists across download', () async {

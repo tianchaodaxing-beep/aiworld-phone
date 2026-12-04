@@ -16,6 +16,7 @@ enum class A11yState { CONNECTED, ENABLED_NOT_CONNECTED, DISABLED }
 interface PhoneEnv {
     /** The master switch. */
     fun enabled(): Boolean
+    fun externalLink(): Boolean = false
     fun policies(): PhonePolicies
     fun isLocked(): Boolean
     fun gate(): UserGate?
@@ -254,7 +255,8 @@ class PhoneCore(
 
     /** Cheap refusals must not start a native task or acquire a screen lease. */
     internal fun rejection(name: String): ToolOutput? {
-        if (name !in PhoneToolCatalog.names && name != FOCUS_TEXT) {
+        if (name !in PhoneToolCatalog.names && name != FOCUS_TEXT &&
+            !(env.externalLink() && name == PhoneLinkSession.UPDATE)) {
             // l10n:keep agent tool result
             return ToolOutput("没有这个手机工具：$name。可用：${PhoneToolCatalog.names.joinToString("、")}", isError = true)
         }
@@ -376,8 +378,26 @@ class PhoneCore(
                 is Either.Right -> result.value
             }
             if (!current(owner)) return stoppedOut(name)
+            if (env.externalLink()) {
+                if (!env.enabled()) return stoppedOut(name)
+                if (!tasks.hasGrant(null, EXTERNAL_LINK_GRANT)) {
+                    val verdict = safety.confirmationOnce(
+                        ui.get("phone_link_task_consent", "Allow this task from AIWorld over the Hong Kong relay?"),
+                        null, null, EXTERNAL_LINK_GRANT,
+                    )
+                    when (val answer = safety.resolve(verdict, scope, owner)) {
+                        is SafetyGate.Result.No -> return Out(answer.message, error = true, decision = answer.decision)
+                        is SafetyGate.Result.Go -> {
+                            if (!env.enabled() || !tasks.confirmIfCurrent(owner,
+                                    grant = PhoneTasks.grantKey(null, EXTERNAL_LINK_GRANT))) return stoppedOut(name)
+                        }
+                    }
+                }
+            }
             if (call.replay != null) return replay(call, scope, owner)
             return when (name) {
+                PhoneLinkSession.UPDATE -> if (env.externalLink() && env.enabled())
+                    Out("Checking the signed update manifest.") else stoppedOut(name)
                 PhoneToolCatalog.ANDROID_SHELL -> androidShell(a, scope, owner)
                 PhoneToolCatalog.APPS -> apps(a, owner)
                 PhoneToolCatalog.OPEN -> open(call, scope, owner)
@@ -399,8 +419,10 @@ class PhoneCore(
         }
     }
 
+    private val EXTERNAL_LINK_GRANT = "phone-link-task"
+
     private fun current(owner: PhoneTasks.Owner): Boolean =
-        tasks.isCurrent(owner) && !Thread.currentThread().isInterrupted
+        tasks.isCurrent(owner) && !Thread.currentThread().isInterrupted && (!env.externalLink() || env.enabled())
 
     private fun androidShell(a: Args, scope: SerialWorker.Scope, owner: PhoneTasks.Owner): Out {
         val request = PhoneAndroidShell.parse(a) ?: return Out(
@@ -477,6 +499,8 @@ class PhoneCore(
                 if (url != null) {
                     // l10n:keep agent tool result
                     if (a.bool("background") == true) return Either.Left(Out("后台屏只能用 app 打开应用，不支持链接。", error = true))
+                    if (env.externalLink()) return Either.Left(Out(
+                        "Web links are unavailable over the phone link.", error = true, decision = "refused:allow-list"))
                     UrlPolicy.check(url)?.let {
                         return Either.Left(Out(it, error = true, summary = ui.get("phone_log_open_url", "打开链接"), decision = "refused:url")) // l10n:keep test default
                     }
@@ -728,6 +752,7 @@ class PhoneCore(
         val handler = (plan.target as? SystemTarget.Known)?.app
         val denied = AtomicReference<SafetyGate.Verdict.Refuse?>(null)
         val dispatch = tasks.systemDispatch(owner) {
+            if (env.externalLink() && !env.enabled()) return@systemDispatch false
             val refusal = subject?.let { safety.checkOpen(it.packageName, it.label) }
                 ?: handler?.let { safety.checkOpen(it.packageName, it.label) }
                 ?: if (handler == null) plan.packageName?.let { safety.checkOpen(it, null) } else null

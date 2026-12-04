@@ -948,7 +948,18 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
   }
 
-  Future<void> install({UpdateInstallRoute route = UpdateInstallRoute.system, int? port}) async {
+  Future<void> install({UpdateInstallRoute route = UpdateInstallRoute.system, int? port}) =>
+      _install(route: route, port: port);
+
+  /// Verify through the ordinary updater, then hand off to Android's installer UI.
+  Future<void> installFromPhoneLink(Future<bool> Function() authorizeSystemPrompt) =>
+      _install(route: UpdateInstallRoute.system, authorizeSystemPrompt: authorizeSystemPrompt);
+
+  Future<void> _install({
+    required UpdateInstallRoute route,
+    int? port,
+    Future<bool> Function()? authorizeSystemPrompt,
+  }) async {
     if (_noticeOnly) return;
     final apk = _apk;
     if (!ref.mounted || apk == null || state.busy) return;
@@ -1013,7 +1024,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       if (!inspection.valid) return await fail(UpdateProblem.invalid, discard: true);
       if (!inspection.samePackage) return await fail(UpdateProblem.notDsh, discard: true);
       if (inspection.signatureMatches == false ||
-          route != UpdateInstallRoute.system && inspection.signatureMatches != true) {
+          (route != UpdateInstallRoute.system || authorizeSystemPrompt != null) && inspection.signatureMatches != true) {
         return await fail(UpdateProblem.signature);
       }
       if (!apk.isVersion(inspection)) return await fail(UpdateProblem.checksum, discard: true);
@@ -1079,6 +1090,20 @@ class AppUpdateController extends Notifier<AppUpdateState> {
           PrivilegedInstallOutcome.storage => UpdateProblem.noSpace,
           _ => UpdateProblem.installFailed,
         });
+      }
+      if (authorizeSystemPrompt != null) {
+        final authorized = await authorizeSystemPrompt();
+        if (!owns()) return;
+        if (!bound()) return await conflict();
+        if (!authorized) {
+          state = state.copyWith(task: UpdateTaskPhase.ready);
+          return;
+        }
+        final opened = await _installer.openWithSystemInstaller(apk.file.path);
+        if (!owns()) return;
+        if (!opened) return await fail(UpdateProblem.installFailed);
+        state = state.copyWith(task: UpdateTaskPhase.ready);
+        return;
       }
       final result = await _installer.install(apk.file.path);
       if (!owns() || state.task != UpdateTaskPhase.installing) return;

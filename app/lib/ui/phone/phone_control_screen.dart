@@ -37,6 +37,7 @@ import 'ios_phone_link_section.dart';
 import 'phone_disclosure_sheet.dart';
 import 'phone_background_guide.dart';
 import 'phone_unlock_page.dart' show PhoneUnlockText;
+import 'phone_link_settings.dart';
 import 'phone_self_check_panel.dart';
 import '../chat/widgets/phone_skill_banner.dart';
 import 'phone_skills_page.dart';
@@ -525,6 +526,16 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             ],
           ),
           PageFootnote(l10n.phoneSensitiveActionsNote),
+          if (ref.watch(operatingSystemProvider) == 'android') ...[
+            gap,
+            ListPageCard(children: [
+              ListPageRow(
+                icon: Icons.link,
+                title: l10n.phoneLinkTitle,
+                onTap: () => _push(const PhoneLinkSettings()),
+              ),
+            ]),
+          ],
         ],
       ],
     );

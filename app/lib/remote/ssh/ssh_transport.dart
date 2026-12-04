@@ -105,7 +105,7 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell {
 
   final SSHClient _client;
 
-  static Future<SshTransport> connect(SshConnectParams params, HostKeyCheck verifyHostKey) async {
+  static Future<DartSshTransport> connect(SshConnectParams params, HostKeyCheck verifyHostKey) async {
     List<SSHKeyPair>? identities;
     if (params.auth == SshAuthMethod.privateKey) {
       identities = await decodePrivateKey(params.secrets.privateKey ?? '', params.secrets.passphrase);
@@ -434,6 +434,15 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell {
       if (e.code == 2) throw TunnelRefused(e);
       rethrow;
     }
+  }
+
+  /// Requests exactly an IPv4 loopback listener on the SSH server.
+  /// The caller owns the SSH connection and closes it to revoke the entire forward.
+  Future<Stream<TunnelChannel>> requestLoopbackForward(int port) async {
+    RangeError.checkValueInInterval(port, 1, 65535, 'port');
+    final forward = await _client.forwardRemote(host: '127.0.0.1', port: port);
+    if (forward == null) throw const TunnelRefused();
+    return forward.connections.map(_ForwardChannel.new);
   }
 
   @override

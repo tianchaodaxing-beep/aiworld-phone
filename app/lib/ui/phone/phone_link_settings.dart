@@ -1,0 +1,247 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/l10n.dart';
+import '../../phone/link/phone_link.dart';
+import '../../state/update_state.dart';
+import '../share/qr_code.dart';
+
+/// Keeps the connector alive across settings and chat routes.
+class PhoneLinkHost extends ConsumerStatefulWidget {
+  const PhoneLinkHost({super.key});
+
+  @override
+  ConsumerState<PhoneLinkHost> createState() => _PhoneLinkHostState();
+}
+
+class _PhoneLinkHostState extends ConsumerState<PhoneLinkHost> {
+  late final PhoneLink _link;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _link = ref.read(phoneLinkProvider);
+    _link.update = _checkUpdate;
+    _link.label = (status) => phoneLinkLabel(appL10n, status);
+    _lifecycle = AppLifecycleListener(onResume: _link.refreshNotification);
+    unawaited(_link.start());
+  }
+
+  @override
+  void dispose() {
+    _link.update = null;
+    _link.label = null;
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkUpdate(String session, bool Function() live) async {
+    bool foreground() => mounted && live() && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    Future<bool> permitted() async => foreground() && await _link.nativeLive(session) && foreground();
+    if (!await permitted() || !mounted) throw StateError('Foreground phone required');
+    final controller = ref.read(appUpdateProvider.notifier);
+    final phase = await controller.check();
+    if (phase == UpdateCheckPhase.upToDate) return;
+    if (phase != UpdateCheckPhase.available || !await permitted() || !mounted) {
+      throw StateError('No verified installable offer');
+    }
+    final initial = ref.read(appUpdateProvider);
+    if (initial.busy) throw StateError('Another update is in progress');
+    if (initial.task != UpdateTaskPhase.ready) await controller.startDownload();
+    if (!mounted || ref.read(appUpdateProvider).task != UpdateTaskPhase.ready || !await permitted()) {
+      throw StateError('No verified APK ready');
+    }
+    var authorized = false;
+    await controller.installFromPhoneLink(() async => authorized = await permitted());
+    if (!mounted ||
+        !authorized ||
+        ref.read(appUpdateProvider).problem != null ||
+        ref.read(appUpdateProvider).task != UpdateTaskPhase.ready) {
+      throw StateError('System installer unavailable');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+String phoneLinkLabel(L10n l10n, PhoneLinkStatus status) => switch (status) {
+  PhoneLinkStatus.off => l10n.phoneLinkOff,
+  PhoneLinkStatus.connecting => l10n.phoneLinkConnecting,
+  PhoneLinkStatus.online => l10n.phoneLinkOnline,
+  PhoneLinkStatus.retrying => l10n.phoneLinkRetrying,
+  PhoneLinkStatus.screenLocked => l10n.phoneLinkLocked,
+  PhoneLinkStatus.idle => l10n.phoneLinkIdle,
+  PhoneLinkStatus.configuration => l10n.phoneLinkConfiguration,
+  PhoneLinkStatus.fingerprint => l10n.phoneLinkFingerprintMismatch,
+};
+
+class PhoneLinkSettings extends ConsumerStatefulWidget {
+  const PhoneLinkSettings({super.key});
+
+  @override
+  ConsumerState<PhoneLinkSettings> createState() => _PhoneLinkSettingsState();
+}
+
+class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
+  final _host = TextEditingController();
+  final _sshPort = TextEditingController();
+  final _user = TextEditingController();
+  final _remotePort = TextEditingController();
+  final _fingerprint = TextEditingController();
+  late final PhoneLink _link;
+  bool _ready = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _link = ref.read(phoneLinkProvider);
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    await _link.start();
+    if (!mounted) return;
+    final config = _link.config;
+    _host.text = config.host;
+    _sshPort.text = '${config.sshPort}';
+    _user.text = config.user;
+    _remotePort.text = '${config.remotePort}';
+    _fingerprint.text = config.fingerprint;
+    setState(() => _ready = true);
+    await _action(() async {
+      await _link.ensurePublicKey();
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final field in [_host, _sshPort, _user, _remotePort, _fingerprint]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _action(Future<void> Function() perform) async {
+    if (_busy || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await perform();
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneLinkConfiguration)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save(bool enabled) => _action(() async {
+    final next = PhoneLinkConfig(
+      enabled: enabled,
+      host: _host.text.trim(),
+      sshPort: int.tryParse(_sshPort.text) ?? 0,
+      user: _user.text.trim(),
+      remotePort: int.tryParse(_remotePort.text) ?? 0,
+      fingerprint: _fingerprint.text.trim(),
+    );
+    if (enabled && next.valid && _link.paired && !_link.config.enabled) {
+      await _link.requestNotificationPermission();
+    }
+    await _link.save(next);
+  });
+
+  Future<void> _pair() => _action(() async {
+    final l10n = context.l10n;
+    if (_link.paired) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l10n.phoneLinkReplaceToken),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.phoneLinkGenerateToken)),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    final token = await _link.pair();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.phoneLinkPairOnce),
+        content: SelectableText(token),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonDone))],
+      ),
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.phoneLinkTitle)),
+      body: !_ready
+          ? const Center(child: CircularProgressIndicator())
+          : ListenableBuilder(
+              listenable: _link,
+              builder: (context, _) => ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SwitchListTile(
+                    title: Text(l10n.phoneLinkTitle),
+                    subtitle: Text(phoneLinkLabel(l10n, _link.status)),
+                    value: _link.config.enabled,
+                    onChanged: _busy ? null : (enabled) => unawaited(_save(enabled)),
+                  ),
+                  _field(_host, l10n.phoneLinkHost),
+                  _field(_sshPort, l10n.phoneLinkSshPort, number: true),
+                  _field(_user, l10n.phoneLinkUser),
+                  _field(_remotePort, l10n.phoneLinkRemotePort, number: true),
+                  _field(_fingerprint, l10n.phoneLinkFingerprint),
+                  const SizedBox(height: 12),
+                  if (_link.config.enabled)
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => unawaited(_save(true)),
+                      child: Text(l10n.phoneLinkConnect),
+                    ),
+                  if (_link.publicKey case final key?) ...[
+                    const SizedBox(height: 16),
+                    Text(l10n.phoneLinkPublicKey, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    SelectableText(key),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: QrCodeView(data: key, size: 176, quietZone: 4, semanticLabel: l10n.phoneLinkPublicKey),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _busy ? null : () => unawaited(_pair()),
+                    child: Text(l10n.phoneLinkGenerateToken),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label, {bool number = false}) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: TextField(
+      controller: controller,
+      enabled: !_busy,
+      keyboardType: number ? TextInputType.number : TextInputType.text,
+      inputFormatters: number ? [FilteringTextInputFormatter.digitsOnly] : null,
+      autocorrect: false,
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+    ),
+  );
+}

@@ -65,6 +65,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Phone link adapter tests
+        run: python3 -m unittest discover -s tooling/aiworld/phone_link -p 'test_*.py'
       - name: Check that Java can read the wizard's PKCS#12 format
         run: |
           scratch="$(mktemp -d "$RUNNER_TEMP/aiworld-signing-test.XXXXXXXX")"

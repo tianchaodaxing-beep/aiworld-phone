@@ -92,8 +92,17 @@ class PhoneTaskSessionsTest {
     private var completeSkill: (PhoneTasks.Owner, Long, String) -> Boolean = { _, _, _ -> false }
     private val journal = PhoneTaskJournal({ journalBytes }, { journalCommit(it) })
     // Deadline reads must not trip the Tasks.begin barrier used by the reserved-successor test.
+    private val linkAdmission = ThreadLocal<PhoneLinkSession>()
     private val sessions = PhoneTaskSessions(time::get, ids::incrementAndGet,
-        { tasks, _ -> PhoneCore(env, tasks, ActionLog(), worker) }, legacy, legacyCore, { changed() }, settleResources = { cleanup(it) }, dispatchCleanup = { cleanupDispatch(it) }, cancelScope = { task, state -> cancelScope(task, state) },
+        { tasks, _ ->
+            val link = linkAdmission.get()
+            val scoped = if (link == null) env else object : PhoneEnv by env {
+                override fun enabled() = env.enabled() && link.live()
+                override fun externalLink() = true
+                override fun policies() = env.policies().copy(denyPackages = listOf("blocked.app"))
+            }
+            PhoneCore(scoped, tasks, ActionLog(), worker)
+        }, legacy, legacyCore, { changed() }, settleResources = { cleanup(it) }, dispatchCleanup = { cleanupDispatch(it) }, cancelScope = { task, state -> cancelScope(task, state) },
         journal = journal,
         screenRecoveryReady = {
             val ready = env.enabled() && !env.isLocked()
@@ -109,6 +118,108 @@ class PhoneTaskSessionsTest {
     private fun task(session: String, run: String = "1") = sessions.all().single { it.sessionId == session && it.runId == run }
     private fun end(session: String, run: String = "1") { sessions.admitEnd(session, run)?.let(sessions::settleEnd) }
     @After fun close() { pool.shutdownNow(); worker.shutdown(); backgroundWorkers.toList().forEach { it.shutdown() } }
+
+    private fun link() = PhoneLinkSession(time::get, { call, caller, link ->
+        linkAdmission.set(link)
+        val admission = try { sessions.admit(caller) } finally { linkAdmission.remove() }
+        PhoneCallWork({ call.run { name, args, _ -> sessions.run(admission, name, args) } })
+    }, { session, run ->
+        sessions.admitEnd(session, run, "other")?.let {
+            it.tasks.invalidateOwners()
+            sessions.settleEnd(it)
+        }
+    })
+
+    private fun PhoneLinkSession.tool(name: String, args: Map<String, Any?> = emptyMap()) =
+        dispatch(Json.write(mapOf("jsonrpc" to "2.0", "id" to 1, "method" to "tools/call",
+            "params" to mapOf("name" to name, "arguments" to args))))
+
+    private fun PhoneLinkSession.Reply.toolError(): Boolean {
+        val parsed = Json.parse(checkNotNull(work?.run())) as Map<*, *>
+        return (parsed["result"] as Map<*, *>)["isError"] as Boolean
+    }
+
+    @Test fun phoneLinkRequiresNativeTaskConsentAndNeverAcceptsAStandingGrant() {
+        val link = link()
+        var prompts = 0
+        confirm = {
+            prompts++
+            assertFalse(it.allowRound)
+            Decision.ALLOW_APP_FOR_TASK
+        }
+        assertTrue(link.tool(PhoneToolCatalog.APPS).toolError())
+        link.finish()
+        confirm = { prompts++; Decision.ALLOW_ONCE }
+        assertFalse(link.tool(PhoneToolCatalog.APPS).toolError())
+        link.finish()
+        assertFalse(link.tool(PhoneToolCatalog.APPS).toolError())
+        assertEquals(2, prompts)
+        link.close()
+    }
+
+    @Test fun phoneLinkConsentDoesNotOverrideTheNativeDenyList() {
+        val link = link()
+        appEntries = appEntries + AppEntry("Blocked", PhoneAppIdentity("blocked.app", 10124))
+        confirm = { Decision.ALLOW_ONCE }
+        assertFalse(link.tool(PhoneToolCatalog.APPS).toolError())
+        link.finish()
+        assertTrue(link.tool(PhoneToolCatalog.OPEN, mapOf("app" to "blocked.app")).toolError())
+        assertEquals(0L, actions.get())
+        link.close()
+    }
+
+    @Test fun phoneLinkExpiresEvenWhenTheClientContinuesCalling() {
+        val link = link()
+        confirm = { Decision.ALLOW_ONCE }
+        assertFalse(link.tool(PhoneToolCatalog.APPS).toolError())
+        link.finish()
+        time.addAndGet(PhoneLinkSession.MAX_TASK_MS)
+        assertFalse(link.live())
+        assertNull(link.tool(PhoneToolCatalog.APPS).work)
+        link.close()
+    }
+
+    @Test fun phoneLinkDisconnectInvalidatesAnInFlightConsentWithoutReplay() {
+        val entered = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        val snapshots = AtomicLong()
+        observe = { snapshots.incrementAndGet() }
+        confirm = {
+            entered.countDown()
+            answer.await(3, TimeUnit.SECONDS)
+            Decision.ALLOW_ONCE
+        }
+        val original = link()
+        val request = original.tool(PhoneToolCatalog.SCREEN)
+        val result = pool.submit<Boolean> { request.toolError() }
+        try {
+            assertTrue(entered.await(3, TimeUnit.SECONDS))
+            original.close()
+            answer.countDown()
+            assertTrue(result.get(3, TimeUnit.SECONDS))
+            assertEquals(0L, snapshots.get())
+            assertNull(original.tool(PhoneToolCatalog.SCREEN).work)
+            val fresh = link()
+            confirm = { Decision.DENY }
+            assertTrue(fresh.tool(PhoneToolCatalog.SCREEN).toolError())
+            assertEquals(0L, snapshots.get())
+            fresh.close()
+        } finally {
+            answer.countDown()
+            original.close()
+        }
+    }
+
+    @Test fun phoneLinkDisallowsShellAndUpdateArgumentsBeforeNativeAdmission() {
+        val link = link()
+        val shell = link.tool(PhoneToolCatalog.ANDROID_SHELL)
+        assertNull(shell.work)
+        assertTrue(checkNotNull(shell.line).contains("Tool unavailable"))
+        val update = link.tool(PhoneLinkSession.UPDATE, mapOf("url" to "invalid"))
+        assertNull(update.work)
+        assertTrue(checkNotNull(update.line).contains("takes no arguments"))
+        link.close()
+    }
 
     private fun journalCount(): Int = journalBytes?.let { ((Json.parse(it) as Map<*, *>)["records"] as List<*>).size } ?: 0
 

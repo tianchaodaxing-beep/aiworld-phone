@@ -54,6 +54,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
     private lateinit var appContext: Context
     private lateinit var control: PhoneControl
+    private lateinit var phoneLink: PhoneLinkPlugin
     private var activity: ActivityPluginBinding? = null
     private var sink: ((Map<String, Any?>) -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
@@ -72,6 +73,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
         control = PhoneControl.get(appContext)
+        phoneLink = PhoneLinkPlugin(appContext, binding.binaryMessenger, control) { activity?.activity }
         skillClient = control.skillDrafts.attachClient()
         (appContext as Application).registerActivityLifecycleCallbacks(previewLifecycle)
         promptOwner = Any()
@@ -104,6 +106,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        phoneLink.close()
         control.selfCheck.stop(promptOwner)
         attached = false
         skillSelectionRequest = Any()

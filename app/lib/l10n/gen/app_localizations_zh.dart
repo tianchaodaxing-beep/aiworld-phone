@@ -14740,6 +14740,63 @@ class L10nZh extends L10n {
   String get phoneKeepFailed => '没连上；下次打开 App 或开始操控时再试';
 
   @override
+  String get phoneLinkTitle => '连接 AI世界（经香港中转）';
+
+  @override
+  String get phoneLinkHost => '中转机地址';
+
+  @override
+  String get phoneLinkSshPort => 'SSH 端口';
+
+  @override
+  String get phoneLinkUser => 'SSH 用户名';
+
+  @override
+  String get phoneLinkRemotePort => '中转机回环端口';
+
+  @override
+  String get phoneLinkFingerprint => '主机指纹（SHA256）';
+
+  @override
+  String get phoneLinkPublicKey => '手机公钥';
+
+  @override
+  String get phoneLinkGenerateToken => '生成配对令牌';
+
+  @override
+  String get phoneLinkReplaceToken => '更换配对令牌？电脑需要填写新令牌。';
+
+  @override
+  String get phoneLinkPairOnce => '请现在填到电脑。令牌只显示一次。';
+
+  @override
+  String get phoneLinkConnect => '保存并连接';
+
+  @override
+  String get phoneLinkOff => '已关闭';
+
+  @override
+  String get phoneLinkConnecting => '正在连接';
+
+  @override
+  String get phoneLinkOnline => '等待电脑连接';
+
+  @override
+  String get phoneLinkRetrying => '连接中断，正在重试';
+
+  @override
+  String get phoneLinkLocked => '息屏或锁屏时已挂起';
+
+  @override
+  String get phoneLinkIdle => '三分钟无操作，已挂起';
+
+  @override
+  String get phoneLinkConfiguration => '请检查中转机配置和配对。';
+
+  @override
+  String get phoneLinkFingerprintMismatch => '中转机主机指纹不匹配。';
+
+  @override
   String get phoneSkillsTitle => '手机技能';
 
   @override
