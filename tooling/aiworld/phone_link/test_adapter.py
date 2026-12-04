@@ -1,13 +1,15 @@
 import base64
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from adapter import ACK, HELLO, Audit, TOKEN_ENV, TOKEN_FILE_ENV, bridge, load_token, ssh_command
+from adapter import ACK, HELLO, Audit, TOKEN_ENV, TOKEN_FILE_ENV, bridge, load_token, main, ssh_command
 
 
 class AdapterTest(unittest.TestCase):
@@ -33,6 +35,32 @@ class AdapterTest(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError):
                     load_token(env)
+
+    def test_file_encoding_error_explains_how_to_save_without_disclosing_token(self):
+        with tempfile.TemporaryDirectory() as temp:
+            file = Path(temp) / "token"
+            token = self.TOKEN.decode("ascii")
+            for content in (
+                token.encode("utf-8-sig"),
+                b"\xff\xfe" + token.encode("utf-16-le"),
+                b"\xfe\xff" + token.encode("utf-16-be"),
+                token.encode("utf-16-le"),
+            ):
+                with self.subTest(prefix=content[:2]):
+                    file.write_bytes(content)
+                    errors = io.StringIO()
+                    with (
+                        patch.dict(os.environ, {TOKEN_FILE_ENV: str(file)}, clear=True),
+                        patch.object(sys, "argv", ["adapter.py", "--port", "22410", "--ssh-host", "hk-test"]),
+                        patch.object(sys, "stderr", errors),
+                        patch("adapter.subprocess.Popen") as ssh,
+                    ):
+                        self.assertEqual(main(), 1)
+                        ssh.assert_not_called()
+                    self.assertIn("token file encoding", errors.getvalue())
+                    self.assertIn("UTF-8 without BOM", errors.getvalue())
+                    self.assertNotIn(token, errors.getvalue())
+                    self.assertNotIn(str(file), errors.getvalue())
 
     def test_logs_only_allowed_names_and_summary_and_masks_input(self):
         output = io.StringIO()

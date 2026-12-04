@@ -49,6 +49,7 @@ interface SystemApi {
     fun notify(title: String, text: String): SysResult
     fun clipboardSet(text: String): SysResult
     fun clipboardGet(): SysResult
+    fun calendarPackages(): Set<String> = emptySet()
     fun calendarList(start: LocalDate, until: LocalDate, zone: ZoneId): SysResult =
         SysResult(false, "CALENDAR_UNAVAILABLE")
 }

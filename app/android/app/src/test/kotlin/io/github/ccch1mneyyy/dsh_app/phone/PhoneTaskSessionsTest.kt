@@ -5,6 +5,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillRoute
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillDrafts
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillOutcomes
 import io.github.ccch1mneyyy.dsh_app.runtime.PhoneSkillBundleReader
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -43,13 +44,18 @@ class PhoneTaskSessionsTest {
     @Volatile private var cancelScope: (PhoneTaskSessions.Task, PhoneTasks.Snapshot) -> Unit = { task, state ->
         if (state.stopped) task.activeWorker?.interruptCurrent(task.tasks)
     }
+    @Volatile private var denyPackages = emptyList<String>()
+    @Volatile private var calendarRead: () -> SysResult = { error("unexpected calendar read") }
     @Volatile private var enabled = true
     @Volatile private var locked = false
     @Volatile private var beforeRecoveryRead: () -> Unit = {}
     private val env = object : PhoneEnv {
         override fun enabled() = enabled
-        override fun policies() = PhonePolicies(builtInPackages =
-            listOf("example.app", "first.app", "second.app", "same.app") + (1..17).map { "pkg$it.app" })
+        override fun policies() = PhonePolicies(
+            denyPackages = denyPackages,
+            builtInPackages = listOf("example.app", "first.app", "second.app", "same.app") +
+                (1..17).map { "pkg$it.app" },
+        )
         override fun isLocked() = locked
         override fun gate() = object : UserGate {
             override fun confirm(request: ConfirmRequest) = this@PhoneTaskSessionsTest.confirm(request)
@@ -82,6 +88,8 @@ class PhoneTaskSessionsTest {
             override fun notify(title: String, text: String): SysResult = error("unexpected notify")
             override fun clipboardSet(text: String): SysResult = error("unexpected clipboard")
             override fun clipboardGet(): SysResult = error("unexpected clipboard")
+            override fun calendarPackages() = setOf("first.app", "calendar.provider")
+            override fun calendarList(start: LocalDate, until: LocalDate, zone: ZoneId) = calendarRead()
         }
     }
     private val legacy = PhoneTasks(clock = ::taskClock, idSource = ids::incrementAndGet)
@@ -134,9 +142,60 @@ class PhoneTaskSessionsTest {
         dispatch(Json.write(mapOf("jsonrpc" to "2.0", "id" to 1, "method" to "tools/call",
             "params" to mapOf("name" to name, "arguments" to args))))
 
-    private fun PhoneLinkSession.Reply.toolError(): Boolean {
+    private fun PhoneLinkSession.Reply.toolResult(): Map<*, *> {
         val parsed = Json.parse(checkNotNull(work?.run())) as Map<*, *>
-        return (parsed["result"] as Map<*, *>)["isError"] as Boolean
+        return parsed["result"] as Map<*, *>
+    }
+
+    private fun PhoneLinkSession.Reply.toolError(): Boolean = toolResult()["isError"] as Boolean
+
+    @Test fun ambiguousPhoneLinkOpenDoesNotDiscloseAppsBeforeTaskConsent() {
+        val link = link()
+        appEntries = listOf(
+            AppEntry("Sample Calendar", PhoneAppIdentity("first.app", 10124)),
+            AppEntry("Sample Clock", PhoneAppIdentity("second.app", 10125)),
+            AppEntry("Sample Private App", PhoneAppIdentity("private.app", 10126)),
+        )
+        confirm = { error("ambiguous open should request a more precise name") }
+        val result = link.tool(PhoneToolCatalog.OPEN, mapOf("app" to "Sample")).toolResult()
+        assertEquals(true, result["isError"])
+        val contents = result["content"].toString()
+        assertTrue(contents.contains("匹配到多个应用，请提供更准确的应用名称或包名。"))
+        for (app in appEntries) {
+            assertFalse(contents.contains(app.label))
+            assertFalse(contents.contains(app.packageName))
+        }
+        link.close()
+    }
+
+    @Test fun phoneLinkCalendarRejectsDeniedAppsAndProviderBeforeQuery() {
+        val link = link()
+        confirm = { Decision.ALLOW_ONCE }
+        val args = mapOf("start_date" to "2030-01-02", "end_date" to "2030-01-03")
+        for (pkg in listOf("first.app", "calendar.provider")) {
+            denyPackages = listOf(pkg)
+            val result = link.tool(PhoneToolCatalog.CALENDAR_LIST, args).toolResult()
+            assertEquals(true, result["isError"])
+            assertTrue(result["content"].toString().contains("CALENDAR_DENIED"))
+            link.finish()
+        }
+
+        denyPackages = listOf("unrelated.app")
+        calendarRead = { SysResult(true, "Test calendar event") }
+        val allowed = link.tool(PhoneToolCatalog.CALENDAR_LIST, args).toolResult()
+        assertEquals(false, allowed["isError"])
+        assertTrue(allowed["content"].toString().contains("Test calendar event"))
+        link.finish()
+
+        calendarRead = {
+            denyPackages = listOf("first.app")
+            SysResult(true, "Test calendar event")
+        }
+        val revoked = link.tool(PhoneToolCatalog.CALENDAR_LIST, args).toolResult()
+        assertEquals(true, revoked["isError"])
+        assertTrue(revoked["content"].toString().contains("CALENDAR_DENIED"))
+        assertFalse(revoked["content"].toString().contains("Test calendar event"))
+        link.close()
     }
 
     @Test fun phoneLinkRequiresNativeTaskConsentAndNeverAcceptsAStandingGrant() {

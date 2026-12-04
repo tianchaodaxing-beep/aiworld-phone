@@ -463,16 +463,21 @@ class PhoneCore(
         return Out(text, summary = if (q == null) ui.get("phone_log_apps", "列出应用") else ui.get("phone_log_apps_filtered", "列出应用（筛选）")) // l10n:keep test default
     }
 
-    private fun resolveApp(query: String): Either<String, AppEntry> =
-        when (val r = AppMatch.resolve(env.system().apps(), query)) {
+    private fun resolveApp(query: String): Either<String, AppEntry> {
+        val external = env.externalLink()
+        val apps = env.system().apps()
+        val candidates = if (external) apps.filter { safety.checkOpen(it.packageName, it.label) == null } else apps
+        return when (val r = AppMatch.resolve(candidates, query)) {
             is AppMatch.Result.Found -> Either.Right(r.app)
             is AppMatch.Result.Ambiguous -> Either.Left(
                 // l10n:keep agent tool result
-                "「$query」对应多个应用，请用包名指定：" + r.candidates.joinToString("；") { "${it.label} · ${it.packageName}" },
+                if (external) "匹配到多个应用，请提供更准确的应用名称或包名。"
+                else "「$query」对应多个应用，请用包名指定：" + r.candidates.joinToString("；") { "${it.label} · ${it.packageName}" },
             )
             // l10n:keep agent tool result
             AppMatch.Result.NotFound -> Either.Left("没找到应用「$query」。用 apps 查一下名称或包名。")
         }
+    }
 
     private fun prepare(name: String, a: Args, owner: PhoneTasks.Owner,
                         selectedApp: AppEntry? = null): Either<Out, PreparedCall> {
@@ -799,8 +804,15 @@ class PhoneCore(
             return invalid
         }
         if (start.year !in 1..9999 || end.year !in 1..9999 || ChronoUnit.DAYS.between(start, end) !in 1L..31L) return invalid
-        val result = env.system().calendarList(start, end, env.zone())
+        val system = env.system()
+        val packages = system.calendarPackages()
+        val denied = Out("CALENDAR_DENIED：日历应用在不碰名单中，无法读取日程。",
+            error = true, summary = summary, decision = "refused:deny-list") // l10n:keep agent tool result
         if (!current(owner)) return stoppedOut(summary)
+        if (env.policies().denyPackages.any(packages::contains)) return denied
+        val result = system.calendarList(start, end, env.zone())
+        if (!current(owner)) return stoppedOut(summary)
+        if (env.policies().denyPackages.any(packages::contains)) return denied
         return Out(result.message, error = !result.ok, summary = summary, decision = if (result.ok) "ok" else "failed")
     }
 

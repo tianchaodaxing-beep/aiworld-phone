@@ -449,9 +449,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
         )
         val flags = android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
-        return selectors.flatMap { intent ->
+        val clocks = selectors.flatMap { intent ->
             app.packageManager.queryIntentActivities(intent, flags).mapNotNull { it.activityInfo?.packageName }
-        }.distinct()
+        }
+        return (calendarActivityPackages(app.packageManager, flags) + clocks).toList()
     }
 
     private fun label(pkg: String): String? = try {

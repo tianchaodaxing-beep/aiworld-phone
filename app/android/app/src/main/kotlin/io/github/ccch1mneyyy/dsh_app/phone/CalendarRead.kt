@@ -3,12 +3,27 @@ package io.github.ccch1mneyyy.dsh_app.phone
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.CalendarContract
 import android.provider.CalendarContract.Instances
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+
+internal fun calendarActivityPackages(pm: PackageManager, flags: Int): Set<String> =
+    listOf(
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+        Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI),
+    ).flatMap { intent ->
+        pm.queryIntentActivities(intent, flags).mapNotNull { it.activityInfo?.packageName }
+    }.toSet()
+
+/** The shared calendar store cannot isolate events by the app showing them. */
+internal fun calendarAccessPackages(pm: PackageManager): Set<String> =
+    calendarActivityPackages(pm, 0) +
+        listOfNotNull(pm.resolveContentProvider(CalendarContract.AUTHORITY, 0)?.packageName)
 
 /** Instances expands recurring events. All-day events use UTC calendar dates. */
 internal fun readCalendar(context: Context, from: LocalDate, to: LocalDate, zone: ZoneId): SysResult {

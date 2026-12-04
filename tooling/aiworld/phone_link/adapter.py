@@ -24,13 +24,23 @@ TOOLS = frozenset({
 })
 
 
+class TokenFileEncodingError(ValueError):
+    pass
+
+
 def load_token(env):
     value, filename = env.get(TOKEN_ENV), env.get(TOKEN_FILE_ENV)
     if bool(value) == bool(filename):
         raise ValueError("Set exactly one token source")
     if filename:
         with Path(filename).open("rb") as source:
-            value = source.read(128).decode("ascii").strip()
+            content = source.read(128)
+        if b"\0" in content or not content.isascii():
+            raise TokenFileEncodingError(
+                "The token file encoding is invalid. Save the file again as UTF-8 without BOM "
+                "(not UTF-16) and keep the token on one line."
+            )
+        value = content.decode("ascii").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", value or ""):
         raise ValueError("Invalid token")
     encoded = value.encode("ascii")
@@ -192,6 +202,9 @@ def main():
         parser.error(str(error))
     try:
         token = load_token(os.environ)
+    except TokenFileEncodingError as error:
+        print(f"Phone link: {error}", file=sys.stderr)
+        return 1
     except (OSError, ValueError, binascii.Error):
         print("Phone link: set one valid token source.", file=sys.stderr)
         return 1

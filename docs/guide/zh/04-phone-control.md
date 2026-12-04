@@ -159,13 +159,37 @@ iOS 开启「完成后返回 AI世界手机端」后，任务结束会尝试用�
 ## 连接 AI世界（经香港中转）
 
 1. 在 Android 手机端打开「设置 → 手机操控」，启用手机操控，再进入「连接 AI世界（经香港中转）」。填写香港机地址、SSH 端口、用户名、预留的回环端口，以及从可信记录核对的 `SHA256:…` 主机指纹。
-2. 由你本人添加手机公钥。从设置页复制公钥或扫描公钥二维码，加到香港机该 SSH 用户的 `~/.ssh/authorized_keys`。使用受限的转发钥匙。假设回环端口是 `22410`，在公钥前加下面这段并留一个空格。换端口时，两端一起改。确认 SSH 服务允许反向转发并且 `GatewayPorts` 是 `no` 或 `clientspecified`，启用后只应看到 `127.0.0.1:22410` 在监听。
+2. 在香港机添加手机公钥。 从手机设置页复制公钥或扫公钥二维码。为手机使用单独的低权限 SSH 用户（示例为 `aiworld-phone`），把公钥加到该用户的 `~/.ssh/authorized_keys`。把下面这段放在公钥前，前缀和公钥之间留一个空格，整把钥匙写在同一行。换端口时，两端和下面两处限制一起改。
 
    ```text
-   restrict,port-forwarding,permitlisten="127.0.0.1:22410",command="/bin/false"
+   restrict,port-forwarding,permitopen="127.0.0.1:1",permitlisten="127.0.0.1:22410",command="/bin/false"
    ```
 
-3. 由你本人在电脑填入配对令牌。手机上点「生成配对令牌」。把只显示一次的令牌粘到电脑自己的用户目录下 `.aiworld-phone-link/token`，保存为一行纯文本，仅给自己的系统账号读取权限。在 T3 Code 环境的 `userdata/settings.json` 按仓库内 `tooling/aiworld/phone_link/t3-mcp.example.json` 添加 MCP 服务。示例需要填适配器的绝对路径、电脑令牌文件的绝对路径和同一个回环端口。把示例里的 `--ssh-host` 改为电脑上已配置的香港机 SSH 别名。电脑必须已核验该主机的密钥。
+   由中转机管理员在 `sshd_config` 为该用户配置下面的规则，替换成实际用户名，运行 `sshd -t` 检查通过后重载 SSH 服务。启用手机连接后，确认中转机只在 `127.0.0.1:22410` 监听这个端口。
+
+   ```text
+   Match User aiworld-phone
+       AllowTcpForwarding remote
+       AllowStreamLocalForwarding no
+       PermitOpen none
+       PermitListen 127.0.0.1:22410
+       GatewayPorts no
+       MaxSessions 0
+   ```
+
+   `permitopen` 将本地转发的目标限制为占位地址 `127.0.0.1:1`，`PermitOpen none` 和 `AllowTcpForwarding remote` 禁止这类转发。反向转发只能监听指定的回环端口。`MaxSessions 0` 禁用 shell、命令和子系统通道，保留转发功能。[OpenSSH 公钥选项](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT) · [OpenSSH 服务端配置](https://man.openbsd.org/sshd_config.5)
+
+3. 在电脑保存配对令牌。 手机上点「生成配对令牌」。在 Windows 用户目录下创建 `.aiworld-phone-link` 文件夹，用记事本把只显示一次的令牌存为一行。另存为时选「所有文件」和「UTF-8」（无 BOM），文件名填 `token`，完整路径为 `%USERPROFILE%\.aiworld-phone-link\token`。然后在 PowerShell 执行下面两行。
+
+   ```powershell
+   icacls "$env:USERPROFILE\.aiworld-phone-link\token" /inheritance:r /grant:r "$([System.Security.Principal.WindowsIdentity]::GetCurrent().Name):(R)"
+   icacls "$env:USERPROFILE\.aiworld-phone-link\token"
+   ```
+
+   第二行输出应只列出当前 Windows 账号的一条 `(R)` 读取权限，且无 `(I)` 继承标记。若有其他授权，先在文件的「属性 → 安全」移除多余的权限并重新检查。更换令牌前可用文件「属性 → 安全」临时给自己写权限，保存后重新执行这两行。[Microsoft icacls 文档](https://learn.microsoft.com/windows-server/administration/windows-commands/icacls)
+
+   在 T3 Code 环境的 `userdata/settings.json` 按仓库内 `tooling/aiworld/phone_link/t3-mcp.example.json` 添加 MCP 服务。填写适配器和令牌文件的绝对路径，以及同一个回环端口。把 `--ssh-host` 改为电脑上已核验主机密钥的 SSH 别名。这个别名应使用与手机不同的 SSH 用户，并允许 `ssh -W` 连接中转机的 `127.0.0.1:22410`。
+
 4. 手机上打开连接开关，允许通知，看到「等待电脑连接」后重新启动 T3 Code 的代理。首次调用会在手机上弹出任务授权。每条连接最多持有一个手机任务，最长 30 分钟。外部连接可在主屏操作系统时钟和日历，仍受不碰名单和原生审批约束。
 5. 熄屏、断线或到期会结束本次任务。解锁后可重新连接，三分钟无工具调用挂起后可点「保存并连接」。重连后先读屏确认状态。运行 `update_check_now` 时让手机端保持前台。有签名校验通过的新版本时，手机会下载并验证升级包，再打开系统安装界面，由你本人决定是否安装。
 

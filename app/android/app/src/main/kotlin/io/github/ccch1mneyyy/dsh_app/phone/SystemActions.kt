@@ -64,6 +64,8 @@ class SystemActions(private val app: Context) : SystemApi {
     override fun calendarList(start: java.time.LocalDate, until: java.time.LocalDate, zone: java.time.ZoneId) =
         readCalendar(app, start, until, zone)
     private val pm: PackageManager = app.packageManager
+    override fun calendarPackages(): Set<String> = calendarAccessPackages(pm)
+
     private val main = Handler(Looper.getMainLooper())
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val ids = AtomicInteger(4100)
