@@ -53,7 +53,7 @@ class PhoneTaskSessionsTest {
         override fun enabled() = enabled
         override fun policies() = PhonePolicies(
             denyPackages = denyPackages,
-            builtInPackages = listOf("example.app", "first.app", "second.app", "same.app") +
+            builtInPackages = listOf("example.app", "first.app", "second.app", "same.app", "blocked.app") +
                 (1..17).map { "pkg$it.app" },
         )
         override fun isLocked() = locked
@@ -107,7 +107,6 @@ class PhoneTaskSessionsTest {
             val scoped = if (link == null) env else object : PhoneEnv by env {
                 override fun enabled() = env.enabled() && link.live()
                 override fun externalLink() = true
-                override fun policies() = env.policies().copy(denyPackages = listOf("blocked.app"))
             }
             PhoneCore(scoped, tasks, ActionLog(), worker)
         }, legacy, legacyCore, { changed() }, settleResources = { cleanup(it) }, dispatchCleanup = { cleanupDispatch(it) }, cancelScope = { task, state -> cancelScope(task, state) },
@@ -217,6 +216,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkConsentDoesNotOverrideTheNativeDenyList() {
+        denyPackages = listOf("blocked.app")
         val link = link()
         appEntries = appEntries + AppEntry("Blocked", PhoneAppIdentity("blocked.app", 10124))
         confirm = { Decision.ALLOW_ONCE }
