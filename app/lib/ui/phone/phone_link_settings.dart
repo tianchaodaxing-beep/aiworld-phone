@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
 import '../../state/update_state.dart';
 import '../share/qr_code.dart';
+import '../theme/app_icons.dart';
 
 /// Keeps the connector alive across settings and chat routes.
 class PhoneLinkHost extends ConsumerStatefulWidget {
@@ -209,7 +210,7 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                   ),
                   ListTile(
                     title: Text(l10n.standingGrantAudit),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(AppIcons.disclosure),
                     onTap: _busy ? null : () => unawaited(_action(_link.showStandingAudit)),
                   ),
                   _field(_host, l10n.phoneLinkHost),
