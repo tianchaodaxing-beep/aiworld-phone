@@ -139,7 +139,13 @@ class PcViewLink extends ChangeNotifier {
   /// Opens the listener and the relay login. Safe to call again while open.
   Future<void> start() async {
     if (_disposed) return;
-    if (_server == null && await (_binding ??= _bind().whenComplete(() => _binding = null)) == null) return;
+    if (_server == null) {
+      final binding = _binding ??= _bind();
+      await binding;
+      if (identical(_binding, binding)) _binding = null;
+      // A stop() during the bind closed it again.
+      if (_server == null) return;
+    }
     touch();
     await _login(_generation);
   }
@@ -196,13 +202,13 @@ class PcViewLink extends ChangeNotifier {
     try {
       ssh = await _connect();
     } on PcViewNotConfigured {
-      if (generation == _generation) _setStatus(PcViewStatus.configuration);
+      _halt(generation, PcViewStatus.configuration);
       return null;
     } on PcViewFingerprintMismatch {
-      if (generation == _generation) _setStatus(PcViewStatus.fingerprint);
+      _halt(generation, PcViewStatus.fingerprint);
       return null;
     } on PcViewLoginRefused {
-      if (generation == _generation) _setStatus(PcViewStatus.refused);
+      _halt(generation, PcViewStatus.refused);
       return null;
     } on Object {
       _lost(generation);
@@ -220,6 +226,12 @@ class PcViewLink extends ChangeNotifier {
       if (identical(_ssh, ssh)) _lost(generation);
     }));
     return ssh;
+  }
+
+  /// A result that trying again cannot change: close the listener, so the
+  /// page's next request does not start another login; 重新连接 starts over.
+  void _halt(int generation, PcViewStatus status) {
+    if (generation == _generation) unawaited(stop(status));
   }
 
   void _lost(int generation) {
@@ -277,9 +289,13 @@ class PcViewLink extends ChangeNotifier {
     _pipes.remove(pipe);
   }
 
-  /// Closes the listener, every open pipe and the relay login.
-  Future<void> stop([PcViewStatus next = PcViewStatus.off]) async {
+  /// Closes the listener, every open pipe and the relay login. Everything but
+  /// the socket close happens at once, so a start() right after it, even
+  /// before the returned future completes, opens a fresh listener and keeps
+  /// its own status.
+  Future<void> stop([PcViewStatus next = PcViewStatus.off]) {
     _generation++;
+    _binding = null;
     _connecting = null;
     _idle?.cancel();
     _retry?.cancel();
@@ -291,17 +307,16 @@ class PcViewLink extends ChangeNotifier {
     _ssh?.close();
     _ssh = null;
     _attempt = 0;
-    await _closeServer();
-    _setStatus(next);
-  }
-
-  Future<void> _closeServer() async {
     final server = _server;
+    final accepting = _accepting;
     _server = null;
-    port = null;
-    await _accepting?.cancel();
     _accepting = null;
-    await server?.close();
+    port = null;
+    _setStatus(next);
+    return () async {
+      await accepting?.cancel();
+      await server?.close();
+    }();
   }
 
   void _setStatus(PcViewStatus next) {

@@ -62,8 +62,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     super.initState();
     _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay);
     _link.addListener(_changed);
-    // A hidden page holds no listener, no relay login and no WebView.
-    _lifecycle = AppLifecycleListener(onHide: () => unawaited(_link.stop()), onShow: () => unawaited(_open()));
+    // A hidden page holds no listener, no relay login and no running page.
+    _lifecycle = AppLifecycleListener(onHide: _hide, onShow: () => unawaited(_open()));
     unawaited(_open());
   }
 
@@ -75,6 +75,11 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     _retireView(rebuild: false);
     _guard.dispose();
     super.dispose();
+  }
+
+  void _hide() {
+    _retireView();
+    unawaited(_link.stop());
   }
 
   void _changed() {
@@ -111,8 +116,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     await controller.setNavigationDelegate(
       NavigationDelegate(
         onNavigationRequest: (request) {
+          // A retired view, or one whose listener is gone, opens nothing.
           final port = _link.port;
-          if (port != null && pcViewAllows(request.url, port)) return NavigationDecision.navigate;
+          if (!identical(controller, _controller) || port == null) return NavigationDecision.prevent;
+          if (pcViewAllows(request.url, port)) return NavigationDecision.navigate;
           if (request.isMainFrame && pcViewOpensOutside(request.url)) {
             unawaited(
               launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication).catchError((Object _) => false),
@@ -123,6 +130,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         onPageStarted: (url) {
           // Android skips onNavigationRequest for some POST navigations: a
           // document from anywhere else drops the view. Never log the URL.
+          // Events of a retired view (its blank page included) are ignored.
+          if (!identical(controller, _controller)) return;
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) unawaited(_rebuildView());
         },
@@ -149,12 +158,17 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     return controller;
   }
 
-  /// Destroys the WebView once no frame shows it.
+  /// Blanks the WebView at once, so its scripts stop sending requests, and
+  /// destroys it once no frame shows it: a hidden app may draw no frame for a
+  /// long time.
   void _retireView({bool rebuild = true}) {
     final controller = _controller;
     _controller = null;
     _loadedPort = null;
     _guard.dispose();
+    if (controller != null) {
+      unawaited(controller.loadHtmlString('<!doctype html><title></title>').catchError((Object _) {}));
+    }
     WebViewGuard.release(controller);
     if (rebuild && mounted) setState(() {});
   }

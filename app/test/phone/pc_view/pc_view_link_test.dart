@@ -87,10 +87,25 @@ Future<String> _roundTrip(int port, String text) async {
 }
 
 Future<void> _until(bool Function() condition) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  final deadline = DateTime.now().add(const Duration(seconds: 10));
   while (!condition()) {
-    if (DateTime.now().isAfter(deadline)) fail('condition not met in 5 s');
+    if (DateTime.now().isAfter(deadline)) fail('condition not met in 10 s');
     await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// Waits until nothing accepts connections on [port] any more.
+Future<void> _refuses(int port) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 10));
+  while (true) {
+    try {
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, port);
+      socket.destroy();
+    } on SocketException {
+      return;
+    }
+    if (DateTime.now().isAfter(deadline)) fail('port $port still accepts connections');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 }
 
@@ -197,7 +212,7 @@ void main() {
       await _until(() => link.status == PcViewStatus.idle);
       expect(link.open, isFalse);
       expect(relay.closed, isTrue);
-      await expectLater(Socket.connect(InternetAddress.loopbackIPv4, port), throwsA(isA<SocketException>()));
+      await _refuses(port);
     });
 
     test('stop closes the listener and the relay login', () async {
@@ -217,6 +232,7 @@ void main() {
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.configuration);
+      expect(link.open, isFalse);
     });
 
     test('stops on a changed relay fingerprint', () async {
@@ -224,6 +240,8 @@ void main() {
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.fingerprint);
+      // Closed, so the page's next request cannot start another handshake.
+      expect(link.open, isFalse);
     });
 
     test('reconnects after the relay drops', () async {
@@ -260,16 +278,17 @@ void main() {
       final link = PcViewLink(() async => _Relay());
       addTearDown(link.dispose);
       await link.start();
-      expect(link.port, isNot(anyOf(isNull, 0)));
+      expect(link.port, isNot(anyOf(isNull, 0, 3773)));
     });
 
     test('traffic alone does not keep the link open; touches do', () async {
       final relay = _Relay();
-      final link = PcViewLink(() async => relay, idleTime: const Duration(milliseconds: 400));
+      // Wide margins: one slow tick on a busy runner must not close the link.
+      final link = PcViewLink(() async => relay, idleTime: const Duration(seconds: 3));
       addTearDown(link.dispose);
       await link.start();
-      for (var i = 0; i < 6; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+      for (var i = 0; i < 8; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
         link.touch();
       }
       expect(link.open, isTrue);
@@ -297,9 +316,40 @@ void main() {
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.refused);
+      // The listener is closed, so no page request can start another login.
+      expect(link.open, isFalse);
+      expect(link.port, isNull);
       await Future<void>.delayed(const Duration(milliseconds: 1500));
       expect(calls, 1);
       expect(link.status, PcViewStatus.refused);
+      // 重新连接 tries once more.
+      await link.start();
+      expect(calls, 2);
+    });
+
+    test('a stop just before a start leaves the new link alone', () async {
+      final link = PcViewLink(() async => _Relay());
+      addTearDown(link.dispose);
+      await link.start();
+      unawaited(link.stop());
+      await link.start();
+      expect(link.status, PcViewStatus.ready);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(link.status, PcViewStatus.ready);
+      expect(link.open, isTrue);
+      expect(await _roundTrip(link.port!, 'kept'), 'kept');
+    });
+
+    test('a start after a stop during the bind opens a listener', () async {
+      final link = PcViewLink(() async => _Relay());
+      addTearDown(link.dispose);
+      final first = link.start();
+      unawaited(link.stop());
+      await link.start();
+      await first;
+      expect(link.open, isTrue);
+      expect(link.status, PcViewStatus.ready);
+      expect(await _roundTrip(link.port!, 'open'), 'open');
     });
 
     test('connections during one failed login count as one attempt', () async {
@@ -349,5 +399,13 @@ void main() {
       expect(link.status, PcViewStatus.ready);
       expect(await _roundTrip(link.port!, 'still'), 'still');
     });
+  });
+
+  test('the PC view code logs nothing, so no pairing token or page address reaches a log', () {
+    final call = RegExp(r'\b(print|debugPrint|log|logInfo|logWarning|logError)\s*\(|dart:developer|Logger\b');
+    for (final path in ['lib/phone/pc_view/pc_view_link.dart', 'lib/ui/phone/pc_view_page.dart']) {
+      final hits = File(path).readAsLinesSync().where((line) => !line.trimLeft().startsWith('//') && call.hasMatch(line));
+      expect(hits, isEmpty, reason: path);
+    }
   });
 }
