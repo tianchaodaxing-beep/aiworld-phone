@@ -13375,7 +13375,7 @@ class L10nEn extends L10n {
 
   @override
   String get pcViewUnreachable =>
-      'The PC is not on the relay: it may be off or asleep, and the Hong Kong relay is off from 05:03 to 06:00 every day';
+      'The PC cannot be reached through Hong Kong: it may be off or asleep, and the Hong Kong SSH host is off from 05:03 to 06:00 every day';
 
   @override
   String get pcViewRetrying => 'Connection lost, reconnecting';
@@ -13385,15 +13385,15 @@ class L10nEn extends L10n {
 
   @override
   String get pcViewConfiguration =>
-      'First fill in the relay address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH';
+      'First fill in the address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH';
 
   @override
   String get pcViewFingerprint =>
-      'The relay\'s host fingerprint does not match; stopped';
+      'The Hong Kong SSH host\'s fingerprint does not match; stopped';
 
   @override
   String get pcViewRefused =>
-      'The Hong Kong relay refused this phone\'s key, so the connection stopped: check 连接 AI世界 (via Hong Kong relay)';
+      'The Hong Kong SSH host refused this phone\'s key, so the connection stopped: check Connect to AIWorld via Hong Kong SSH';
 
   @override
   String get pcViewScanHint =>
