@@ -4,7 +4,7 @@
 // loopback listener on this phone that pipes each connection to the relay's
 // 127.0.0.1:22411. The PC keeps a reverse tunnel from there to its AIWorld
 // server (127.0.0.1:3773), so neither the PC nor the phone opens a port to any
-// network. pandao chose this route on 2026-12-06 (Q-20261206-027, A).
+// network. The owner chose this route on 2026-12-06.
 //
 // The listener takes a new random loopback port each time it opens, so no
 // other app can wait on a known port for the page's requests. Any app on the
