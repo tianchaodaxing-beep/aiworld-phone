@@ -135,7 +135,7 @@ class SafetyGate(
 ) {
     sealed interface Verdict {
         object Allow : Verdict
-        internal data class Standing(val pkg: String?, val input: Boolean = false) : Verdict
+        data class Standing(val pkg: String?, val input: Boolean = false) : Verdict
         class Refuse(val message: String, val rule: String) : Verdict
         class Confirm(
             val request: ConfirmRequest,
