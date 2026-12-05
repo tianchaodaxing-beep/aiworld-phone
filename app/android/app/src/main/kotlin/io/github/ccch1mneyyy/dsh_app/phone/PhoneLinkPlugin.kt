@@ -28,6 +28,7 @@ internal class PhoneLinkPlugin(
     private val activity: () -> Activity?,
 ) {
     private val channel = MethodChannel(messenger, "dsh/phone-link")
+    private val standing = StandingGrantDevice.get(app)
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-phone-link").apply { isDaemon = true } }
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -47,10 +48,26 @@ internal class PhoneLinkPlugin(
 
     init {
         channel.setMethodCallHandler(::handle)
+        standing.changed = {
+            current?.refreshGrant()
+            channel.invokeMethod("standingChanged", standing.grant.current() != null)
+        }
+        standing.refresh()
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "standingStatus" -> result.success(standing.grant.current() != null)
+            "standingConfirm" -> {
+                val local = activity()
+                if (local == null || control.isLocked()) result.success(false)
+                else standing.confirm(local, result::success)
+            }
+            "standingRevoke" -> result.success(standing.revoke())
+            "standingAudit" -> {
+                activity()?.let(standing::showAudit)
+                result.success(null)
+            }
             "enable" -> {
                 if (!receiverRegistered) {
                     val filter = IntentFilter().apply {
@@ -84,12 +101,17 @@ internal class PhoneLinkPlugin(
                 if (!receiverRegistered || current != null || control.isLocked() || !control.isEnabled()) {
                     result.success(null)
                 } else {
-                    val session = PhoneLinkSession(SystemClock::elapsedRealtime, control::phoneLinkWork, control::endPhoneLink)
+                    verifyStandingNotification()
+                    val session = PhoneLinkSession(SystemClock::elapsedRealtime, control::phoneLinkWork,
+                        control::endPhoneLink, standing.grant, control::phoneLinkMayRenew)
                     current = session
                     result.success(session.id)
                 }
             }
-            "live" -> result.success(find(call) != null)
+            "live" -> {
+                verifyStandingNotification()
+                result.success(find(call)?.taskLive(call.argument<String>("task")) == true)
+            }
             "close" -> {
                 if (current?.id == call.argument<String>("id")) closeSession()
                 result.success(null)
@@ -104,6 +126,7 @@ internal class PhoneLinkPlugin(
     }
 
     private fun line(call: MethodCall, result: MethodChannel.Result) {
+        verifyStandingNotification()
         val text = call.argument<String>("line")
         val session = find(call)
         if (session == null || text == null || text.length > 1_048_576) {
@@ -116,9 +139,11 @@ internal class PhoneLinkPlugin(
             result.success(mapOf("line" to request.line, "update" to false))
             return
         }
+        val task = checkNotNull(request.task)
         if (request.first) {
+            expiry?.let(main::removeCallbacks)
             expiry = Runnable {
-                if (current === session) {
+                if (current === session && session.expire(task)) {
                     closeSession()
                     channel.invokeMethod("expired", session.id)
                 }
@@ -132,14 +157,22 @@ internal class PhoneLinkPlugin(
                 // Closing a channel never commits a delayed reply or update handoff to a successor.
                 if (current !== session || !session.live()) {
                     result.success(null)
+                } else if (!session.taskLive(task.id)) {
+                    result.success(mapOf("line" to McpServer.error(request.requestId, -32000,
+                        "Phone task ended. Observe the screen before issuing a new action; do not replay this call."),
+                        "update" to false))
                 } else {
-                    session.finish()
+                    session.finish(task)
                     val accepted = request.update && reply != null &&
                         (Json.parse(reply) as? Map<*, *>)?.let { (it["result"] as? Map<*, *>)?.get("isError") == false } == true
-                    result.success(mapOf("line" to reply, "update" to accepted))
+                    result.success(mapOf("line" to reply, "update" to accepted, "task" to task.id))
                 }
             }
         }
+    }
+
+    private fun verifyStandingNotification() {
+        if (standing.grant.current() != null && !standing.canNotify()) standing.revoke()
     }
 
     private fun showStatus(label: String) {
@@ -177,6 +210,7 @@ internal class PhoneLinkPlugin(
 
     fun close() {
         disable()
+        standing.changed = null
         channel.setMethodCallHandler(null)
         worker.shutdown()
     }

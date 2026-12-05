@@ -1,0 +1,13 @@
+<resources>
+    <string name="standing_grant_title">AI世界长期授权</string>
+    <string name="standing_grant_active">AI世界长期授权中</string>
+    <string name="standing_grant_badge">长期授权</string>
+    <string name="standing_grant_enable">开启授权</string>
+    <string name="standing_grant_revoke">关闭授权</string>
+    <string name="standing_grant_no_expiry">不自动关</string>
+    <string name="standing_grant_days">%1$d 天后自动关</string>
+    <string name="standing_grant_needs_notifications">请允许 AI世界手机端的通知和长期授权通知类别，再开启授权。</string>
+    <string name="standing_grant_description">香港链路通过配对令牌验证后，AI世界可以免确认启动任务，并在获准应用内执行普通操作。付款、转账、下单、密码、验证码、不碰名单、未知目标、Shell 命令和安装仍遵守各自限制。</string>
+    <string name="standing_grant_audit">长期授权记录</string>
+    <string name="standing_grant_audit_empty">还没有免确认放行记录</string>
+</resources>

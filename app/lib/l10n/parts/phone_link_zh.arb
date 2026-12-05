@@ -1,6 +1,8 @@
 {
   "@@locale": "zh",
   "phoneLinkTitle": "连接 AI世界（经香港中转）",
+  "standingGrantTitle": "AI世界长期授权",
+  "standingGrantAudit": "长期授权记录",
   "phoneLinkHost": "中转机地址",
   "phoneLinkSshPort": "SSH 端口",
   "phoneLinkUser": "SSH 用户名",

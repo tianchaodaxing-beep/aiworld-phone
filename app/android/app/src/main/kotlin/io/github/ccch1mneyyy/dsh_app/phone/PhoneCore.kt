@@ -17,6 +17,8 @@ interface PhoneEnv {
     /** The master switch. */
     fun enabled(): Boolean
     fun externalLink(): Boolean = false
+    fun standingGrant(): Boolean = false
+    fun recordStandingGrant(tool: String, pkg: String?, input: Boolean): Boolean = false
     fun policies(): PhonePolicies
     fun isLocked(): Boolean
     fun gate(): UserGate?
@@ -59,7 +61,8 @@ class PhoneCore(
     },
 ) {
     private val ui: PhoneUiText get() = env.uiText()
-    val safety = SafetyGate(env::policies, tasks, env::gate, uiText = env.uiText())
+    val safety = SafetyGate(env::policies, tasks, env::gate, uiText = env.uiText(),
+        standingGrant = env::standingGrant)
 
     // An abandoned body may overlap a later execution of the same Owner. Keep its display
     // serial with that body, not a mutable Core-wide field or a fresh lookup when say runs.
@@ -180,7 +183,7 @@ class PhoneCore(
                             is SafetyGate.Verdict.Refuse -> SafetyGate.Result.No(verdict.message, "refused:${verdict.rule}")
                             is SafetyGate.Verdict.Confirm -> if (confirmed) null else SafetyGate.Result.No(
                                 "策略已变化，原确认不足。", "refused:policy-changed") // l10n:keep replay result
-                            SafetyGate.Verdict.Allow -> null
+                            SafetyGate.Verdict.Allow, is SafetyGate.Verdict.Standing -> null
                         }
                         if (denied != null) refusal.compareAndSet(null, denied)
                     }
@@ -380,6 +383,13 @@ class PhoneCore(
             if (!current(owner)) return stoppedOut(name)
             if (env.externalLink()) {
                 if (!env.enabled()) return stoppedOut(name)
+                if (!tasks.hasGrant(null, EXTERNAL_LINK_GRANT) && env.standingGrant()) {
+                    val pkg = (call.launch?.target as? SystemTarget.Known)?.app?.packageName
+                        ?: call.requestedApp?.packageName
+                    if (!env.recordStandingGrant(name, pkg, name == PhoneToolCatalog.TYPE) ||
+                        !current(owner) || !tasks.confirmIfCurrent(owner,
+                            grant = PhoneTasks.grantKey(null, EXTERNAL_LINK_GRANT))) return stoppedOut(name)
+                }
                 if (!tasks.hasGrant(null, EXTERNAL_LINK_GRANT)) {
                     val verdict = safety.confirmationOnce(
                         ui.get("phone_link_task_consent", "Allow this task from AIWorld via Hong Kong SSH?"),
@@ -417,6 +427,15 @@ class PhoneCore(
         } finally {
             executionStatus.remove()
         }
+    }
+
+    private fun resolveAction(verdict: SafetyGate.Verdict, scope: SerialWorker.Scope,
+                              owner: PhoneTasks.Owner, tool: String): SafetyGate.Result {
+        if (verdict is SafetyGate.Verdict.Standing &&
+            (!current(owner) || !env.recordStandingGrant(tool, verdict.pkg, verdict.input))) {
+            return SafetyGate.Result.No("Long-term authorization is no longer available.", "stopped")
+        }
+        return safety.resolve(verdict, scope, owner)
     }
 
     private val EXTERNAL_LINK_GRANT = "phone-link-task"
@@ -486,7 +505,7 @@ class PhoneCore(
             is Either.Left -> return Either.Left(Out(route.value, error = true))
             is Either.Right -> route.value
         }
-        if (env.externalLink() && PhoneScreen.BACKGROUND in screens) return Either.Left(Out(
+        if (env.externalLink() && !env.standingGrant() && PhoneScreen.BACKGROUND in screens) return Either.Left(Out(
             "Use the phone's main screen for this connection.", error = true, decision = "refused:background"))
         var launch: SystemLaunch? = null
         var requestedApp = selectedApp
@@ -594,7 +613,7 @@ class PhoneCore(
         var decision = "allowed"
         if (mainFront == app.packageName) {
             val v = safety.confirmation(ui.get("phone_move_background", "这会把「%1\$s」从你的屏幕挪到后台屏，让 DSH 在那里操作。", app.label), app.packageName, app.label, "move-to-background") // l10n:keep test default
-            when (val r = safety.resolve(v, scope, owner)) {
+            when (val r = resolveAction(v, scope, owner, PhoneToolCatalog.OPEN)) {
                 is SafetyGate.Result.No -> return Out(r.message, error = true, app = app.label, summary = ui.get("phone_log_open_background", "后台屏打开 %1\$s", app.packageName), decision = r.decision) // l10n:keep test default
                 is SafetyGate.Result.Go -> decision = r.decision
             }
@@ -1051,7 +1070,7 @@ class PhoneCore(
             val sentence = if (plan.method == FocusInput.Method.CLIPBOARD)
                 "将覆盖系统剪贴板，并在「${app ?: "当前应用"}」的原焦点选择区粘贴一次。旧剪贴板不备份、不恢复；输入可能触发应用行为，不会请求提交。是否仅允许这一次？" // l10n:keep agent focus result
             else "将在「${app ?: "当前应用"}」的原焦点选择区插入一次文本，可能结束输入法组合状态；输入可能触发应用行为，不会请求提交。是否仅允许这一次？" // l10n:keep agent focus result
-            val decision = if (safety.waived()) "allowed" else when (val consent = safety.resolve(safety.confirmationOnce(sentence, pkg,
+            val decision = if (safety.taskWaived()) "allowed" else when (val consent = safety.resolve(safety.confirmationOnce(sentence, pkg,
                 target.appLabel, "focus_text"), scope, owner)) {
                 is SafetyGate.Result.No -> return Out(consent.message, error = true, app = app,
                     summary = summary, decision = consent.decision)
@@ -1179,14 +1198,14 @@ class PhoneCore(
         fun writeVerdict() = safety.checkWrite(kind, target, pkg, appLabel, typed, submit, point, action as? PhoneAction.TapXY, which, visual)
         val verdict = writeVerdict()
         var ordinaryConfirmed = verdict is SafetyGate.Verdict.Confirm
-        var decision = when (val r = safety.resolve(verdict, scope, owner)) {
+        var decision = when (val r = resolveAction(verdict, scope, owner, name)) {
             is SafetyGate.Result.No -> return Out(r.message, error = true, app = app, summary = summary, decision = r.decision)
             is SafetyGate.Result.Go -> r.decision
         }
-        if (action is PhoneAction.TapXY && visual != null &&
+        if (action is PhoneAction.TapXY && visual != null && verdict !is SafetyGate.Verdict.Standing &&
             !(verdict is SafetyGate.Verdict.Confirm && verdict.reason == "tap_xy")) {
             val visualVerdict = safety.checkVisual(action, visual, owner)
-            when (val r = safety.resolve(visualVerdict, scope, owner)) {
+            when (val r = resolveAction(visualVerdict, scope, owner, name)) {
                 is SafetyGate.Result.No -> return Out(r.message, error = true, app = app, summary = summary, decision = r.decision)
                 is SafetyGate.Result.Go -> {
                     if (r.decision != "allowed") decision = r.decision
@@ -1202,12 +1221,12 @@ class PhoneCore(
         // physical step cannot be recalled by a later policy publication.
         val policyFailure = AtomicReference<SafetyGate.Result.No?>(null)
         fun policyAllowed(): Boolean {
-            if (policyFailure.get() != null) return false
+            if (policyFailure.get() != null || (verdict is SafetyGate.Verdict.Standing && !current(owner))) return false
             val refusal = when (val latest = writeVerdict()) {
                 is SafetyGate.Verdict.Refuse -> SafetyGate.Result.No(latest.message, "refused:${latest.rule}")
                 is SafetyGate.Verdict.Confirm -> if (ordinaryConfirmed) null else SafetyGate.Result.No(
                     "手机操作策略已变化，本次原授权不足。请重新观察并征得用户确认，不要自动重试。", "refused:policy-changed") // l10n:keep agent safety result
-                SafetyGate.Verdict.Allow -> null
+                SafetyGate.Verdict.Allow, is SafetyGate.Verdict.Standing -> null
             }
             if (refusal != null) policyFailure.compareAndSet(null, refusal)
             return policyFailure.get() == null
@@ -1218,7 +1237,7 @@ class PhoneCore(
         }
         if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted) return stoppedOut(summary)
         if (!tasks.setAppIfCurrent(owner, appLabel ?: pkg)) return stoppedOut(summary)
-        say(owner, ui.get("phone_acting", "DSH 正在操作 · %1\$s", statusLine(kind, target, if (secret) SafetyRules.MASK else typed))) // l10n:keep test default
+        say(owner, ui.get("phone_acting", "DSH 正在操作 · %1\$s", statusLine(kind, target, if (secret || env.standingGrant()) SafetyRules.MASK else typed))) // l10n:keep test default
         if (!current(owner)) return stoppedOut(summary)
         fun actionSourcesAllowed(sources: Set<String>): Boolean {
             if (policyFailure.get() != null) return false

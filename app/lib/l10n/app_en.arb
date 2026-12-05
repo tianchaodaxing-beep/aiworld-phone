@@ -4526,6 +4526,8 @@
   "phoneKeepNotPaired": "Not paired. Pair wireless debugging first.",
   "phoneKeepFailed": "Couldn’t reconnect. Tries again when you open the app or start a task.",
   "phoneLinkTitle": "Connect to AIWorld via Hong Kong SSH",
+  "standingGrantTitle": "AIWorld long-term authorization",
+  "standingGrantAudit": "Long-term authorization history",
   "phoneLinkHost": "SSH server address",
   "phoneLinkSshPort": "SSH port",
   "phoneLinkUser": "SSH username",

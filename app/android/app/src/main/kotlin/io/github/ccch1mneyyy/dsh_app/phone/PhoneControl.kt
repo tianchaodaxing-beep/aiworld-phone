@@ -301,6 +301,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val env = object : PhoneEnv by this@PhoneControl {
             override fun enabled(): Boolean = canRun()
             override fun externalLink(): Boolean = external != null
+            override fun standingGrant(): Boolean = external?.standing() == true
+            override fun recordStandingGrant(tool: String, pkg: String?, input: Boolean): Boolean =
+                external?.record(tool, pkg, input) == true
             override fun policies(): PhonePolicies = this@PhoneControl.policies().let {
                 if (external == null) it else it.copy(confirmEveryWritePackages = emptyList())
             }
@@ -554,9 +557,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     /** Set only on this thread while [companionPhoneCall] admits: the Task it creates is hers. */
     private val companionAdmission = ThreadLocal<Boolean>()
-    private val phoneLinkAdmission = ThreadLocal<PhoneLinkSession>()
+    private val phoneLinkAdmission = ThreadLocal<PhoneLinkSession.Task>()
 
-    internal fun phoneLinkWork(call: McpServer.Dispatch.Call, caller: PhoneCaller, link: PhoneLinkSession): PhoneCallWork {
+    internal fun phoneLinkWork(call: McpServer.Dispatch.Call, caller: PhoneCaller, link: PhoneLinkSession.Task): PhoneCallWork {
         phoneLinkAdmission.set(link)
         val admission = try { sessions.admit(caller) } finally { phoneLinkAdmission.remove() }
         val commit = PhoneReplyCommit()
@@ -567,6 +570,12 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             nativeReplyCommit = commit,
         )
     }
+
+    internal fun phoneLinkMayRenew(link: PhoneLinkSession.Task): Boolean =
+        sessions.all().firstOrNull { it.sessionId == link.sessionId && it.runId == link.id }?.let {
+            val state = it.tasks.snapshot()
+            !it.stopped && !state.paused && !state.stopped
+        } == true
 
     internal fun endPhoneLink(sessionId: String, runId: String) {
         // Seal admission and invalidate the exact owner synchronously. Physical cleanup can drain off-main.

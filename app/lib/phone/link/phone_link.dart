@@ -87,7 +87,8 @@ class PhoneLink extends ChangeNotifier {
 
   Future<void>? _loading;
   Future<String>? _makingKey;
-  Future<void> Function(String, bool Function())? update;
+  Future<void> Function(String, String, bool Function())? update;
+  bool standingGranted = false;
   String Function(PhoneLinkStatus)? label;
   int _generation = 0;
   int _attempt = 0;
@@ -127,7 +128,12 @@ class PhoneLink extends ChangeNotifier {
   }
 
   Future<Object?> _event(MethodCall event) async {
-    if (_disposed || !config.enabled) return null;
+    if (_disposed) return null;
+    if (event.method == 'standingChanged') {
+      _setStanding(event.arguments == true);
+      return null;
+    }
+    if (!config.enabled) return null;
     switch (event.method) {
       case 'screen':
         _unlocked = event.arguments == true;
@@ -323,8 +329,7 @@ class PhoneLink extends ChangeNotifier {
       await for (final line in phoneLinkFrames(peer.stream)) {
         if (!live()) break;
         if (session == null) {
-          if (!acceptsPhoneLinkHandshake(line, token)) break;
-          session = await _native.invokeMethod<String>('open');
+          session = await openAuthenticatedPhoneLink(line, token, () => _native.invokeMethod<String>('open'));
           if (session == null || !live()) break;
           _session = session;
           timeout.cancel();
@@ -368,8 +373,9 @@ class PhoneLink extends ChangeNotifier {
       }
       final reply = answer['line'];
       if (reply is! String) return;
-      if (answer['update'] == true) {
-        await _checkUpdate(peer, session, reply, live);
+      final task = answer['task'];
+      if (answer['update'] == true && task is String) {
+        await _checkUpdate(peer, session, task, reply, live);
       } else {
         peer.sink.add(utf8.encode('$reply\n'));
       }
@@ -378,18 +384,18 @@ class PhoneLink extends ChangeNotifier {
     }
   }
 
-  Future<void> _checkUpdate(TunnelChannel peer, String session, String reply, bool Function() live) async {
+  Future<void> _checkUpdate(TunnelChannel peer, String session, String task, String reply, bool Function() live) async {
     final handler = update;
     final requestId = phoneLinkJson(reply)?['id'];
     var summary = 'Update check unavailable.';
     var error = true;
     if (!_checkingUpdate &&
         handler != null &&
-        await _native.invokeMethod<bool>('live', {'id': session}) == true &&
+        await nativeLive(session, task) &&
         live()) {
       _checkingUpdate = true;
       try {
-        await handler(session, live);
+        await handler(session, task, live);
         summary = 'Signed update check completed on the phone.';
         error = false;
       } on StateError {
@@ -415,7 +421,24 @@ class PhoneLink extends ChangeNotifier {
     );
   }
 
-  Future<bool> nativeLive(String session) async => await _native.invokeMethod<bool>('live', {'id': session}) == true;
+  Future<bool> nativeLive(String session, String task) async =>
+      await _native.invokeMethod<bool>('live', {'id': session, 'task': task}) == true;
+
+  Future<void> loadStandingGrant() async => _setStanding(await _native.invokeMethod<bool>('standingStatus') == true);
+
+  Future<void> setStandingGrant(bool enabled) async {
+    final accepted = await _native.invokeMethod<bool>(enabled ? 'standingConfirm' : 'standingRevoke');
+    await loadStandingGrant();
+    if (!enabled && accepted != true) throw StateError('Long-term authorization could not be saved');
+  }
+
+  Future<void> showStandingAudit() => _native.invokeMethod<void>('standingAudit');
+
+  void _setStanding(bool value) {
+    if (_disposed || standingGranted == value) return;
+    standingGranted = value;
+    notifyListeners();
+  }
 
   Future<void> _closeNative(String session) async {
     try {

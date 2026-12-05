@@ -39,9 +39,9 @@ class _PhoneLinkHostState extends ConsumerState<PhoneLinkHost> {
     super.dispose();
   }
 
-  Future<void> _checkUpdate(String session, bool Function() live) async {
+  Future<void> _checkUpdate(String session, String task, bool Function() live) async {
     bool foreground() => mounted && live() && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-    Future<bool> permitted() async => foreground() && await _link.nativeLive(session) && foreground();
+    Future<bool> permitted() async => foreground() && await _link.nativeLive(session, task) && foreground();
     if (!await permitted() || !mounted) throw StateError('Foreground phone required');
     final controller = ref.read(appUpdateProvider.notifier);
     final phase = await controller.check();
@@ -115,6 +115,7 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
     _fingerprint.text = config.fingerprint;
     setState(() => _ready = true);
     await _action(() async {
+      await _link.loadStandingGrant();
       await _link.ensurePublicKey();
     });
   }
@@ -200,6 +201,16 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                     subtitle: Text(phoneLinkLabel(l10n, _link.status)),
                     value: _link.config.enabled,
                     onChanged: _busy ? null : (enabled) => unawaited(_save(enabled)),
+                  ),
+                  SwitchListTile(
+                    title: Text(l10n.standingGrantTitle),
+                    value: _link.standingGranted,
+                    onChanged: _busy ? null : (enabled) => unawaited(_action(() => _link.setStandingGrant(enabled))),
+                  ),
+                  ListTile(
+                    title: Text(l10n.standingGrantAudit),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _busy ? null : () => unawaited(_action(_link.showStandingAudit)),
                   ),
                   _field(_host, l10n.phoneLinkHost),
                   _field(_sshPort, l10n.phoneLinkSshPort, number: true),

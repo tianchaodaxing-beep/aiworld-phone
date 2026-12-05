@@ -22,6 +22,20 @@ void main() {
     expect(acceptsPhoneLinkHandshake('$phoneLinkHello$token', token), isTrue);
   });
 
+  test('native task admission is never reached before a correct handshake', () async {
+    var opened = 0;
+    Future<String?> open() async {
+      opened++;
+      return 'native-session';
+    }
+
+    expect(await openAuthenticatedPhoneLink('{"method":"tools/call"}', token, open), isNull);
+    expect(await openAuthenticatedPhoneLink('${phoneLinkHello}wrong', token, open), isNull);
+    expect(opened, 0);
+    expect(await openAuthenticatedPhoneLink('$phoneLinkHello$token', token, open), 'native-session');
+    expect(opened, 1);
+  });
+
   test('newline framing preserves split UTF-8 and pipelined JSON-RPC', () async {
     final input = bytes('$phoneLinkHello$token\n{"method":"tools/call","id":2,"text":"测试"}\n');
     final chunks = input.map((byte) => Uint8List.fromList([byte]));

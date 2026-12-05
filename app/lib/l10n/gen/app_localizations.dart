@@ -27270,6 +27270,18 @@ abstract class L10n {
   /// **'连接 AI世界（经香港中转）'**
   String get phoneLinkTitle;
 
+  /// No description provided for @standingGrantTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI世界长期授权'**
+  String get standingGrantTitle;
+
+  /// No description provided for @standingGrantAudit.
+  ///
+  /// In zh, this message translates to:
+  /// **'长期授权记录'**
+  String get standingGrantAudit;
+
   /// No description provided for @phoneLinkHost.
   ///
   /// In zh, this message translates to:

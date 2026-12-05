@@ -1,0 +1,13 @@
+<resources>
+    <string name="standing_grant_title">AIWorld long-term authorization</string>
+    <string name="standing_grant_active">AIWorld long-term authorization is on</string>
+    <string name="standing_grant_badge">Long-term grant</string>
+    <string name="standing_grant_enable">Turn on</string>
+    <string name="standing_grant_revoke">Turn off authorization</string>
+    <string name="standing_grant_no_expiry">No automatic expiry</string>
+    <string name="standing_grant_days">Turn off after %1$d days</string>
+    <string name="standing_grant_needs_notifications">Allow notifications for AIWorld and its long-term authorization channel to use this feature.</string>
+    <string name="standing_grant_description">After the Hong Kong link verifies its pairing token, AIWorld can start new tasks and perform ordinary actions in permitted apps without asking each time. Payments, orders, passwords, verification codes, blocked apps, unknown targets, shell commands and installation keep their own restrictions.</string>
+    <string name="standing_grant_audit">Long-term authorization history</string>
+    <string name="standing_grant_audit_empty">No actions allowed yet</string>
+</resources>

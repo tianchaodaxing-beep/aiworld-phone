@@ -8,6 +8,7 @@
 - [模型与渠道](zh/02-models.md)：切换模型、思考深度、自定义渠道、模型设置、DeepSeek 账号与 API Key
 - [本机引擎与远程主机](zh/03-engine-hosts.md)：本机或远程、启动与自动启动、重置、卸载、切换主机、SSH
 - [手机操控](zh/04-phone-control.md)：开启、悬浮条、停止、确认方式、后台确认与返回、应用名单、不打扰模式
+- [AI世界长期授权](zh/04a-standing-grant.md)
 - [网页模式](zh/05-web.md)：切换界面、网页里的 App 功能、网页版手机布局
 - [分享与回放](zh/07-sharing.md)：一个面板分享链接、图片、文件或文字，回放与接着聊
 - [插件](zh/08-plugins.md)：安装、开关、更新与卸载、原生设置与网页版编辑、原生界面
@@ -27,6 +28,7 @@
 - [Models and providers](en/02-models.md): switching models, thinking effort, custom providers, model settings, DeepSeek account and API key
 - [Engine and remote hosts](en/03-engine-hosts.md): this phone or remote, starting and auto-start, reset, uninstall, switching hosts, SSH
 - [Phone control](en/04-phone-control.md): turning it on, floating bar, stopping, confirmation, confirmations and return, app rules, non-disruptive mode
+- [AIWorld long-term authorization](en/04a-standing-grant.md)
 - [Web mode](en/05-web.md): switching interfaces, app features in Web, Web phone layout
 - [Sharing and replay](en/07-sharing.md): one panel for a link, an image, a file or text; replay and continue
 - [Plugins](en/08-plugins.md): installing, turning on and off, updating and uninstalling, native settings and web editing, native UI

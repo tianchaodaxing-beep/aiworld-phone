@@ -14743,6 +14743,12 @@ class L10nZh extends L10n {
   String get phoneLinkTitle => '连接 AI世界（经香港中转）';
 
   @override
+  String get standingGrantTitle => 'AI世界长期授权';
+
+  @override
+  String get standingGrantAudit => '长期授权记录';
+
+  @override
   String get phoneLinkHost => '中转机地址';
 
   @override

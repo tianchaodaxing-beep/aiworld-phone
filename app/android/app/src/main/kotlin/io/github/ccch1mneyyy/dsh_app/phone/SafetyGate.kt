@@ -131,9 +131,11 @@ class SafetyGate(
     private val gate: () -> UserGate?,
     private val ownPackage: String = SafetyRules.OWN_PACKAGE,
     private val uiText: PhoneUiText = PhoneUiText.DEFAULT,
+    private val standingGrant: () -> Boolean = { false },
 ) {
     sealed interface Verdict {
         object Allow : Verdict
+        internal data class Standing(val pkg: String?, val input: Boolean = false) : Verdict
         class Refuse(val message: String, val rule: String) : Verdict
         class Confirm(
             val request: ConfirmRequest,
@@ -215,7 +217,10 @@ class SafetyGate(
             firstInApp -> "first-in-app"
             else -> "each-action"
         }
-        if (!forceOnce && !everyWrite && word == null && waived(p)) return Verdict.Allow
+        val ordinary = !forceOnce && !everyWrite && word == null
+        val standing = standingGrant()
+        if (ordinary && standing && !submit) return Verdict.Standing(pkg, kind == WriteKind.TYPE)
+        if (ordinary && !(standing && submit) && taskWaived(p)) return Verdict.Allow
         val actionApp = appLabel ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
         val action = describe(kind, target, actionApp, if (secret) SafetyRules.MASK else typed, submit, point, coordinate) +
             if (kind == WriteKind.TAP_XY && screen == PhoneScreen.BACKGROUND)
@@ -223,9 +228,10 @@ class SafetyGate(
         val sentence = if (reason == "first-in-app") uiText.get("phone_confirm_first_app", "允许 DSH 在本任务中操作「%1\$s」？第一步：%2\$s", actionApp, action) else action // l10n:keep test default
         return Verdict.Confirm(
             ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg, firstInApp = firstInApp,
-                allowRound = p.confirmMode == ConfirmMode.TASK && !forceOnce && !everyWrite && word == null),
+                allowRound = p.confirmMode == ConfirmMode.TASK && ordinary && !(standing && submit)),
             pkg,
             reason,
+            onlyOnce = standing && submit,
             grant = PhoneTasks.grantKey(pkg, reason),
         )
     }
@@ -244,10 +250,10 @@ class SafetyGate(
         val t = visual.target
         val ordinary = checkWrite(WriteKind.TAP_XY, t, t.packageName, t.appLabel,
             coordinate = action, point = action.x to action.y, screen = visual.scope.screen, visual = visual)
-        if (ordinary is Verdict.Refuse) return ordinary
+        if (ordinary is Verdict.Refuse || ordinary is Verdict.Standing) return ordinary
         if (ordinary is Verdict.Confirm && ordinary.reason == "tap_xy") return ordinary
         if (policies().confirmMode == ConfirmMode.ASK) return ordinary
-        if (waived() || tasks.hasVisualGrant(owner, visual.scope)) return Verdict.Allow
+        if (taskWaived(policies()) || tasks.hasVisualGrant(owner, visual.scope)) return Verdict.Allow
         val app = labelOf(visual.scope.packageName, t.appLabel)
         val sentence = if (visual.scope.screen == PhoneScreen.MAIN)
             uiText.get("phone_confirm_visual_main", "允许本任务在「%1\$s」当前窗口内，对明确识别的普通目标使用截图点击？未知或敏感目标仍逐次确认。", app) // l10n:keep test default
@@ -256,8 +262,10 @@ class SafetyGate(
             firstInApp = false, allowRound = false, visualScope = visual.scope), t.packageName, "first-visual")
     }
 
-    /** Nothing more to ask: 始终免确认, or 本任务免确认 already granted for this task. */
-    fun waived(p: PhonePolicies = policies()): Boolean =
+    /** Display status. Each action still applies its own eligibility and hard rules. */
+    fun waived(p: PhonePolicies = policies()): Boolean = standingGrant() || taskWaived(p)
+
+    internal fun taskWaived(p: PhonePolicies = policies()): Boolean =
         p.confirmMode == ConfirmMode.TASK && tasks.isWaived
 
     /**
@@ -266,7 +274,9 @@ class SafetyGate(
      */
     fun confirmation(sentence: String, pkg: String?, appLabel: String?, reason: String): Verdict {
         val p = policies()
-        if (waived(p)) return Verdict.Allow
+        if (reason == "move-to-background" && standingGrant() && pkg != null &&
+            pkg !in p.confirmEveryWritePackages && checkRead(p, pkg, appLabel) == null) return Verdict.Standing(pkg)
+        if (taskWaived(p)) return Verdict.Allow
         val request = ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg,
             firstInApp = false, allowRound = p.confirmMode == ConfirmMode.TASK)
         return Verdict.Confirm(request, pkg, reason, grant = PhoneTasks.grantKey(pkg, reason))
@@ -282,6 +292,7 @@ class SafetyGate(
     /** Resolves a verdict, asking the person if needed. InterruptedException means stop. */
     fun resolve(verdict: Verdict, scope: SerialWorker.Scope, owner: PhoneTasks.Owner? = null): Result = when (verdict) {
         Verdict.Allow -> Result.Go("allowed")
+        is Verdict.Standing -> Result.Go(StandingGrant.REASON)
         is Verdict.Refuse -> Result.No(verdict.message, "refused:${verdict.rule}")
         is Verdict.Confirm -> ask(verdict, scope, owner)
     }

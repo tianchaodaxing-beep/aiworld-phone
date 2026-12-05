@@ -16,6 +16,10 @@ bool acceptsPhoneLinkHandshake(String frame, String token) {
   return difference == 0;
 }
 
+/// Open native authority only for an authenticated first frame.
+Future<String?> openAuthenticatedPhoneLink(String frame, String token, Future<String?> Function() open) async =>
+    acceptsPhoneLinkHandshake(frame, token) ? open() : null;
+
 /// Bounded, strict UTF-8 newline framing. EOF never commits a partial request.
 Stream<String> phoneLinkFrames(Stream<Uint8List> source) async* {
   final line = BytesBuilder(copy: false);

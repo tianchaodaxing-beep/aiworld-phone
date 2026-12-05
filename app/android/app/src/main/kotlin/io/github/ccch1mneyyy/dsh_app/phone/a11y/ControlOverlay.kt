@@ -57,6 +57,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.HandoffCause
 import io.github.ccch1mneyyy.dsh_app.phone.HandoffResult
 import io.github.ccch1mneyyy.dsh_app.notify.LiveActivity
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
+import io.github.ccch1mneyyy.dsh_app.phone.StandingGrantDevice
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneRegistry
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneThoughts
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneUnlocks
@@ -721,6 +722,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             else -> steerNote ?: base.text
         }
         val sep = s(R.string.overlay_meta_separator)
+        val standing = StandingGrantDevice.get(service).grant.current() != null
         val control = PhoneControl.peek()
         val live = control?.liveTask()
         val app = debugApp ?: live?.app
@@ -734,7 +736,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             .ifEmpty { s(R.string.overlay_dsh_working) }
         val icon = app?.let(::iconFor)
         val state = CapsuleState(
-            line = text,
+            line = if (standing) s(R.string.standing_grant_badge) + sep + text else text,
             look = look,
             paused = paused,
             stopped = stoppedNote,

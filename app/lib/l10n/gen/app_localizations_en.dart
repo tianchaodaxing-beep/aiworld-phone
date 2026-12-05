@@ -15565,6 +15565,12 @@ class L10nEn extends L10n {
   String get phoneLinkTitle => 'Connect to AIWorld via Hong Kong SSH';
 
   @override
+  String get standingGrantTitle => 'AIWorld long-term authorization';
+
+  @override
+  String get standingGrantAudit => 'Long-term authorization history';
+
+  @override
   String get phoneLinkHost => 'SSH server address';
 
   @override
