@@ -99,12 +99,22 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   Future<void> _open() async {
     await _link.start();
     if (!mounted || !_link.open) return;
-    final controller = await _view();
-    final port = _link.port;
-    if (!mounted || controller == null || port == null) return;
-    if (_loadedPort != port) {
+    await _load(pcViewHomeUri, onlyIfNew: true);
+  }
+
+  /// Loads [page] on the listener's port. A failed WebView setup or load
+  /// closes the link, so the page shows 重新连接 instead of a spinner; nothing
+  /// is thrown into an unawaited caller.
+  Future<void> _load(Uri Function(int port) page, {bool onlyIfNew = false}) async {
+    try {
+      final controller = await _view();
+      final port = _link.port;
+      if (!mounted || controller == null || port == null) return;
+      if (onlyIfNew && _loadedPort == port) return;
       _loadedPort = port;
-      await controller.loadRequest(pcViewHomeUri(port));
+      await controller.loadRequest(page(port));
+    } on Object {
+      if (mounted) unawaited(_link.stop());
     }
   }
 
@@ -216,11 +226,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     }
     await _link.start();
     if (!mounted || !_link.open) return;
-    final controller = await _view();
-    final port = _link.port;
-    if (!mounted || controller == null || port == null) return;
-    _loadedPort = port;
-    await controller.loadRequest(pcViewPairUri(port, token));
+    await _load((port) => pcViewPairUri(port, token));
   }
 
   @override
