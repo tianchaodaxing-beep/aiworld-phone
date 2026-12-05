@@ -149,6 +149,46 @@ class PhoneTasksPauseTest {
         }
     }
 
+    @Test fun everyExplicitPauseOrResumeReportsButAStopOrEndDoesNot() {
+        val reports = mutableListOf<Pair<Long, Boolean>>()
+        val t = PhoneTasks(clock = { now }, onOwnerPause = { id, paused -> reports += id to paused })
+        val first = (t.begin() as PhoneTasks.Begin.Go).taskId
+        val owner = checkNotNull(t.activeOwner())
+
+        // Floating bar and in-app controls: the owner-bound call.
+        assertTrue(t.setPausedIfCurrent(owner, true))
+        assertTrue(t.setPausedIfCurrent(owner, false))
+        // An accepted command reports even when the task itself had nothing to change.
+        assertTrue(t.setPausedIfCurrent(owner, false))
+        assertEquals(listOf(first to true, first to false, first to false), reports)
+
+        // A stop clears the task's pause without reporting a resume.
+        reports.clear()
+        assertTrue(t.setPausedIfCurrent(owner, true))
+        t.stop("stopped on the pill")
+        assertFalse(t.snapshot().paused)
+        assertEquals(listOf(first to true), reports)
+        // A replaced owner is refused and reports nothing.
+        assertFalse(t.setPausedIfCurrent(owner, false))
+        assertEquals(listOf(first to true), reports)
+        // 继续 after the stop (the registry's resume) reports on publication.
+        val resumed = checkNotNull(t.resumeForSnapshot(t.snapshot()))
+        assertEquals(listOf(first to true), reports)
+        t.publish(resumed)
+        assertEquals(listOf(first to true, first to false), reports)
+
+        // A run end or engine end clears the pause; neither is the person's resume.
+        reports.clear()
+        val second = (t.begin() as PhoneTasks.Begin.Go).taskId
+        t.setPaused(true)
+        t.cancelPending()
+        assertFalse(t.isPaused)
+        t.setPaused(true)
+        t.endTask()
+        assertFalse(t.isPaused)
+        assertEquals(listOf(second to true, second to true), reports)
+    }
+
     @Test fun anUnpausedIdleTaskStillEnds() {
         val t = tasks()
         t.begin()

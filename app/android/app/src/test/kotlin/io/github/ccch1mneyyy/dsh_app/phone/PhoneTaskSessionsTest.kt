@@ -498,7 +498,9 @@ class PhoneTaskSessionsTest {
             val record = task(linked.sessionId, linked.id)
             if (paused) {
                 val owner = checkNotNull(record.tasks.activeOwner(record.tasks.snapshot().id))
-                assertTrue(sessions.pause(record, owner, true))
+                // The floating bar's own call, not the registry's pause.
+                assertTrue(record.tasks.setPausedIfCurrent(owner, true))
+                assertTrue(standing.isPaused())
             } else {
                 assertTrue(sessions.stop(record, "test stop"))
             }
@@ -543,6 +545,69 @@ class PhoneTaskSessionsTest {
         assertTrue(checkNotNull(resumed.task).standing())
         assertEquals(0, prompts)
         replacement.close()
+    }
+
+    @Test fun floatingBarPauseBlocksTheReconnectedTaskWithoutAPrompt() {
+        var prompts = 0
+        confirm = { prompts++; Decision.DENY }
+        assertTrue(standing.confirmLocally(0))
+        val originalLease = checkNotNull(standing.current())
+        val link = link()
+        val first = link.tool(PhoneToolCatalog.SCREEN)
+        assertFalse(first.toolError())
+        link.finish()
+        val linked = checkNotNull(first.task)
+        val bar = floatingBar(task(linked.sessionId, linked.id))
+
+        assertTrue(bar.setPaused(true))
+        assertTrue(bar.isPaused())
+        assertTrue(standing.isPaused())
+        // The AI side drops and reconnects while the person still holds the pause.
+        link.close()
+        val reconnected = link()
+        val refused = reconnected.tool(PhoneToolCatalog.SCREEN)
+        assertNull(refused.work)
+        assertTrue(refused.line.orEmpty().contains("Phone link is paused"))
+        assertSame(originalLease, standing.current())
+        assertEquals(0, prompts)
+        assertEquals(0L, actions.get())
+        reconnected.close()
+    }
+
+    @Test fun floatingBarResumeAfterAnInAppPauseKeepsTheNextTaskAutomatic() {
+        confirm = { error("A resumed standing grant renews without a prompt") }
+        assertTrue(standing.confirmLocally(0))
+        val link = link()
+        val first = link.tool(PhoneToolCatalog.SCREEN)
+        assertFalse(first.toolError())
+        link.finish()
+        val linked = checkNotNull(first.task)
+        val record = task(linked.sessionId, linked.id)
+        val bar = floatingBar(record)
+
+        // In-app and live-activity pause (PhoneControl.pauseTask), then 继续 on the floating bar.
+        assertTrue(sessions.pause(record, checkNotNull(record.tasks.activeOwner()), true))
+        assertTrue(standing.isPaused())
+        assertTrue(bar.setPaused(false))
+        assertFalse(bar.isPaused())
+        assertFalse(standing.isPaused())
+
+        // The 30-minute task change renews instead of reporting a paused link.
+        time.addAndGet(PhoneLinkSession.MAX_TASK_MS)
+        assertTrue(sessions.phoneLinkMayRenew(linked))
+        val renewed = link.tool(PhoneToolCatalog.SCREEN)
+        assertFalse(renewed.line.orEmpty().contains("Phone link is paused"))
+        assertFalse(renewed.toolError())
+        assertNotEquals(linked.id, checkNotNull(renewed.task).id)
+        assertTrue(checkNotNull(renewed.task).standing())
+        link.close()
+    }
+
+    /** The floating bar's 暂停 / 继续: PhoneControl.shownControls() -> PhoneDisplaySelection.controls. */
+    private fun floatingBar(record: PhoneTaskSessions.Task): TaskControls {
+        val selection = PhoneDisplaySelection()
+        checkNotNull(selection.select(record.tasks, checkNotNull(record.tasks.activeOwner())))
+        return checkNotNull(selection.controls { _, _, _ -> error("The floating bar's stop is not under test") })
     }
 
     private fun stoppedStandingLink(): PhoneLinkSession {

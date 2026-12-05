@@ -18,6 +18,12 @@ class PhoneTasks(
     val idleMs: Long = 3 * 60_000L,
     val stopHoldMs: Long = 30_000L,
     private val idSource: (() -> Long)? = null,
+    /**
+     * Every explicit 暂停 / 继续 of this task, whichever control sent it (floating bar, live activity,
+     * notification, in-app): (taskId, paused). A stop, end or run end clearing the pause is not a
+     * resume and does not report. Runs outside [lock] and before listeners.
+     */
+    private val onOwnerPause: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     enum class StopSource { USER, SCREEN_OFF, ENVIRONMENT }
 
@@ -130,7 +136,7 @@ class PhoneTasks(
 
     /** A committed lifecycle change. Publishing its captured snapshot is deliberately separate:
      * registry callers must release their admission lock before listeners/UI can run. */
-    internal class Change internal constructor(val snapshot: Snapshot)
+    internal class Change internal constructor(val snapshot: Snapshot, internal val resumed: Boolean = false)
 
     internal fun stopForOwner(owner: Owner, reason: String): Change? = synchronized(lock) {
         if (!currentLocked(owner)) return null
@@ -172,10 +178,13 @@ class PhoneTasks(
             if (active) lastCallAt = clock()
         }
         lock.notifyAll()
-        Change(snapshot())
+        Change(snapshot(), resumed = true)
     }
 
-    internal fun publish(change: Change) = fire(change.snapshot)
+    internal fun publish(change: Change) {
+        if (change.resumed) onOwnerPause(change.snapshot.id, false)
+        fire(change.snapshot)
+    }
 
     /** Commit a stop without listeners; callers publish only after their admission lock is released. */
     internal fun stopDeferred(reason: String, source: StopSource = StopSource.USER): Change = synchronized(lock) { stopLocked(reason, source = source) }
@@ -393,14 +402,20 @@ class PhoneTasks(
     }
 
     fun setPaused(value: Boolean) {
+        var changed = false
+        val id: Long
         synchronized(lock) {
-            if (paused == value) return
-            paused = value
-            // Resuming restarts the idle clock: the pause itself never counts as idle.
-            if (!value && active) lastCallAt = clock()
-            lock.notifyAll()
+            id = taskId
+            if (paused != value) {
+                paused = value
+                // Resuming restarts the idle clock: the pause itself never counts as idle.
+                if (!value && active) lastCallAt = clock()
+                lock.notifyAll()
+                changed = true
+            }
         }
-        fire()
+        onOwnerPause(id, value)
+        if (changed) fire()
     }
 
     /** Display controls retain their captured scope; listeners still run outside the lock. */
@@ -415,6 +430,9 @@ class PhoneTasks(
                 changed = true
             }
         }
+        // An accepted command reports even without a change: a run end may have cleared this
+        // task's pause while the person's link-wide pause still holds.
+        onOwnerPause(owner.taskId, value)
         if (changed) fire()
         return true
     }

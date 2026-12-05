@@ -33,6 +33,7 @@ class PhoneTaskSessions(
     private val screenRecoveryReady: () -> Boolean = { false },
     // Connection preparation precedes any new screen lease and runs outside registry/Tasks locks.
     private val prepareBackground: (Task, PhoneTasks.Owner) -> String? = { _, _ -> null },
+    // Every explicit pause/resume of a phone-link task, from any control. Runs outside registry/Tasks locks.
     private val onLinkPause: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     internal class SkillScope(val owner: PhoneTasks.Owner, val draftEpoch: Long, val launchEpoch: Long) {
@@ -208,8 +209,12 @@ class PhoneTaskSessions(
                 if (!reserve(key)) return Admission(null, epoch, CAPACITY_MESSAGE, startedAt = startedAt)
             }
             val task = entries.getOrPut(key) {
-                val tasks = PhoneTasks(clock = clock, idleMs = Long.MAX_VALUE, idSource = idSource)
-                Task(caller!!.sessionId, caller.runId, tasks, create(tasks, caller.sessionId))
+                // The pause is synced where it is committed, so the floating bar, live activity,
+                // notification and in-app controls all reach the standing grant the same way.
+                val link = caller!!.sessionId.startsWith(PHONE_LINK_SESSION)
+                val tasks = PhoneTasks(clock = clock, idleMs = Long.MAX_VALUE, idSource = idSource,
+                    onOwnerPause = { taskId, paused -> if (link) onLinkPause(taskId, paused) })
+                Task(caller.sessionId, caller.runId, tasks, create(tasks, caller.sessionId))
             }
             if (!blocked(task) && !task.closing) lastAdmitted[task.sessionId] = task
             task.pending++
@@ -804,15 +809,9 @@ class PhoneTaskSessions(
         changed()
     }
 
-    fun pause(task: Task, owner: PhoneTasks.Owner, paused: Boolean): Boolean {
-        if (!task.tasks.setPausedIfCurrent(owner, paused)) return false
-        publishLinkPause(task, owner.taskId, paused)
-        return true
-    }
-
-    private fun publishLinkPause(task: Task, taskId: Long, paused: Boolean) {
-        if (task.sessionId?.startsWith("phone-link:") == true) onLinkPause(taskId, paused)
-    }
+    /** The record's PhoneTasks reports the change to a phone link's standing grant. */
+    fun pause(task: Task, owner: PhoneTasks.Owner, paused: Boolean): Boolean =
+        task.tasks.setPausedIfCurrent(owner, paused)
 
     fun resume(task: Task, expected: PhoneTasks.Snapshot = task.tasks.snapshot()): Boolean {
         val changes = synchronized(lock) {
@@ -833,7 +832,6 @@ class PhoneTaskSessions(
             committed
         }
         changes.forEach { (record, change) -> record.tasks.publish(change) }
-        publishLinkPause(task, expected.id, false)
         changed()
         return true
     }
@@ -992,6 +990,8 @@ class PhoneTaskSessions(
         // l10n:keep agent resource admission
         private const val BACKGROUND_UNAVAILABLE = "后台屏当前无法接纳新任务，本次没有操作。请检查后台通道状态后重试。"
         private const val MAX_APPS_PER_SCOPE = 16
+        /** [PhoneLinkSession.Task.sessionId] prefix. */
+        private const val PHONE_LINK_SESSION = "phone-link:"
         // An implementation memory bound, not a measured throughput limit. Never evict a fence.
         const val MAX_RUNS_PER_LAUNCH = 256
         // l10n:keep agent lifecycle capacity result

@@ -49,6 +49,7 @@ class PhoneDisplaySelection {
                 task.runIfCurrent(owner) { paused = task.isPaused }
                 return paused
             }
+            // PhoneTasks itself reports this to a phone link's standing grant, as for every other control.
             override fun setPaused(paused: Boolean) = task.setPausedIfCurrent(owner, paused)
             override fun stop(reason: String) = stopOwner(task, owner, reason)
             override fun interject(text: String) = task.interjectIfCurrent(owner, text)
