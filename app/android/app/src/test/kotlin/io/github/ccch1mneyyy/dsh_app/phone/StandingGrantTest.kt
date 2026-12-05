@@ -170,7 +170,7 @@ class StandingGrantTest {
             "com.mipay.wallet",
             "com.miui.tsmclient",
             "com.xiaomi.account",
-            "com.finshell.wallet",
+            "com.finshell.wallet", "com.coloros.wallet",
             "com.heytap.usercenter",
             "com.oplus.account",
             "com.oplus.pay",
