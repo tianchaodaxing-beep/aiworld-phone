@@ -79,6 +79,22 @@ class PhoneTaskObservationsTest {
     }
     private fun owner(tasks: PhoneTasks) = (tasks.begin() as PhoneTasks.Begin.Go).owner
 
+    @Test fun revokedAuthorityClosesPhysicalAdmissionBeforeOwnerCleanup() {
+        val tasks = PhoneTasks()
+        val physical = Driver()
+        var authorityLive = true
+        val owner = owner(tasks)
+        val bound = PhoneTaskObservations(tasks) { authorityLive }.bind(physical, owner)
+        val action = PhoneAction.Key("s0", PhoneAction.GlobalKey.BACK)
+        assertTrue(bound.perform(action).ok)
+        authorityLive = false
+        assertTrue(tasks.isCurrent(owner))
+        assertFalse(checkNotNull(physical.capturedAllowed)())
+        assertFalse(checkNotNull(physical.capturedAdmission).invoke { error("Stopped gesture must not dispatch") })
+        assertThrows(InterruptedException::class.java) { bound.perform(action) }
+        assertEquals(1, physical.actions)
+    }
+
     @Test fun boundOpenPassesTheOriginalNativeIdentityAndRecordsOnlyItsReturnedScreen() {
         val tasks = PhoneTasks(); val physical = Driver()
         val bound = PhoneTaskObservations(tasks).bind(physical, owner(tasks))

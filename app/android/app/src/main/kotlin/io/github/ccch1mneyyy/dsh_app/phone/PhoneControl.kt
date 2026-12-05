@@ -297,7 +297,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             else external.live() && isEnabled() && !isLocked()
         // An SSH task has no in-app chat. Open the app itself from the approval notification.
         val gate = prompts.scoped(task, sessionId.takeIf { external == null }, ::canRun)
-        val observations = PhoneTaskObservations(task)
+        val observations = PhoneTaskObservations(task) {
+            external?.let { it.lease == null || it.live() } ?: true
+        }
         val env = object : PhoneEnv by this@PhoneControl {
             override fun enabled(): Boolean = canRun()
             override fun externalLink(): Boolean = external != null

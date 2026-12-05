@@ -1,17 +1,20 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
 /** Only ids actually returned to this task lifetime may be used by its model. No image is retained. */
-class PhoneTaskObservations(private val tasks: PhoneTasks) {
+class PhoneTaskObservations(
+    private val tasks: PhoneTasks,
+    private val authorityLive: () -> Boolean = { true },
+) {
     private data class Seen(val driver: PhoneDriver, val id: String, val owner: PhoneTasks.Owner)
     private val seen = mutableMapOf<PhoneScreen, Seen>()
 
     fun bind(driver: PhoneDriver, owner: PhoneTasks.Owner): PhoneDriver = object : PhoneDriver by driver {
         private fun current() {
-            if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted) throw InterruptedException()
+            if (!authorityLive() || !tasks.isCurrent(owner) || Thread.currentThread().isInterrupted) throw InterruptedException()
         }
         private fun taskAllowed(): Boolean {
             var accepted = false
-            tasks.runIfCurrent(owner) { accepted = !tasks.isPaused }
+            tasks.runIfCurrent(owner) { accepted = authorityLive() && !tasks.isPaused }
             return accepted
         }
         private fun owns(id: String): Boolean {
@@ -26,7 +29,7 @@ class PhoneTaskObservations(private val tasks: PhoneTasks) {
             return matched
         }
         private fun remember(snapshot: ScreenSnapshot): ScreenSnapshot {
-            if (Thread.currentThread().isInterrupted) throw InterruptedException()
+            current()
             // Same order as reads: Tasks -> observation ledger, with owner check and write together.
             if (!tasks.runIfCurrent(owner) {
                 synchronized(seen) {
@@ -159,7 +162,7 @@ class PhoneTaskObservations(private val tasks: PhoneTasks) {
                 result(driver.perform(action, { taskAllowed() && allowed() }, { claim ->
                     var committed = false
                     tasks.runIfCurrent(owner) {
-                        if (!tasks.isPaused && allowed())
+                        if (authorityLive() && !tasks.isPaused && allowed())
                             committed = coordinateAdmission?.invoke(claim) ?: claim()
                     }
                     committed
