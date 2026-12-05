@@ -13352,6 +13352,57 @@ class L10nEn extends L10n {
   String get nearbyChange => 'Change';
 
   @override
+  String get pcViewTitle => 'PC conversations';
+
+  @override
+  String get pcViewEntryHint =>
+      'See and message the PC\'s AIWorld threads from this phone';
+
+  @override
+  String get pcViewScan => 'Scan to pair';
+
+  @override
+  String get pcViewReconnect => 'Reconnect';
+
+  @override
+  String get pcViewOff => 'Off';
+
+  @override
+  String get pcViewConnecting => 'Connecting to the PC';
+
+  @override
+  String get pcViewReady => 'Connected to the PC';
+
+  @override
+  String get pcViewUnreachable =>
+      'The PC is not on the relay: it may be off or asleep, and the Hong Kong relay is off from 05:03 to 06:00 every day';
+
+  @override
+  String get pcViewRetrying => 'Connection lost, reconnecting';
+
+  @override
+  String get pcViewIdle => 'Disconnected after 10 idle minutes';
+
+  @override
+  String get pcViewConfiguration =>
+      'First fill in the relay address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH';
+
+  @override
+  String get pcViewFingerprint =>
+      'The relay\'s host fingerprint does not match; stopped';
+
+  @override
+  String get pcViewScanHint =>
+      'First time: double-click Phone pairing on the PC desktop, then tap scan at the top right';
+
+  @override
+  String get pcViewBadCode => 'This is not an AIWorld pairing code';
+
+  @override
+  String get pcViewCameraFailed =>
+      'The camera is unavailable; allow camera access for this app in system settings';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override

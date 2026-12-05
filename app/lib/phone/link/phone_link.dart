@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../remote/ssh/ssh_host_config.dart';
 import '../../remote/ssh/ssh_transport.dart';
 import '../../secrets/secure_storage.dart';
+import '../pc_view/pc_view_link.dart';
 import 'phone_link_protocol.dart';
 
 enum PhoneLinkStatus { off, connecting, online, retrying, screenLocked, idle, configuration, fingerprint }
@@ -199,6 +200,33 @@ class PhoneLink extends ChangeNotifier {
     }
     publicKey = '${identity.type} ${base64Encode(identity.toPublicKey().encode())} aiworld-phone';
     return pem;
+  }
+
+  /// 电脑对话's own SSH login to the relay: this link's key and saved host
+  /// fingerprint, separate from the phone tools' connection.
+  Future<SshTransport> connectRelay() async {
+    await start();
+    final settings = config;
+    if (!settings.valid) throw const PcViewNotConfigured();
+    final pem = await (_makingKey ??= _loadOrCreatePrivateKey().whenComplete(() => _makingKey = null));
+    var mismatch = false;
+    try {
+      return await DartSshTransport.connect(
+        SshConnectParams(
+          host: settings.host,
+          port: settings.sshPort,
+          username: settings.user,
+          auth: SshAuthMethod.privateKey,
+          secrets: SshSecrets(privateKey: pem),
+          compression: false,
+          connectTimeout: const Duration(seconds: 10),
+        ),
+        (key) => !(mismatch = key.fingerprint != settings.fingerprint),
+      );
+    } on Object {
+      if (mismatch) throw const PcViewFingerprintMismatch();
+      rethrow;
+    }
   }
 
   static Uint8List _randomBytes(int length) {

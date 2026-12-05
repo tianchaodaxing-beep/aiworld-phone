@@ -23484,6 +23484,96 @@ abstract class L10n {
   /// **'更换'**
   String get nearbyChange;
 
+  /// No description provided for @pcViewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑对话'**
+  String get pcViewTitle;
+
+  /// No description provided for @pcViewEntryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在手机上看电脑 AI世界的对话、发指令'**
+  String get pcViewEntryHint;
+
+  /// No description provided for @pcViewScan.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码配对'**
+  String get pcViewScan;
+
+  /// No description provided for @pcViewReconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新连接'**
+  String get pcViewReconnect;
+
+  /// No description provided for @pcViewOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get pcViewOff;
+
+  /// No description provided for @pcViewConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接电脑'**
+  String get pcViewConnecting;
+
+  /// No description provided for @pcViewReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连上电脑'**
+  String get pcViewReady;
+
+  /// No description provided for @pcViewUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑没连上中转机：电脑可能关机或睡眠，香港中转机每天 05:03 到 06:00 也会关机'**
+  String get pcViewUnreachable;
+
+  /// No description provided for @pcViewRetrying.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接断了，正在重连'**
+  String get pcViewRetrying;
+
+  /// No description provided for @pcViewIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'10 分钟没用，已断开'**
+  String get pcViewIdle;
+
+  /// No description provided for @pcViewConfiguration.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在「连接 AI世界（经香港中转）」里填好中转机地址、用户名和主机指纹'**
+  String get pcViewConfiguration;
+
+  /// No description provided for @pcViewFingerprint.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转机指纹对不上，已停止连接'**
+  String get pcViewFingerprint;
+
+  /// No description provided for @pcViewScanHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次用：在电脑桌面双击「手机配对」，再点右上角扫码'**
+  String get pcViewScanHint;
+
+  /// No description provided for @pcViewBadCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是 AI世界的配对二维码'**
+  String get pcViewBadCode;
+
+  /// No description provided for @pcViewCameraFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'相机打不开，请在系统设置里允许本 App 使用相机'**
+  String get pcViewCameraFailed;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:

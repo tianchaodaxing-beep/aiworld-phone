@@ -12644,6 +12644,52 @@ class L10nZh extends L10n {
   String get nearbyChange => '更换';
 
   @override
+  String get pcViewTitle => '电脑对话';
+
+  @override
+  String get pcViewEntryHint => '在手机上看电脑 AI世界的对话、发指令';
+
+  @override
+  String get pcViewScan => '扫码配对';
+
+  @override
+  String get pcViewReconnect => '重新连接';
+
+  @override
+  String get pcViewOff => '已关闭';
+
+  @override
+  String get pcViewConnecting => '正在连接电脑';
+
+  @override
+  String get pcViewReady => '已连上电脑';
+
+  @override
+  String get pcViewUnreachable =>
+      '电脑没连上中转机：电脑可能关机或睡眠，香港中转机每天 05:03 到 06:00 也会关机';
+
+  @override
+  String get pcViewRetrying => '连接断了，正在重连';
+
+  @override
+  String get pcViewIdle => '10 分钟没用，已断开';
+
+  @override
+  String get pcViewConfiguration => '先在「连接 AI世界（经香港中转）」里填好中转机地址、用户名和主机指纹';
+
+  @override
+  String get pcViewFingerprint => '中转机指纹对不上，已停止连接';
+
+  @override
+  String get pcViewScanHint => '第一次用：在电脑桌面双击「手机配对」，再点右上角扫码';
+
+  @override
+  String get pcViewBadCode => '这不是 AI世界的配对二维码';
+
+  @override
+  String get pcViewCameraFailed => '相机打不开，请在系统设置里允许本 App 使用相机';
+
+  @override
   String get performanceTitle => '性能';
 
   @override

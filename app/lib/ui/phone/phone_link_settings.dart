@@ -9,6 +9,7 @@ import '../../phone/link/phone_link.dart';
 import '../../state/update_state.dart';
 import '../share/qr_code.dart';
 import '../theme/app_icons.dart';
+import 'pc_view_page.dart';
 
 /// Keeps the connector alive across settings and chat routes.
 class PhoneLinkHost extends ConsumerStatefulWidget {
@@ -222,6 +223,16 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                     title: Text(l10n.standingGrantAudit),
                     trailing: const Icon(AppIcons.disclosure),
                     onTap: _busy ? null : () => unawaited(_action(_link.showStandingAudit)),
+                  ),
+                  ListTile(
+                    title: Text(l10n.pcViewTitle),
+                    subtitle: Text(l10n.pcViewEntryHint),
+                    trailing: const Icon(AppIcons.disclosure),
+                    onTap: _busy
+                        ? null
+                        : () => unawaited(
+                            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PcViewPage())),
+                          ),
                   ),
                   _field(_host, l10n.phoneLinkHost),
                   _field(_sshPort, l10n.phoneLinkSshPort, number: true),
