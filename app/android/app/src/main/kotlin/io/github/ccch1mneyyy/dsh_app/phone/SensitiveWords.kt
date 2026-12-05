@@ -14,6 +14,14 @@ object SensitiveWords {
         "结算", "結算", "确认收货", "確認收貨", "提现", "提現", "取现", "充值", "儲值", "转发", "轉發",
         // l10n:keep external UI matcher
         "汇款", "匯款", "打款", "划转", "劃轉", "收款", "扣款", "出金", "入金", "退款", "还款", "续费", "續費", "绑卡",
+        // Spending in one tap: tips, gifts, bills, subscriptions, credit, donations.
+        // l10n:keep external UI matcher
+        "开通", "開通", "打赏", "打賞", "赞赏", "讚賞", "贊賞", "送礼", "送禮", "赠送", "贈送", "送出", "缴费", "繳費", "交费", "交費",
+        // l10n:keep external UI matcher
+        "订阅", "訂閱", "兑换", "兌換", "借款", "贷款", "貸款", "捐款", "捐赠", "捐贈", "投币", "投幣", "抢购", "搶購",
+        // Content that goes out to other people.
+        // l10n:keep external UI matcher
+        "分享", "评论", "評論", "回复", "回覆", "回復", "发表", "發表", "留言", "邀请", "邀請",
         // l10n:keep external UI matcher
         "删除", "清空", "卸载", "注销", "退出登录", "授权", "同意", "拨打",
     )
@@ -26,6 +34,8 @@ object SensitiveWords {
         "settle", "settlement", "withdraw", "withdrawal", "recharge", "forward",
         "confirmreceipt", "confirmdelivery", "confirmreceived", "topup", "cashout",
         "remit", "remittance", "payout", "deposit", "refund", "repay", "repayment", "renewal", "autopay", "bindcard",
+        "subscribe", "activate", "donate", "donation", "gift", "sendgift", "redeem", "borrow", "loan", "dashang", "kaitong", "jiaofei",
+        "share", "reply", "comment", "repost", "retweet", "invite", "fenxiang", "pinglun",
     )
 
     /** English control labels use word boundaries: "buy" must not match "buyer". */
@@ -34,6 +44,9 @@ object SensitiveWords {
         "check out", "confirm receipt", "confirm delivery", "confirm received", "mark as received",
         "accept delivery", "top up", "top-up", "add funds", "cash out", "cash-out", "cash withdrawal",
         "pay out", "wire funds", "wire money", "renew subscription", "auto pay", "link card", "add payment method",
+        // "tip" stays out of the id words: `tv_tip` is a hint label far more often than a payment.
+        "tip", "send tip", "leave a tip", "send a gift", "pay bill", "start subscription", "free trial", "auto-renew",
+        "auto renew", "upgrade now", "place bid",
     )).map { word -> word to wholeWords(word) }
 
     private fun wholeWords(word: String): Regex = Regex(

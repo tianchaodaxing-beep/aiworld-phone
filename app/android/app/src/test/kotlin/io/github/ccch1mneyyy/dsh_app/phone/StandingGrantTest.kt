@@ -211,6 +211,32 @@ class StandingGrantTest {
             "example.app", "Example") is SafetyGate.Verdict.Standing)
     }
 
+    @Test fun spendingAndOutgoingContentControlsStillRequireConfirmationUnderStandingGrant() {
+        val gate = gate()
+        val button = TargetInfo("s1", 1, "button", "Open", "example.app", "Example", false, false, false)
+        for (label in listOf("开通会员", "開通", "打赏", "打賞", "赞赏", "送礼物", "赠送", "送出", "缴费", "繳費", "交费",
+            "订阅", "訂閱", "兑换", "兌換", "借款", "贷款", "捐款", "投币", "立即抢购",
+            "分享", "评论", "評論", "回复", "回覆", "发表", "發表", "留言", "邀请好友",
+            "Share", "Reply", "Comment", "Subscribe", "Activate", "Donate", "Gift", "Send a gift", "Redeem",
+            "Borrow", "Loan", "Tip", "Leave a tip", "Repost", "Invite", "Pay bill", "Start free trial",
+            "Turn on auto-renew", "Upgrade now", "Place bid")) {
+            assertTrue(label, gate.checkWrite(WriteKind.TAP, button.copy(label = label),
+                "example.app", "Example") is SafetyGate.Verdict.Confirm)
+        }
+        for (viewId in listOf("btn_share", "replyButton", "iv_comment", "btnSubscribe", "donate", "iv_gift", "send_gift",
+            "redeemCode", "btn_borrow", "loanApply", "btn_dashang", "kaitong_vip", "btn_invite", "fenxiang")) {
+            assertTrue(viewId, gate.checkWrite(WriteKind.TAP, button.copy(viewId = "example.app:id/$viewId"),
+                "example.app", "Example") is SafetyGate.Verdict.Confirm)
+        }
+        // Whole words only, and a hint label's id is not a payment.
+        for (label in listOf("Tips and tricks", "Shared folder", "Commentary", "Gifted students", "Loaner car")) {
+            assertTrue(label, gate.checkWrite(WriteKind.TAP, button.copy(label = label),
+                "example.app", "Example") is SafetyGate.Verdict.Standing)
+        }
+        assertTrue(gate.checkWrite(WriteKind.TAP, button.copy(viewId = "example.app:id/tv_tip"),
+            "example.app", "Example") is SafetyGate.Verdict.Standing)
+    }
+
     @Test fun secretsAndSystemPagesStayBlockedAndSubmitKeepsAnIndependentPrompt() {
         val gate = gate()
         val field = TargetInfo("s1", 1, "field", "Event title", "example.app", "Example", false, false, true)
