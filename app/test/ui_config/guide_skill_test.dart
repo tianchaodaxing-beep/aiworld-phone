@@ -144,6 +144,8 @@ void main() {
       expect(isManagedUiSkill(harmony.skillMd), isTrue);
       expect(harmony.files['zh/04-phone-control.md'], startsWith('# 系统操作'));
       expect(harmony.files['en/04-phone-control.md'], startsWith('# System actions'));
+      expect(harmony.files['zh/04a-standing-grant.md'], contains('[系统操作](04-phone-control.md)'));
+      expect(harmony.files['en/04a-standing-grant.md'], contains('[System actions](04-phone-control.md)'));
       expect(harmony.files['zh/09-appearance.md'], isNot(contains('跟随壁纸')));
       expect(harmony.files['en/09-appearance.md'], isNot(contains('Use wallpaper colors')));
       expect(harmony.skillMd, contains('dshgo://open/system-actions'));
