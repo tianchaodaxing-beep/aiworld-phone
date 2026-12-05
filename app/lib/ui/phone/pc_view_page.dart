@@ -52,10 +52,15 @@ class PcViewPage extends ConsumerStatefulWidget {
 class _PcViewPageState extends ConsumerState<PcViewPage> {
   late final PcViewLink _link;
   late final AppLifecycleListener _lifecycle;
-  late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_rebuildView()));
+  // A dead renderer runs no scripts and its view may not be used any more,
+  // so that view is only dropped, never blanked.
+  late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_rebuildView(blank: false)));
   WebViewController? _controller;
   Future<WebViewController?>? _creating;
   int? _loadedPort;
+
+  /// Counts retired views; a view set up across a retirement is discarded.
+  int _epoch = 0;
 
   @override
   void initState() {
@@ -107,10 +112,20 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   Future<WebViewController?> _view() {
     final controller = _controller;
     if (controller != null) return Future.value(controller);
-    return _creating ??= _createController().whenComplete(() => _creating = null);
+    final pending = _creating;
+    if (pending != null) return pending;
+    final next = _createController();
+    _creating = next;
+    void done() {
+      if (identical(_creating, next)) _creating = null;
+    }
+
+    unawaited(next.then<void>((_) => done(), onError: (Object _) => done()));
+    return next;
   }
 
   Future<WebViewController?> _createController() async {
+    final epoch = _epoch;
     final controller = WebViewController();
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     await controller.setNavigationDelegate(
@@ -149,8 +164,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     if (mounted && _link.open) {
       await _guard.attach(controller, dark: Theme.of(context).brightness == Brightness.dark, textZoom: 100);
     }
-    if (!mounted || !_link.open) {
-      // The listener closed during setup: this view must not load anything.
+    if (!mounted || !_link.open || epoch != _epoch) {
+      // The listener closed or the page was retired during setup (its guard
+      // subscription went with it): this view must not load anything.
       WebViewGuard.release(controller);
       return null;
     }
@@ -161,12 +177,14 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   /// Blanks the WebView at once, so its scripts stop sending requests, and
   /// destroys it once no frame shows it: a hidden app may draw no frame for a
   /// long time.
-  void _retireView({bool rebuild = true}) {
+  void _retireView({bool rebuild = true, bool blank = true}) {
     final controller = _controller;
     _controller = null;
+    _creating = null;
+    _epoch++;
     _loadedPort = null;
     _guard.dispose();
-    if (controller != null) {
+    if (blank && controller != null) {
       unawaited(controller.loadHtmlString('<!doctype html><title></title>').catchError((Object _) {}));
     }
     WebViewGuard.release(controller);
@@ -174,8 +192,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   }
 
   /// The renderer died or the page left the listener: a fresh view, same link.
-  Future<void> _rebuildView() async {
-    _retireView();
+  Future<void> _rebuildView({bool blank = true}) async {
+    _retireView(blank: blank);
     await _open();
   }
 
