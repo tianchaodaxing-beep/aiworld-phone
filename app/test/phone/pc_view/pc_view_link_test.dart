@@ -150,8 +150,18 @@ void main() {
         'javascript:alert(1)',
         'intent://scan/#Intent;scheme=zxing;end',
         'not a url',
+        'http://user@127.0.0.1:3773/',
+        'http://127.0.0.1/',
       ]) {
         expect(pcViewAllows(url, 3773), isFalse, reason: url);
+      }
+    });
+
+    test('only web pages go to the phone browser', () {
+      expect(pcViewOpensOutside('https://example.com/a'), isTrue);
+      expect(pcViewOpensOutside('http://example.com/'), isTrue);
+      for (final url in ['javascript:alert(1)', 'intent://scan/#Intent;end', 'file:///sdcard/a', 'tel:123', 'https://']) {
+        expect(pcViewOpensOutside(url), isFalse, reason: url);
       }
     });
   });
@@ -159,7 +169,7 @@ void main() {
   group('PcViewLink', () {
     test('pipes a phone connection to the relay port where the PC tunnel ends', () async {
       final relay = _Relay();
-      final link = PcViewLink(() async => relay, preferredPort: 0);
+      final link = PcViewLink(() async => relay);
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.ready);
@@ -169,7 +179,7 @@ void main() {
     });
 
     test('says the PC is unreachable when nothing listens on the relay', () async {
-      final link = PcViewLink(() async => _Relay(refuse: true), preferredPort: 0);
+      final link = PcViewLink(() async => _Relay(refuse: true));
       addTearDown(link.dispose);
       await link.start();
       final socket = await Socket.connect(InternetAddress.loopbackIPv4, link.port!);
@@ -180,7 +190,7 @@ void main() {
 
     test('closes the listener after the idle time', () async {
       final relay = _Relay();
-      final link = PcViewLink(() async => relay, preferredPort: 0, idleTime: const Duration(milliseconds: 300));
+      final link = PcViewLink(() async => relay, idleTime: const Duration(milliseconds: 300));
       addTearDown(link.dispose);
       await link.start();
       final port = link.port!;
@@ -192,7 +202,7 @@ void main() {
 
     test('stop closes the listener and the relay login', () async {
       final relay = _Relay();
-      final link = PcViewLink(() async => relay, preferredPort: 0);
+      final link = PcViewLink(() async => relay);
       addTearDown(link.dispose);
       await link.start();
       final port = link.port!;
@@ -203,14 +213,14 @@ void main() {
     });
 
     test('asks for the relay settings when the phone link has none', () async {
-      final link = PcViewLink(() async => throw const PcViewNotConfigured(), preferredPort: 0);
+      final link = PcViewLink(() async => throw const PcViewNotConfigured());
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.configuration);
     });
 
     test('stops on a changed relay fingerprint', () async {
-      final link = PcViewLink(() async => throw const PcViewFingerprintMismatch(), preferredPort: 0);
+      final link = PcViewLink(() async => throw const PcViewFingerprintMismatch());
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.fingerprint);
@@ -218,7 +228,7 @@ void main() {
 
     test('reconnects after the relay drops', () async {
       final relays = <_Relay>[];
-      final link = PcViewLink(() async => relays.last, preferredPort: 0);
+      final link = PcViewLink(() async => relays.last);
       addTearDown(link.dispose);
       relays.add(_Relay());
       await link.start();
@@ -238,12 +248,106 @@ void main() {
         calls++;
         if (calls == 1) throw const SocketException('relay down');
         return relay;
-      }, preferredPort: 0);
+      });
       addTearDown(link.dispose);
       await link.start();
       expect(link.status, PcViewStatus.retrying);
       await _until(() => link.status == PcViewStatus.ready);
       expect(calls, 2);
+    });
+
+    test('takes a random port, not the PC server port', () async {
+      final link = PcViewLink(() async => _Relay());
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.port, isNot(anyOf(isNull, 0)));
+    });
+
+    test('traffic alone does not keep the link open; touches do', () async {
+      final relay = _Relay();
+      final link = PcViewLink(() async => relay, idleTime: const Duration(milliseconds: 400));
+      addTearDown(link.dispose);
+      await link.start();
+      for (var i = 0; i < 6; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        link.touch();
+      }
+      expect(link.open, isTrue);
+      final port = link.port!;
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, port);
+      addTearDown(socket.destroy);
+      unawaited(socket.done.then<void>((_) {}, onError: (Object _) {}));
+      var echoed = 0;
+      final echoes = socket.listen((_) => echoed++, onError: (Object _) {}, cancelOnError: true);
+      addTearDown(echoes.cancel);
+      final talking = Timer.periodic(const Duration(milliseconds: 50), (_) => socket.add(utf8.encode('ping')));
+      addTearDown(talking.cancel);
+      await _until(() => link.status == PcViewStatus.idle);
+      talking.cancel();
+      expect(echoed, greaterThan(0));
+      expect(link.open, isFalse);
+    });
+
+    test('a refused key stops without retrying', () async {
+      var calls = 0;
+      final link = PcViewLink(() async {
+        calls++;
+        throw const PcViewLoginRefused();
+      });
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.status, PcViewStatus.refused);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(calls, 1);
+      expect(link.status, PcViewStatus.refused);
+    });
+
+    test('connections during one failed login count as one attempt', () async {
+      var calls = 0;
+      final first = Completer<SshTransport>();
+      final relay = _Relay();
+      final link = PcViewLink(() {
+        calls++;
+        return calls == 1 ? first.future : Future.value(relay);
+      });
+      addTearDown(link.dispose);
+      unawaited(link.start());
+      await _until(() => link.port != null);
+      final sockets = [for (var i = 0; i < 5; i++) await Socket.connect(InternetAddress.loopbackIPv4, link.port!)];
+      addTearDown(() {
+        for (final socket in sockets) {
+          socket.destroy();
+        }
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      first.completeError(const SocketException('relay down'));
+      await _until(() => link.status == PcViewStatus.retrying);
+      expect(calls, 1);
+      // One failure waits 1 s; five counted failures would wait 32 s.
+      await _until(() => link.status == PcViewStatus.ready);
+      expect(calls, 2);
+    });
+
+    test('a login from before stop never closes the new one', () async {
+      final old = Completer<SshTransport>();
+      final oldRelay = _Relay();
+      final newRelay = _Relay();
+      var calls = 0;
+      final link = PcViewLink(() {
+        calls++;
+        return calls == 1 ? old.future : Future.value(newRelay);
+      });
+      addTearDown(link.dispose);
+      unawaited(link.start());
+      await _until(() => calls == 1);
+      await link.stop();
+      await link.start();
+      expect(link.status, PcViewStatus.ready);
+      old.complete(oldRelay);
+      await _until(() => oldRelay.closed);
+      expect(newRelay.closed, isFalse);
+      expect(link.status, PcViewStatus.ready);
+      expect(await _roundTrip(link.port!, 'still'), 'still');
     });
   });
 }

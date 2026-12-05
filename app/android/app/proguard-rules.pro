@@ -26,3 +26,7 @@
 -dontwarn org.bouncycastle.**
 -keep class org.conscrypt.** { *; }
 -keep class io.github.muntashirakon.adb.** { *; }
+
+# 电脑对话's pairing scanner starts ML Kit by name (mlkit/MlKitRuntime.kt), since the
+# start-up provider is removed in AndroidManifest.xml.
+-keep class com.google.mlkit.common.MlKit { public static void initialize(android.content.Context); }

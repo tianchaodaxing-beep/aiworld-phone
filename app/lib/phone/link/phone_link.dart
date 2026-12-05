@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../remote/link_status.dart';
 import '../../remote/ssh/ssh_host_config.dart';
 import '../../remote/ssh/ssh_transport.dart';
 import '../../secrets/secure_storage.dart';
@@ -223,6 +224,13 @@ class PhoneLink extends ChangeNotifier {
         ),
         (key) => !(mismatch = key.fingerprint != settings.fingerprint),
       );
+    } on HostLinkError catch (error) {
+      if (mismatch) throw const PcViewFingerprintMismatch();
+      // The relay turned this phone's key away: retrying would only repeat it.
+      if (error.kind == HostLinkErrorKind.authFailed || error.kind == HostLinkErrorKind.badPrivateKey) {
+        throw const PcViewLoginRefused();
+      }
+      rethrow;
     } on Object {
       if (mismatch) throw const PcViewFingerprintMismatch();
       rethrow;

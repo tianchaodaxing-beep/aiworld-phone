@@ -217,6 +217,24 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "initializePairingScanner" -> result.error("disabled", "Remote pairing is disabled", null)
+                // 电脑对话 scans the PC's pairing code; Remote pairing above stays off.
+                "initializePcViewScanner" -> {
+                    try {
+                        io.github.ccch1mneyyy.dsh_app.mlkit.MlKitRuntime.initialize(applicationContext)
+                        result.success(null)
+                    } catch (_: Throwable) {
+                        result.error("scanner_initialization_failed", "The barcode scanner could not be initialized", null)
+                    }
+                }
+                // Keeps a window holding a one-time pairing code out of screenshots and recents.
+                "setSecureScreen" -> {
+                    if (call.arguments as? Boolean == true) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(null)
+                }
                 // A browser sign-in finished (a Custom Tab on top of this task): clearing down
                 // to this activity closes the tab and shows the app again.
                 // 设置 → 性能 → 刷新率: auto | max | system, and whether Flutter is drawing.

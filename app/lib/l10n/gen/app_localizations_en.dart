@@ -13392,6 +13392,10 @@ class L10nEn extends L10n {
       'The relay\'s host fingerprint does not match; stopped';
 
   @override
+  String get pcViewRefused =>
+      'The Hong Kong relay refused this phone\'s key, so the connection stopped: check 连接 AI世界 (via Hong Kong relay)';
+
+  @override
   String get pcViewScanHint =>
       'First time: double-click Phone pairing on the PC desktop, then tap scan at the top right';
 

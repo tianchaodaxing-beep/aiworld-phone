@@ -6,11 +6,14 @@
 // server (127.0.0.1:3773), so neither the PC nor the phone opens a port to any
 // network. pandao chose this route on 2026-12-06 (Q-20261206-027, A).
 //
-// The listener takes 127.0.0.1:3773 when it is free, so the page's origin and
-// its session cookie name match the PC's own. Any app on the phone can reach a
-// loopback port; the AIWorld server still asks every request for the session
-// cookie that only this app's WebView holds. The listener lives only while the
-// page is shown, and closes after [PcViewLink.idleTime] without traffic.
+// The listener takes a new random loopback port each time it opens, so no
+// other app can wait on a known port for the page's requests. Any app on the
+// phone can still reach the open port; the AIWorld server asks every request
+// for the session cookie that only this app's WebView holds, and turns away
+// requests from any other origin. The listener lives only while the page is
+// shown, and closes after [PcViewLink.idleTime] without a touch on the page;
+// the page drops its WebView whenever the listener closes, so nothing keeps
+// sending the cookie to a port that is no longer ours.
 //
 // Nothing here reads, logs or keeps a pairing token: the page hands the token
 // straight to the WebView, and AIWorld's own pairing page trades it for a
@@ -27,14 +30,12 @@ import '../../remote/ssh/ssh_transport.dart';
 /// The relay's loopback port where the PC's reverse tunnel ends.
 const pcViewRelayPort = 22411;
 
-/// The PC's AIWorld port; the phone listens on the same number when it can.
-const pcViewPreferredPort = 3773;
-
-enum PcViewStatus { off, connecting, ready, unreachable, retrying, idle, configuration, fingerprint }
+enum PcViewStatus { off, connecting, ready, unreachable, retrying, idle, configuration, fingerprint, refused }
 
 /// Opens one authenticated SSH connection to the relay. Throws
 /// [PcViewFingerprintMismatch] when the relay's host key is not the saved one,
-/// and [PcViewNotConfigured] when the phone link has no complete relay settings.
+/// [PcViewLoginRefused] when the relay turns the phone's key away, and
+/// [PcViewNotConfigured] when the phone link has no complete relay settings.
 typedef PcViewConnect = Future<SshTransport> Function();
 
 class PcViewNotConfigured implements Exception {
@@ -43,6 +44,10 @@ class PcViewNotConfigured implements Exception {
 
 class PcViewFingerprintMismatch implements Exception {
   const PcViewFingerprintMismatch();
+}
+
+class PcViewLoginRefused implements Exception {
+  const PcViewLoginRefused();
 }
 
 /// The pairing token in what the PC's 「手机配对」 window shows: the pairing URL
@@ -81,27 +86,33 @@ Uri pcViewPairUri(int port, String token) => Uri(
 /// The page's start, on the phone's listener.
 Uri pcViewHomeUri(int port) => Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/');
 
-/// Only the phone's own listener: no other host, port or scheme.
+/// Only the phone's own listener: no other host, port, scheme or user info.
 bool pcViewAllows(String url, int port) {
   final uri = Uri.tryParse(url);
   if (uri == null) return false;
-  return (uri.scheme == 'http' || uri.scheme == 'ws') && uri.host == '127.0.0.1' && uri.port == port;
+  return (uri.scheme == 'http' || uri.scheme == 'ws') &&
+      uri.host == '127.0.0.1' &&
+      uri.userInfo.isEmpty &&
+      uri.hasPort &&
+      uri.port == port;
+}
+
+/// A link the page may hand to the phone's browser: web pages only.
+bool pcViewOpensOutside(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
 }
 
 class PcViewLink extends ChangeNotifier {
   PcViewLink(
     this._connect, {
     this.relayPort = pcViewRelayPort,
-    this.preferredPort = pcViewPreferredPort,
     this.idleTime = const Duration(minutes: 10),
     this.pingEvery = const Duration(seconds: 20),
   });
 
   final PcViewConnect _connect;
   final int relayPort;
-
-  /// 0 picks any free port (tests).
-  final int preferredPort;
   final Duration idleTime;
   final Duration pingEvery;
 
@@ -114,8 +125,9 @@ class PcViewLink extends ChangeNotifier {
   int _attempt = 0;
   bool _disposed = false;
   ServerSocket? _server;
+  Future<ServerSocket?>? _binding;
   SshTransport? _ssh;
-  Future<SshTransport>? _connecting;
+  Future<SshTransport?>? _connecting;
   StreamSubscription<Socket>? _accepting;
   Timer? _idle;
   Timer? _retry;
@@ -127,54 +139,75 @@ class PcViewLink extends ChangeNotifier {
   /// Opens the listener and the relay login. Safe to call again while open.
   Future<void> start() async {
     if (_disposed) return;
-    if (_server == null) {
-      final generation = ++_generation;
-      final ServerSocket server;
-      try {
-        server = await _bind();
-      } on SocketException {
-        _setStatus(PcViewStatus.configuration);
-        return;
-      }
-      if (generation != _generation || _disposed) {
-        await server.close();
-        return;
-      }
-      _server = server;
-      port = server.port;
-      _accepting = server.listen((socket) => unawaited(_serve(socket, _generation)));
-    }
-    _touch(_generation);
+    if (_server == null && await (_binding ??= _bind().whenComplete(() => _binding = null)) == null) return;
+    touch();
     await _login(_generation);
   }
 
-  Future<ServerSocket> _bind() async {
+  Future<ServerSocket?> _bind() async {
+    final generation = ++_generation;
+    final ServerSocket server;
     try {
-      return await ServerSocket.bind(InternetAddress.loopbackIPv4, preferredPort);
+      server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     } on SocketException {
-      if (preferredPort == 0) rethrow;
-      return ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      _setStatus(PcViewStatus.configuration);
+      return null;
     }
+    if (generation != _generation || _disposed) {
+      await server.close();
+      return null;
+    }
+    _server = server;
+    port = server.port;
+    _accepting = server.listen((socket) => unawaited(_serve(socket, generation)));
+    return server;
   }
 
-  Future<SshTransport?> _login(int generation) async {
-    if (_ssh case final ssh? when !ssh.isClosed) return ssh;
+  /// A touch on the page: keeps the listener open for another [idleTime].
+  void touch() {
+    if (_server == null) return;
+    final generation = _generation;
+    _idle?.cancel();
+    _idle = Timer(idleTime, () {
+      if (generation == _generation) unawaited(stop(PcViewStatus.idle));
+    });
+  }
+
+  /// The relay login for [generation]; every caller of one generation shares
+  /// one attempt, and only that attempt reacts to its failure.
+  Future<SshTransport?> _login(int generation) {
+    if (_ssh case final ssh? when !ssh.isClosed) return Future.value(ssh);
+    // While a retry waits, connections are turned away rather than each
+    // starting a login of its own; the retry timer makes the next attempt.
+    if (generation != _generation || (_retry?.isActive ?? false)) return Future.value();
+    final pending = _connecting;
+    if (pending != null) return pending;
+    final attempt = _establish(generation);
+    _connecting = attempt;
+    unawaited(attempt.whenComplete(() {
+      if (identical(_connecting, attempt)) _connecting = null;
+    }));
+    return attempt;
+  }
+
+  Future<SshTransport?> _establish(int generation) async {
     _setStatus(_attempt == 0 ? PcViewStatus.connecting : PcViewStatus.retrying);
     final SshTransport ssh;
     try {
-      ssh = await (_connecting ??= _connect().whenComplete(() => _connecting = null));
+      ssh = await _connect();
     } on PcViewNotConfigured {
       if (generation == _generation) _setStatus(PcViewStatus.configuration);
       return null;
     } on PcViewFingerprintMismatch {
       if (generation == _generation) _setStatus(PcViewStatus.fingerprint);
       return null;
+    } on PcViewLoginRefused {
+      if (generation == _generation) _setStatus(PcViewStatus.refused);
+      return null;
     } on Object {
       _lost(generation);
       return null;
     }
-    // Several sockets can wait on the same login; only the first takes it over.
-    if (identical(_ssh, ssh)) return ssh;
     if (generation != _generation || _disposed || _server == null) {
       ssh.close();
       return null;
@@ -208,13 +241,12 @@ class PcViewLink extends ChangeNotifier {
         await ssh.ping(timeout: const Duration(seconds: 8));
         _schedulePing(ssh, generation);
       } on Object {
-        _lost(generation);
+        if (identical(_ssh, ssh)) _lost(generation);
       }
     });
   }
 
   Future<void> _serve(Socket socket, int generation) async {
-    _touch(generation);
     final ssh = await _login(generation);
     if (ssh == null || generation != _generation) {
       socket.destroy();
@@ -230,7 +262,7 @@ class PcViewLink extends ChangeNotifier {
       return;
     } on Object {
       socket.destroy();
-      _lost(generation);
+      if (identical(_ssh, ssh)) _lost(generation);
       return;
     }
     if (generation != _generation || _disposed) {
@@ -239,23 +271,16 @@ class PcViewLink extends ChangeNotifier {
       return;
     }
     if (status == PcViewStatus.unreachable) _setStatus(PcViewStatus.ready);
-    final pipe = _Pipe(socket, channel, () => _touch(generation));
+    final pipe = _Pipe(socket, channel);
     _pipes.add(pipe);
     await pipe.done;
     _pipes.remove(pipe);
   }
 
-  void _touch(int generation) {
-    _idle?.cancel();
-    _idle = Timer(idleTime, () {
-      if (generation != _generation) return;
-      unawaited(stop(PcViewStatus.idle));
-    });
-  }
-
   /// Closes the listener, every open pipe and the relay login.
   Future<void> stop([PcViewStatus next = PcViewStatus.off]) async {
     _generation++;
+    _connecting = null;
     _idle?.cancel();
     _retry?.cancel();
     _ping?.cancel();
@@ -294,22 +319,12 @@ class PcViewLink extends ChangeNotifier {
 }
 
 /// Bytes both ways between a phone socket and a relay channel, with flow
-/// control from addStream. Either side ending ends both.
+/// control from addStream. Either side ending or failing ends both.
 class _Pipe {
-  _Pipe(this._socket, this._channel, void Function() activity) {
-    final up = _channel.sink
-        .addStream(_socket.map((data) {
-          activity();
-          return data;
-        }))
-        .then((_) => _channel.sink.close());
-    final down = _socket
-        .addStream(_channel.stream.map((data) {
-          activity();
-          return data;
-        }))
-        .then((_) => _socket.close());
-    done = Future.wait([up, down]).then<void>((_) {}, onError: (Object _) => close()).whenComplete(close);
+  _Pipe(this._socket, this._channel) {
+    final up = _channel.sink.addStream(_socket).then((_) => _channel.sink.close());
+    final down = _socket.addStream(_channel.stream).then((_) => _socket.close());
+    done = Future.wait([up, down], eagerError: true).then<void>((_) {}, onError: (Object _) {}).whenComplete(close);
   }
 
   final Socket _socket;

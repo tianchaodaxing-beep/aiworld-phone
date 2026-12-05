@@ -12681,6 +12681,9 @@ class L10nZh extends L10n {
   String get pcViewFingerprint => '中转机指纹对不上，已停止连接';
 
   @override
+  String get pcViewRefused => '香港中转机不认这台手机的钥匙，已停止连接：请在「连接 AI世界（经香港中转）」里看连接状态';
+
+  @override
   String get pcViewScanHint => '第一次用：在电脑桌面双击「手机配对」，再点右上角扫码';
 
   @override

@@ -3907,6 +3907,7 @@
   "pcViewIdle": "Disconnected after 10 idle minutes",
   "pcViewConfiguration": "First fill in the relay address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH",
   "pcViewFingerprint": "The relay's host fingerprint does not match; stopped",
+  "pcViewRefused": "The Hong Kong relay refused this phone's key, so the connection stopped: check 连接 AI世界 (via Hong Kong relay)",
   "pcViewScanHint": "First time: double-click Phone pairing on the PC desktop, then tap scan at the top right",
   "pcViewBadCode": "This is not an AIWorld pairing code",
   "pcViewCameraFailed": "The camera is unavailable; allow camera access for this app in system settings",

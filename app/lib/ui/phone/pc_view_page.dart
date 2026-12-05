@@ -1,8 +1,13 @@
 // 电脑对话: the PC's AIWorld page in a WebView, through [PcViewLink].
 //
-// The WebView only ever loads the phone's own loopback listener; anything else
-// it is asked to open is refused. A scanned pairing code goes straight into
-// AIWorld's own pairing page and is not kept, shown or logged here.
+// The WebView only ever loads the phone's own loopback listener; a link to a
+// web page elsewhere goes to the phone's browser, and anything else is refused.
+// The WebView lives only while the listener is open: when the link stops
+// (page hidden, idle, reconnect) the view is destroyed, so its scripts never
+// send the session cookie to a port that is no longer ours. A scanned pairing
+// code goes straight into AIWorld's own pairing page and is not kept, shown or
+// logged here; the scanner's window is kept out of screenshots and the app
+// switcher.
 
 import 'dart:async';
 
@@ -11,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -19,6 +25,10 @@ import '../../phone/link/phone_link.dart';
 import '../../phone/pc_view/pc_view_link.dart';
 import '../theme/app_icons.dart';
 import '../web/web_view_guard.dart';
+
+const _app = MethodChannel('dsh/app');
+
+bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 String pcViewLabel(L10n l10n, PcViewStatus status) => switch (status) {
   PcViewStatus.off => l10n.pcViewOff,
@@ -29,6 +39,7 @@ String pcViewLabel(L10n l10n, PcViewStatus status) => switch (status) {
   PcViewStatus.idle => l10n.pcViewIdle,
   PcViewStatus.configuration => l10n.pcViewConfiguration,
   PcViewStatus.fingerprint => l10n.pcViewFingerprint,
+  PcViewStatus.refused => l10n.pcViewRefused,
 };
 
 class PcViewPage extends ConsumerStatefulWidget {
@@ -41,8 +52,9 @@ class PcViewPage extends ConsumerStatefulWidget {
 class _PcViewPageState extends ConsumerState<PcViewPage> {
   late final PcViewLink _link;
   late final AppLifecycleListener _lifecycle;
-  late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_reload()));
+  late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_rebuildView()));
   WebViewController? _controller;
+  Future<WebViewController?>? _creating;
   int? _loadedPort;
 
   @override
@@ -50,7 +62,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     super.initState();
     _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay);
     _link.addListener(_changed);
-    // A hidden page holds no listener and no relay login.
+    // A hidden page holds no listener, no relay login and no WebView.
     _lifecycle = AppLifecycleListener(onHide: () => unawaited(_link.stop()), onShow: () => unawaited(_open()));
     unawaited(_open());
   }
@@ -60,24 +72,37 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     _lifecycle.dispose();
     _link.removeListener(_changed);
     _link.dispose();
-    WebViewGuard.release(_controller);
+    _retireView(rebuild: false);
+    _guard.dispose();
     super.dispose();
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (!_link.open && _controller != null) {
+      _retireView();
+    } else {
+      setState(() {});
+    }
   }
 
   Future<void> _open() async {
     await _link.start();
+    if (!mounted || !_link.open) return;
+    final controller = await _view();
     final port = _link.port;
-    if (!mounted || port == null) return;
-    final controller = _controller ?? await _createController();
-    if (!mounted || controller == null) return;
+    if (!mounted || controller == null || port == null) return;
     if (_loadedPort != port) {
       _loadedPort = port;
       await controller.loadRequest(pcViewHomeUri(port));
     }
+  }
+
+  /// The one WebView for the open listener; concurrent callers share its setup.
+  Future<WebViewController?> _view() {
+    final controller = _controller;
+    if (controller != null) return Future.value(controller);
+    return _creating ??= _createController().whenComplete(() => _creating = null);
   }
 
   Future<WebViewController?> _createController() async {
@@ -87,9 +112,19 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       NavigationDelegate(
         onNavigationRequest: (request) {
           final port = _link.port;
-          return port != null && pcViewAllows(request.url, port)
-              ? NavigationDecision.navigate
-              : NavigationDecision.prevent;
+          if (port != null && pcViewAllows(request.url, port)) return NavigationDecision.navigate;
+          if (request.isMainFrame && pcViewOpensOutside(request.url)) {
+            unawaited(
+              launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication).catchError((Object _) => false),
+            );
+          }
+          return NavigationDecision.prevent;
+        },
+        onPageStarted: (url) {
+          // Android skips onNavigationRequest for some POST navigations: a
+          // document from anywhere else drops the view. Never log the URL.
+          final port = _link.port;
+          if (port == null || !pcViewAllows(url, port)) unawaited(_rebuildView());
         },
       ),
     );
@@ -102,15 +137,36 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       final cookies = WebViewCookieManager().platform as AndroidWebViewCookieManager;
       await cookies.setAcceptThirdPartyCookies(platform, false);
     }
-    if (!mounted) return null;
-    await _guard.attach(controller, dark: Theme.of(context).brightness == Brightness.dark, textZoom: 100);
-    if (!mounted) return null;
+    if (mounted && _link.open) {
+      await _guard.attach(controller, dark: Theme.of(context).brightness == Brightness.dark, textZoom: 100);
+    }
+    if (!mounted || !_link.open) {
+      // The listener closed during setup: this view must not load anything.
+      WebViewGuard.release(controller);
+      return null;
+    }
     setState(() => _controller = controller);
     return controller;
   }
 
-  Future<void> _reload() async {
+  /// Destroys the WebView once no frame shows it.
+  void _retireView({bool rebuild = true}) {
+    final controller = _controller;
+    _controller = null;
     _loadedPort = null;
+    _guard.dispose();
+    WebViewGuard.release(controller);
+    if (rebuild && mounted) setState(() {});
+  }
+
+  /// The renderer died or the page left the listener: a fresh view, same link.
+  Future<void> _rebuildView() async {
+    _retireView();
+    await _open();
+  }
+
+  Future<void> _reconnect() async {
+    await _link.stop();
     await _open();
   }
 
@@ -127,9 +183,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       return;
     }
     await _link.start();
+    if (!mounted || !_link.open) return;
+    final controller = await _view();
     final port = _link.port;
-    final controller = _controller ?? await _createController();
-    if (!mounted || port == null || controller == null) return;
+    if (!mounted || controller == null || port == null) return;
     _loadedPort = port;
     await controller.loadRequest(pcViewPairUri(port, token));
   }
@@ -139,36 +196,40 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final l10n = context.l10n;
     final status = _link.status;
     final controller = _controller;
-    final problem = switch (status) {
-      PcViewStatus.ready || PcViewStatus.connecting => false,
-      _ => true,
-    };
+    final working = status == PcViewStatus.ready || status == PcViewStatus.connecting;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.pcViewTitle),
         actions: [
           IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
-          IconButton(tooltip: l10n.pcViewReconnect, icon: const Icon(AppIcons.refresh), onPressed: () => unawaited(_reload())),
+          IconButton(
+            tooltip: l10n.pcViewReconnect,
+            icon: const Icon(AppIcons.refresh),
+            onPressed: () => unawaited(_reconnect()),
+          ),
         ],
       ),
       body: Column(
         children: [
-          if (problem || status == PcViewStatus.connecting)
+          if (status != PcViewStatus.ready)
             Material(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: ListTile(
                 dense: true,
                 title: Text(pcViewLabel(l10n, status)),
-                subtitle: status == PcViewStatus.ready ? null : Text(l10n.pcViewScanHint),
-                trailing: problem
-                    ? TextButton(onPressed: () => unawaited(_reload()), child: Text(l10n.pcViewReconnect))
-                    : null,
+                subtitle: Text(l10n.pcViewScanHint),
+                trailing: working
+                    ? null
+                    : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
               ),
             ),
           Expanded(
-            child: controller == null
+            child: controller != null
+                // Touches on the page are what keeps the link from idling out.
+                ? Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller))
+                : working
                 ? const Center(child: CircularProgressIndicator())
-                : WebViewWidget(controller: controller),
+                : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -176,7 +237,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   }
 }
 
-/// Camera only: returns the first QR text and closes.
+/// Camera only: returns the first QR text and closes. Its window stays out of
+/// screenshots and the app switcher while it is open.
 class _PairScanner extends StatefulWidget {
   const _PairScanner();
 
@@ -195,16 +257,24 @@ class _PairScannerState extends State<_PairScanner> {
   @override
   void initState() {
     super.initState();
-    // Same ML Kit start-up as the remote pairing scanner (pairing_page.dart).
-    _initialization = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? const MethodChannel('dsh/app').invokeMethod<void>('initializePairingScanner')
-        : Future<void>.value();
+    if (_android) unawaited(_secure(true));
+    // ML Kit's start-up provider is off for privacy; this page starts it itself.
+    _initialization = _android ? _app.invokeMethod<void>('initializePcViewScanner') : Future<void>.value();
   }
 
   @override
   void dispose() {
+    if (_android) unawaited(_secure(false));
     unawaited(_controller.dispose());
     super.dispose();
+  }
+
+  static Future<void> _secure(bool on) async {
+    try {
+      await _app.invokeMethod<void>('setSecureScreen', on);
+    } on Object {
+      // Best effort: the code is single use and expires in 5 minutes.
+    }
   }
 
   void _report(BarcodeCapture capture) {

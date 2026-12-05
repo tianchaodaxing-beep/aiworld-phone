@@ -23556,6 +23556,12 @@ abstract class L10n {
   /// **'中转机指纹对不上，已停止连接'**
   String get pcViewFingerprint;
 
+  /// No description provided for @pcViewRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'香港中转机不认这台手机的钥匙，已停止连接：请在「连接 AI世界（经香港中转）」里看连接状态'**
+  String get pcViewRefused;
+
   /// No description provided for @pcViewScanHint.
   ///
   /// In zh, this message translates to:
