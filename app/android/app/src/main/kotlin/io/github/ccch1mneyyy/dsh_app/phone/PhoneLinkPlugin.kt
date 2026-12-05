@@ -57,6 +57,14 @@ internal class PhoneLinkPlugin(
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "editLinkDenyList", "confirmLinkAppScope" -> {
+                val local = activity()
+                when {
+                    local == null -> result.success(false)
+                    call.method == "editLinkDenyList" -> standing.editDenyList(local, control, result::success)
+                    else -> standing.confirmScope(local, control, result::success)
+                }
+            }
             "standingStatus" -> result.success(standing.grant.current() != null)
             "standingConfirm" -> {
                 val local = activity()

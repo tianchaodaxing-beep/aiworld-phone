@@ -17,6 +17,7 @@ interface PhoneEnv {
     /** The master switch. */
     fun enabled(): Boolean
     fun externalLink(): Boolean = false
+    fun revokeStandingOnUserStop() {}
     fun standingGrant(): Boolean = false
     fun recordStandingGrant(tool: String, pkg: String?, input: Boolean): Boolean = false
     fun policies(): PhonePolicies
@@ -63,6 +64,8 @@ class PhoneCore(
     private val ui: PhoneUiText get() = env.uiText()
     val safety = SafetyGate(env::policies, tasks, env::gate, uiText = env.uiText(),
         standingGrant = env::standingGrant)
+
+    internal fun revokeStandingOnUserStop() = env.revokeStandingOnUserStop()
 
     // An abandoned body may overlap a later execution of the same Owner. Keep its display
     // serial with that body, not a mutable Core-wide field or a fresh lookup when say runs.
@@ -309,7 +312,10 @@ class PhoneCore(
     )
 
     private fun output(name: String, owner: PhoneTasks.Owner?, out: Out): ToolOutput {
-        out.summary?.let { log.add(name, out.app, it, out.decision ?: if (out.error) "error" else "ok") }
+        val loggedApp = out.app.takeUnless {
+            env.externalLink() && out.decision in setOf("refused:deny-list", "refused:read", "refused:system-page", "refused:own-app")
+        }
+        out.summary?.let { log.add(name, loggedApp, it, out.decision ?: if (out.error) "error" else "ok") }
         var interjections = emptyList<String>()
         if (owner != null) tasks.runIfCurrent(owner) {
             if (out.decision == "denied" || out.decision == "refused:no-gate") skillTrace.confirmationUnresolved(owner)
@@ -828,10 +834,10 @@ class PhoneCore(
         val denied = Out("CALENDAR_DENIED：日历应用在不碰名单中，无法读取日程。",
             error = true, summary = summary, decision = "refused:deny-list") // l10n:keep agent tool result
         if (!current(owner)) return stoppedOut(summary)
-        if (env.policies().denyPackages.any(packages::contains)) return denied
+        if (packages.any(env.policies()::isDenied)) return denied
         val result = system.calendarList(start, end, env.zone())
         if (!current(owner)) return stoppedOut(summary)
-        if (env.policies().denyPackages.any(packages::contains)) return denied
+        if (packages.any(env.policies()::isDenied)) return denied
         return Out(result.message, error = !result.ok, summary = summary, decision = if (result.ok) "ok" else "failed")
     }
 

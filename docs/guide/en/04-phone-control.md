@@ -125,7 +125,7 @@ If the app doesn't return after a task finishes, tap **Task complete · View res
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneAppRulesTitle -->
 `Settings › Phone control › App rules`
 
-Only the system calendar and clock are allowed by default. Add other apps yourself in **App rules**. Passwords and verification codes stay with you. Confirmation has no permanent allow option.
+The local agent starts with access to the system calendar and clock. Add other apps in **App rules**. Built-in blocked apps cannot be changed. Passwords and verification codes stay with you. Confirmation has no permanent allow option.
 
 ## Learning from completed tasks (Android)
 
@@ -191,7 +191,7 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
 
    In the T3 Code environment's `userdata/settings.json`, add the MCP server using `tooling/aiworld/phone_link/t3-mcp.example.json` from the repository. Enter the absolute paths to the adapter and token file and the matching loopback port. Set `--ssh-host` to your existing SSH alias for the SSH server, with its host key already verified. Use a different SSH user from the phone. That user needs permission to connect to `127.0.0.1:22410` on the SSH server with `ssh -W`.
 
-4. Switch the connection on and allow notifications. When it says **Ready to connect**, start a new agent session in T3 Code. The first tool call prompts you for consent on the phone. A single channel can hold one phone task for up to 30 minutes. This connection can interact with the system clock and calendar on the main screen, subject to the existing deny list and native approvals.
+4. Switch the connection on and allow notifications. When it says **Ready to connect**, start a new agent session in T3 Code. With long-term authorization off, the first tool call prompts you for consent on the phone. A single channel can hold one phone task for up to 30 minutes. Once you confirm the blocked apps on the phone, the link can use installed apps outside the lists. See [long-term authorization](04a-standing-grant.md) for setup.
 5. Turning off the screen, losing the connection or reaching the deadline ends the task. Reconnect after unlocking. After three minutes without tool calls, use **Save and connect** to resume. Read the current screen after reconnecting. Keep the phone app in the foreground for `update_check_now`. If a newer signed update is available, the app downloads and verifies it, then opens the system installer for you to decide whether to install.
 
 If you close the one-time token dialog before saving the value, generate a new token and replace the one in the PC file.

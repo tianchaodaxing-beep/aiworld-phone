@@ -7,7 +7,13 @@
     <string name="standing_grant_no_expiry">不自动关</string>
     <string name="standing_grant_days">%1$d 天后自动关</string>
     <string name="standing_grant_needs_notifications">请允许 AI世界手机端的通知和长期授权通知类别，再开启授权。</string>
-    <string name="standing_grant_description">香港链路通过配对令牌验证后，AI世界可以免确认启动任务，并在获准应用内执行普通操作。付款、转账、下单、密码、验证码、不碰名单、未知目标、Shell 命令和安装仍遵守各自限制。</string>
+    <string name="standing_grant_description">香港链路通过配对后，AI世界可免确认启动任务和执行普通操作。确认不碰名单前，只开放系统日历和时钟。确认后，名单外的已安装应用可以使用。设为每步确认的应用、敏感或无法识别的控件仍须确认或直接拒绝。链路无法执行 Shell，安装由你在 Android 界面确认。</string>
     <string name="standing_grant_audit">长期授权记录</string>
     <string name="standing_grant_audit_empty">还没有免确认放行记录</string>
+    <string name="phone_link_deny_list">不碰名单</string>
+    <string name="phone_link_confirm_scope">确认放开 App 范围</string>
+    <string name="phone_link_save_deny_list">保存</string>
+    <string name="phone_link_scope_empty">请先在不碰名单中勾选要禁止 AI世界操作的应用，再确认放开。</string>
+    <string name="phone_link_enable_scope">名单已设好，放开全部 App</string>
+    <string name="phone_link_scope_summary">AI世界可操作名单外的已安装应用。AI世界手机端和受保护的系统界面仍禁止操作。\n\n你勾选的不碰名单\n%1$s\n\n内置不碰名单\n%2$s</string>
 </resources>

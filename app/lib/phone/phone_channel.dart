@@ -1032,7 +1032,9 @@ class PhonePolicies {
   );
 
   AppRule ruleFor(String package) {
-    if (denyPackages.contains(package)) return AppRule.deny;
+    if (defaultDeny.contains(package) || denyPackages.contains(package)) {
+      return AppRule.deny;
+    }
     if (confirmEveryWritePackages.contains(package)) {
       return AppRule.confirmEachStep;
     }
@@ -1048,6 +1050,7 @@ class PhonePolicies {
   String labelFor(String package) => labels[package] ?? package;
 
   PhonePolicies withRule(String package, AppRule rule) {
+    if (defaultDeny.contains(package)) return this;
     final deny = [...denyPackages]..remove(package);
     final confirm = [...confirmEveryWritePackages]..remove(package);
     switch (rule) {

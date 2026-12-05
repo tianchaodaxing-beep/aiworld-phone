@@ -529,10 +529,19 @@ class PhoneTaskSessions(
 
     /** Policy validation and in-memory publication share admission's linearization point.
      * Callbacks must only read/publish memory; persistence and notifications belong outside. */
-    fun updatePolicies(map: Map<*, *>?, current: () -> PhonePolicies, publish: (PhonePolicies) -> Unit): PhonePolicies? = synchronized(lock) {
-        val next = PhonePolicies.fromMap(map, current())
+    fun updatePolicies(map: Map<*, *>?, current: () -> PhonePolicies, publish: (PhonePolicies) -> Unit): PhonePolicies? =
+        updatePolicies({ PhonePolicies.fromMap(map, it) }, current, publish)
+
+    internal fun updatePolicies(change: (PhonePolicies) -> PhonePolicies?, current: () -> PhonePolicies, publish: (PhonePolicies) -> Unit): PhonePolicies? = synchronized(lock) {
+        val next = change(current()) ?: return@synchronized null
         publish(next)
         next
+    }
+
+    internal fun phoneLinkMayRenew(link: PhoneLinkSession.Task): Boolean = synchronized(lock) {
+        val task = entries[Key(link.sessionId, link.id)] ?: return@synchronized false
+        val state = task.tasks.snapshot()
+        !task.stopped && !state.paused && !state.stopped
     }
 
     /** Any record, selected or not, that may still act: active, an admitted call, or a draining body. */
@@ -739,7 +748,7 @@ class PhoneTaskSessions(
             committed
         }
         try {
-            cancelScope(task, change.snapshot)
+            cancel(task, change.snapshot)
         } finally {
             try { task.tasks.publish(change) } finally { cancellationFinished(task) }
         }
@@ -758,8 +767,13 @@ class PhoneTaskSessions(
             task.tasks.runIfInactive(state) { claimCancellation(task, state) }
         }
         if (!claimed) return false
-        try { cancelScope(task, state) } finally { cancellationFinished(task) }
+        try { cancel(task, state) } finally { cancellationFinished(task) }
         return true
+    }
+
+    private fun cancel(task: Task, state: PhoneTasks.Snapshot) {
+        if (state.stopSource == PhoneTasks.StopSource.USER) task.core.revokeStandingOnUserStop()
+        cancelScope(task, state)
     }
 
     private fun registered(task: Task) = entries[Key(task.sessionId, task.runId)] === task && task.retired == null
@@ -902,7 +916,7 @@ class PhoneTaskSessions(
         for ((task, change, ownsCancellation) in pending) {
             try {
                 if (ownsCancellation) {
-                    try { cancelScope(task, change.snapshot) }
+                    try { cancel(task, change.snapshot) }
                     finally {
                         try { task.tasks.publish(change) }
                         finally { cancellationFinished(task) }

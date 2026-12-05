@@ -209,6 +209,16 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                     onChanged: _busy ? null : (enabled) => unawaited(_action(() => _link.setStandingGrant(enabled))),
                   ),
                   ListTile(
+                    title: Text(l10n.phoneLinkDenyList),
+                    trailing: const Icon(AppIcons.disclosure),
+                    onTap: _busy ? null : () => unawaited(_action(_link.editLinkDenyList)),
+                  ),
+                  ListTile(
+                    title: Text(l10n.phoneLinkConfirmScope),
+                    trailing: const Icon(AppIcons.disclosure),
+                    onTap: _busy ? null : () => unawaited(_action(_link.confirmLinkAppScope)),
+                  ),
+                  ListTile(
                     title: Text(l10n.standingGrantAudit),
                     trailing: const Icon(AppIcons.disclosure),
                     onTap: _busy ? null : () => unawaited(_action(_link.showStandingAudit)),

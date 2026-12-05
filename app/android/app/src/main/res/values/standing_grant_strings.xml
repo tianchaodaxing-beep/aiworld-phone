@@ -7,7 +7,13 @@
     <string name="standing_grant_no_expiry">No automatic expiry</string>
     <string name="standing_grant_days">Turn off after %1$d days</string>
     <string name="standing_grant_needs_notifications">Allow notifications for AIWorld and its long-term authorization channel to use this feature.</string>
-    <string name="standing_grant_description">After the Hong Kong link verifies its pairing token, AIWorld can start new tasks and perform ordinary actions in permitted apps without asking each time. Payments, orders, passwords, verification codes, blocked apps, unknown targets, shell commands and installation keep their own restrictions.</string>
+    <string name="standing_grant_description">AIWorld can start authenticated Hong Kong tasks and perform ordinary actions without asking. It can use the system calendar and clock until you confirm your blocked apps. After confirmation, other installed apps outside that list become available. Apps set to Confirm every action and sensitive or unidentified controls still require approval or are blocked. Shell access is unavailable. You approve installation in Android.</string>
     <string name="standing_grant_audit">Long-term authorization history</string>
     <string name="standing_grant_audit_empty">No actions allowed yet</string>
+    <string name="phone_link_deny_list">Blocked apps</string>
+    <string name="phone_link_confirm_scope">Confirm app scope</string>
+    <string name="phone_link_save_deny_list">Save</string>
+    <string name="phone_link_scope_empty">Choose the installed apps you want to block before opening access to other apps.</string>
+    <string name="phone_link_enable_scope">Confirm list and open access</string>
+    <string name="phone_link_scope_summary">AIWorld can use installed apps outside these lists. AIWorld Phone and protected system screens stay blocked.\n\nYour blocked apps\n%1$s\n\nBuilt-in blocks\n%2$s</string>
 </resources>

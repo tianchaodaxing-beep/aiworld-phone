@@ -143,7 +143,9 @@ class _AppRow extends ConsumerWidget {
         if (label != package) package,
         if (changed) l10n.phoneAppRuleDefault(fallback.label),
       ].join(' · ').ifEmpty(null),
-      onTap: () => _change(context, ref, rule, label),
+      onTap: policies.defaultDeny.contains(package)
+          ? null
+          : () => _change(context, ref, rule, label),
     );
   }
 

@@ -14746,6 +14746,12 @@ class L10nZh extends L10n {
   String get standingGrantTitle => 'AI世界长期授权';
 
   @override
+  String get phoneLinkDenyList => '不碰名单';
+
+  @override
+  String get phoneLinkConfirmScope => '确认放开 App 范围';
+
+  @override
   String get standingGrantAudit => '长期授权记录';
 
   @override

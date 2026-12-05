@@ -4,6 +4,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SafetyGateTest {
+
+    @Test fun linkScopeRequiresNativeConfirmationAndRevertsWhenUserListIsCleared() {
+        val ordinary = "example.normal"
+        val privateApp = "example.private"
+        val base = PhonePolicies(denyPackages = listOf(privateApp), builtInPackages = listOf("example.calendar"))
+        val spoofed = PhonePolicies.fromMap(mapOf("linkScopeConfirmed" to true), base)
+        assertFalse(spoofed.forPhoneLink(emptySet()).allows(ordinary))
+        assertNull(base.withLinkScopeConfirmation(listOf("example.stale")))
+        val confirmed = checkNotNull(base.withLinkScopeConfirmation(listOf(privateApp)))
+        assertTrue(confirmed.forPhoneLink(emptySet()).allows(ordinary))
+        assertFalse(confirmed.forPhoneLink(emptySet()).allows(privateApp))
+        val changed = PhonePolicies.fromMap(mapOf("denyPackages" to listOf(ordinary)), confirmed)
+        assertFalse(changed.forPhoneLink(emptySet()).allows(ordinary))
+        assertTrue(changed.forPhoneLink(emptySet()).allows(privateApp))
+        val cleared = PhonePolicies.fromMap(mapOf("denyPackages" to SafetyRules.FIXED_DENY_PACKAGES.toList()), changed)
+        assertFalse(cleared.linkScopeConfirmed)
+        assertFalse(cleared.forPhoneLink(emptySet()).allows(ordinary))
+        assertTrue(cleared.forPhoneLink(emptySet()).allows("example.calendar"))
+        assertNull(cleared.withLinkScopeConfirmation(emptyList()))
+        val readded = PhonePolicies.fromMap(mapOf("denyPackages" to listOf(privateApp)), cleared)
+        assertFalse(readded.forPhoneLink(emptySet()).allows(ordinary))
+        assertTrue(checkNotNull(readded.withLinkScopeConfirmation(listOf(privateApp))).forPhoneLink(emptySet()).allows(ordinary))
+    }
+
     private fun target(label: String = "打开", password: Boolean = false, secret: Boolean = false) =
         TargetInfo("s1", 1, "按钮", label, "example.app", "Example", password, secret, password || secret)
 

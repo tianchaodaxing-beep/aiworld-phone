@@ -15568,6 +15568,12 @@ class L10nEn extends L10n {
   String get standingGrantTitle => 'AIWorld long-term authorization';
 
   @override
+  String get phoneLinkDenyList => 'Blocked apps';
+
+  @override
+  String get phoneLinkConfirmScope => 'Confirm app scope';
+
+  @override
   String get standingGrantAudit => 'Long-term authorization history';
 
   @override

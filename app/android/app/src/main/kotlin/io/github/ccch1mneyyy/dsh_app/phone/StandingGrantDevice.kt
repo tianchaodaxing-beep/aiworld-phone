@@ -11,7 +11,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -26,12 +31,22 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     private val preferences = app.getSharedPreferences("phone_standing_grant", Context.MODE_PRIVATE)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val alarms = app.getSystemService(AlarmManager::class.java)
+    private val bootCount = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, -1)
     val grant = StandingGrant(
         System::currentTimeMillis,
         { preferences.getLong("expires", 0) },
-        { preferences.edit().putLong("expires", it).commit() },
+        { expiry, elapsedExpiry -> preferences.edit().putLong("expires", expiry)
+            .putLong("clockFloor", if (expiry == 0L) 0L else System.currentTimeMillis())
+            .putLong("elapsedExpiry", elapsedExpiry).putInt("expiryBoot", bootCount).commit() },
         { preferences.getString("audit", "").orEmpty() },
-        { preferences.edit().putString("audit", it).commit() },
+        { preferences.edit().putString("audit", it).putLong("clockFloor", System.currentTimeMillis()).commit() },
+        { preferences.getLong("clockFloor", 0) },
+        SystemClock::elapsedRealtime,
+        {
+            if (bootCount >= 0 && preferences.getInt("expiryBoot", -1) == bootCount)
+                preferences.getLong("elapsedExpiry", Long.MAX_VALUE)
+            else Long.MAX_VALUE
+        },
     )
     private val expiryIntent = action(EXPIRY, 1)
     var changed: (() -> Unit)? = null
@@ -99,6 +114,75 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         }
     }
 
+    fun editDenyList(activity: Activity, control: PhoneControl, complete: (Boolean) -> Unit) {
+        if (!canShow(activity, control)) return complete(false)
+        val shown = control.policies().denyPackages
+        val apps = control.system().apps().filterNot {
+            it.packageName in SafetyRules.FIXED_DENY_PACKAGES || it.packageName == SafetyRules.OWN_PACKAGE ||
+                SafetyRules.isSystemPackage(it.packageName)
+        }.distinctBy { it.packageName }.sortedBy { it.label }
+        val selected = shown.toMutableSet()
+        val options = apps.map { it.label }.toTypedArray()
+        val checked = apps.map { it.packageName in selected }.toBooleanArray()
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle(s(R.string.phone_link_deny_list))
+            .setMultiChoiceItems(options, checked) { _, index, on ->
+                val pkg = apps[index].packageName
+                if (on) selected.add(pkg) else selected.remove(pkg)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.phone_link_save_deny_list, null)
+            .create()
+        showScopeDialog(dialog, control, complete) { control.saveLinkDenySelection(shown, selected.toList()) }
+    }
+
+    fun confirmScope(activity: Activity, control: PhoneControl, complete: (Boolean) -> Unit) {
+        if (!canShow(activity, control)) return complete(false)
+        val shown = control.policies().denyPackages
+        fun labels(packages: Iterable<String>) = packages.map { control.label(it) ?: it }.sorted().joinToString("\n")
+        val builder = AlertDialog.Builder(activity).setTitle(s(R.string.phone_link_confirm_scope))
+        if (shown.isEmpty()) {
+            builder.setMessage(s(R.string.phone_link_scope_empty))
+                .setPositiveButton(android.R.string.ok, null).show()
+            return complete(false)
+        }
+        val text = AppStrings.get(app, R.string.phone_link_scope_summary,
+            labels(shown), labels(SafetyRules.FIXED_DENY_PACKAGES))
+        val dialog = builder.setMessage(text).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.phone_link_enable_scope, null).create()
+        showScopeDialog(dialog, control, complete) { control.confirmLinkScope(shown) }
+    }
+
+    private fun canShow(activity: Activity, control: PhoneControl): Boolean =
+        confirmation == null && !activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus() && !control.isLocked()
+
+    private fun showScopeDialog(
+        dialog: AlertDialog,
+        control: PhoneControl,
+        complete: (Boolean) -> Unit,
+        accept: () -> Boolean,
+    ) {
+        var saved = false
+        confirmation = dialog
+        dialog.setOnDismissListener {
+            confirmation = null
+            complete(saved)
+        }
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+            filterTouchesWhenObscured = true
+            setOnTouchListener { _, event ->
+                Build.VERSION.SDK_INT >= 29 && event.flags and MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED != 0
+            }
+            setOnClickListener {
+                if (dialog.window?.decorView?.hasWindowFocus() != true || control.isLocked()) return@setOnClickListener
+                saved = accept()
+                dialog.dismiss()
+            }
+        }
+    }
+
     fun showAudit(activity: Activity) {
         val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
         val rows = grant.recent().mapNotNull { line ->
@@ -113,6 +197,12 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     }
 
     fun revoke(): Boolean = grant.revoke().also { refresh() }
+
+    fun revokeOnUserStop() {
+        if (grant.current() == null) return
+        grant.revoke()
+        Handler(Looper.getMainLooper()).post { refresh() }
+    }
 
     fun refresh() {
         val active = grant.current()
@@ -129,8 +219,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
                 .setDeleteIntent(action(REVOKE, 0))
                 .addAction(Notification.Action.Builder(null, s(R.string.standing_grant_revoke), action(REVOKE, 0)).build())
             if (active.expiresAt != Long.MAX_VALUE) {
-                builder.setTimeoutAfter((active.expiresAt - System.currentTimeMillis()).coerceAtLeast(1))
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, active.expiresAt, expiryIntent)
+                val remaining = minOf(active.expiresAt - System.currentTimeMillis(),
+                    active.elapsedExpiry - SystemClock.elapsedRealtime()).coerceAtLeast(1)
+                builder.setTimeoutAfter(remaining)
+                alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, active.elapsedExpiry, expiryIntent)
             }
             notifications.notify(NOTIFICATION_ID, builder.build())
         }

@@ -2,6 +2,8 @@
   "@@locale": "en",
   "phoneLinkTitle": "Connect to AIWorld via Hong Kong SSH",
   "standingGrantTitle": "AIWorld long-term authorization",
+  "phoneLinkDenyList": "Blocked apps",
+  "phoneLinkConfirmScope": "Confirm app scope",
   "standingGrantAudit": "Long-term authorization history",
   "phoneLinkHost": "SSH server address",
   "phoneLinkSshPort": "SSH port",

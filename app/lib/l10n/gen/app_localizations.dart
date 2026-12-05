@@ -27276,6 +27276,18 @@ abstract class L10n {
   /// **'AI世界长期授权'**
   String get standingGrantTitle;
 
+  /// No description provided for @phoneLinkDenyList.
+  ///
+  /// In zh, this message translates to:
+  /// **'不碰名单'**
+  String get phoneLinkDenyList;
+
+  /// No description provided for @phoneLinkConfirmScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认放开 App 范围'**
+  String get phoneLinkConfirmScope;
+
   /// No description provided for @standingGrantAudit.
   ///
   /// In zh, this message translates to:

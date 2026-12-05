@@ -434,6 +434,14 @@ class PhoneLink extends ChangeNotifier {
 
   Future<void> showStandingAudit() => _native.invokeMethod<void>('standingAudit');
 
+  Future<void> editLinkDenyList() async {
+    await _native.invokeMethod<bool>('editLinkDenyList');
+  }
+
+  Future<void> confirmLinkAppScope() async {
+    await _native.invokeMethod<bool>('confirmLinkAppScope');
+  }
+
   void _setStanding(bool value) {
     if (_disposed || standingGranted == value) return;
     standingGranted = value;

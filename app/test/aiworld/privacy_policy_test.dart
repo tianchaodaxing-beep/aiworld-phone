@@ -51,6 +51,18 @@ void main() {
     expect(policies.withRule('example.system.calendar', AppRule.deny).ruleFor('example.system.calendar'), AppRule.deny);
   });
 
+  test('built-in blocked apps cannot be edited or sent as custom selections', () {
+    final policies = PhonePolicies.fromMap({
+      'defaults': {
+        'denyPackages': ['example.financial'],
+      },
+      'allowedPackages': ['example.financial'],
+    });
+    expect(policies.ruleFor('example.financial'), AppRule.deny);
+    expect(policies.withRule('example.financial', AppRule.normal), same(policies));
+    expect(policies.toWire()['denyPackages'], isEmpty);
+  });
+
   test('previous always/escape settings cannot survive transport', () {
     final policies = PhonePolicies.fromMap({
       'confirmMode': 'always',

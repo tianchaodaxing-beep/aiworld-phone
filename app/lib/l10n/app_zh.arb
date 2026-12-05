@@ -8454,6 +8454,8 @@
   "phoneKeepFailed": "没连上；下次打开 App 或开始操控时再试",
   "phoneLinkTitle": "连接 AI世界（经香港中转）",
   "standingGrantTitle": "AI世界长期授权",
+  "phoneLinkDenyList": "不碰名单",
+  "phoneLinkConfirmScope": "确认放开 App 范围",
   "standingGrantAudit": "长期授权记录",
   "phoneLinkHost": "中转机地址",
   "phoneLinkSshPort": "SSH 端口",

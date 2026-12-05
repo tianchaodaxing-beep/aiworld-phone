@@ -4,10 +4,63 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StandingGrantTest {
+
+    @Test fun expiredGrantCannotReturnAfterClockRollbackAndRestart() {
+        var now = 1000L
+        var stored = 0L
+        fun grant() = StandingGrant({ now }, { stored }, { value, _ -> stored = value; true }, { "" }, { true })
+        val original = grant()
+        assertTrue(original.confirmLocally(1))
+        now += StandingGrant.DAY_MS
+        assertNull(original.current())
+        assertEquals(0L, stored)
+        now -= StandingGrant.DAY_MS
+        assertNull(original.current())
+        assertNull(grant().current())
+    }
+
+    @Test fun movingClockBackWhileActiveRevokesTheGrant() {
+        var now = 2000L
+        var stored = 0L
+        val grant = StandingGrant({ now }, { stored }, { value, _ -> stored = value; true }, { "" }, { true })
+        assertTrue(grant.confirmLocally(0))
+        now = 5000L
+        assertNotNull(grant.current())
+        now = 3000L
+        assertNull(grant.current())
+        assertEquals(0L, stored)
+    }
+
+    @Test fun restoredClockFloorRejectsAClockRewoundBeforeTheLastRecordedUse() {
+        var stored = Long.MAX_VALUE
+        val grant = StandingGrant({ 1000L }, { stored }, { value, _ -> stored = value; true }, { "" }, { true }, { 2000L })
+        assertNull(grant.current())
+        assertEquals(0L, stored)
+    }
+
+    @Test fun sameBootElapsedDeadlineCannotBeExtendedByChangingWallTime() {
+        var wall = 1000L
+        var elapsed = 10L
+        var expiry = 0L
+        var elapsedExpiry = Long.MAX_VALUE
+        fun storedGrant() = StandingGrant({ wall }, { expiry }, { until, monotonic ->
+            expiry = until
+            elapsedExpiry = monotonic
+            true
+        }, { "" }, { true }, elapsed = { elapsed }, readElapsedExpiry = { elapsedExpiry })
+
+        assertTrue(storedGrant().confirmLocally(1))
+        elapsed += StandingGrant.DAY_MS
+        // Wall time is past confirmation but has been moved back below the deadline.
+        wall += 500L
+        assertNull(storedGrant().current())
+        assertEquals(0L, expiry)
+    }
+
     private var now = 123L
     private var expiry = 0L
     private var audit = ""
-    private fun store() = StandingGrant({ now }, { expiry }, { expiry = it; true },
+    private fun store() = StandingGrant({ now }, { expiry }, { value, _ -> expiry = value; true },
         { audit }, { audit = it; true })
 
     @Test fun defaultsOffAndLocalConfirmationCanOnlySetSupportedDurations() {

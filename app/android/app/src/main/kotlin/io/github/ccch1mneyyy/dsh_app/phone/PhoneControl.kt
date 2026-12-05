@@ -55,6 +55,8 @@ import java.util.concurrent.TimeUnit
 class PhoneControl private constructor(private val app: Context) : PhoneEnv, ControlListener {
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     @Volatile private var policiesCache: PhonePolicies = readPolicies()
+    private val policyWriter = Any()
+    @Volatile private var linkHomePackages: Set<String>? = null
     private val main = Handler(Looper.getMainLooper())
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val ticker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "dsh-phone-status").apply { isDaemon = true } }
@@ -307,7 +309,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             override fun recordStandingGrant(tool: String, pkg: String?, input: Boolean): Boolean =
                 external?.record(tool, pkg, input) == true
             override fun policies(): PhonePolicies = this@PhoneControl.policies().let {
-                if (external == null) it else it.copy(confirmEveryWritePackages = emptyList())
+                if (external == null) it else it.forPhoneLink(linkHomePackages)
+            }
+            override fun revokeStandingOnUserStop() {
+                if (external != null) StandingGrantDevice.get(app).revokeOnUserStop()
             }
             override fun gate(): UserGate = gate
             override fun onTaskStarted(owner: PhoneTasks.Owner) {} // Registry owns managed trace start.
@@ -418,7 +423,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val defaults = PhonePolicies(builtInPackages = systemCalendarAndClock())
         val stored = prefs.getString(K_POLICIES, null)
         return try {
-            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> }, defaults)
+            val map = stored?.let { Json.parse(it) as? Map<*, *> }
+            PhonePolicies.fromMap(map, defaults.copy(linkScopeConfirmed = map?.get(K_LINK_SCOPE_CONFIRMED) == true))
         } catch (_: Exception) {
             defaults
         }
@@ -427,20 +433,39 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun setPolicies(map: Map<*, *>?): Boolean {
         if (map?.containsKey(LOCAL_OCR_POLICY_FIELD) == true) return false
         if (map?.containsKey("unlocks") == true || map?.get("confirmMode") == "always") return false
-        val p = sessions.updatePolicies(map, { policiesCache }, { policiesCache = it }) ?: return false
-        // The plugin serializes setters on its IO executor; never hold admission over preferences IO.
-        prefs.edit().putString(K_POLICIES, Json.write(p.toMap())).apply()
-        return true
+        return updatePolicy { PhonePolicies.fromMap(map, it) }
     }
+
+    internal fun saveLinkDenySelection(shown: List<String>, selected: List<String>): Boolean =
+        updatePolicy { current ->
+            if (current.denyPackages != shown) null
+            else PhonePolicies.fromMap(mapOf("denyPackages" to selected), current)
+        }
+
+    internal fun confirmLinkScope(shown: List<String>): Boolean =
+        updatePolicy { it.withLinkScopeConfirmation(shown) }
+
+    private fun updatePolicy(transform: (PhonePolicies) -> PhonePolicies?): Boolean = synchronized(policyWriter) {
+        val next = sessions.updatePolicies(transform, { policiesCache }, { policiesCache = it })
+            ?: return@synchronized false
+        val stored = next.toMap() + (K_LINK_SCOPE_CONFIRMED to next.linkScopeConfirmed)
+        prefs.edit().putString(K_POLICIES, Json.write(stored)).apply()
+        true
+    }
+
+    private fun homePackages(): Set<String> =
+        app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            .mapNotNullTo(mutableSetOf()) { it.activityInfo?.packageName }
 
     /** `getPolicies`: the lists, a label for every listed package, and the shipped defaults. */
     fun policiesMap(): Map<String, Any?> {
         val p = policies()
         val labels = LinkedHashMap<String, String>()
-        for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.builtInPackages).distinct()) {
+        for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.builtInPackages + SafetyRules.FIXED_DENY_PACKAGES).distinct()) {
             label(pkg)?.let { labels[pkg] = it }
         }
-        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies(builtInPackages = p.builtInPackages).toMap(),
+        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies(denyPackages = SafetyRules.FIXED_DENY_PACKAGES.toList(),
+            builtInPackages = p.builtInPackages).toMap(),
             LOCAL_OCR_POLICY_FIELD to false)
     }
 
@@ -460,7 +485,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return (calendarActivityPackages(app.packageManager, flags) + clocks).toList()
     }
 
-    private fun label(pkg: String): String? = try {
+    internal fun label(pkg: String): String? = try {
         app.packageManager.getApplicationLabel(app.packageManager.getApplicationInfo(pkg, 0)).toString()
     } catch (_: Exception) {
         null
@@ -562,6 +587,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private val phoneLinkAdmission = ThreadLocal<PhoneLinkSession.Task>()
 
     internal fun phoneLinkWork(call: McpServer.Dispatch.Call, caller: PhoneCaller, link: PhoneLinkSession.Task): PhoneCallWork {
+        // Resolve outside the task lock. All read and physical admissions use the same memory-only policy.
+        linkHomePackages = if (policies().linkScopeConfirmed)
+            runCatching { homePackages() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        else null
         phoneLinkAdmission.set(link)
         val admission = try { sessions.admit(caller) } finally { phoneLinkAdmission.remove() }
         val commit = PhoneReplyCommit()
@@ -573,11 +602,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         )
     }
 
-    internal fun phoneLinkMayRenew(link: PhoneLinkSession.Task): Boolean =
-        sessions.all().firstOrNull { it.sessionId == link.sessionId && it.runId == link.id }?.let {
-            val state = it.tasks.snapshot()
-            !it.stopped && !state.paused && !state.stopped
-        } == true
+    internal fun phoneLinkMayRenew(link: PhoneLinkSession.Task): Boolean = sessions.phoneLinkMayRenew(link)
 
     internal fun endPhoneLink(sessionId: String, runId: String) {
         // Seal admission and invalidate the exact owner synchronously. Physical cleanup can drain off-main.
@@ -1204,6 +1229,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         /** Only master preference publication and the keeper's final settings writes share this lock. */
         internal val keeperSwitchLock = Any()
         private const val K_POLICIES = "policies"
+        private const val K_LINK_SCOPE_CONFIRMED = "linkScopeConfirmed"
         private const val CHANNEL_FIX = "dsh-phone-fix"
         private const val NOTIFY_FIX_ID = 4099
 

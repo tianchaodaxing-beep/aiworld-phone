@@ -5,11 +5,28 @@ data class PhonePolicies(
     val confirmEveryWritePackages: List<String> = emptyList(),
     val builtInPackages: List<String> = emptyList(),
     val confirmMode: ConfirmMode = ConfirmMode.ASK,
+    internal val linkScopeConfirmed: Boolean = false,
+    internal val linkHomePackages: Set<String>? = null,
 ) {
     val unlocks = PhoneUnlocks()
 
-    fun allows(pkg: String?): Boolean =
-        pkg != null && pkg !in denyPackages && (pkg in builtInPackages || pkg in confirmEveryWritePackages)
+    internal fun isDenied(pkg: String): Boolean =
+        pkg in denyPackages || pkg in SafetyRules.FIXED_DENY_PACKAGES
+
+    internal val wideLinkScope: Boolean get() = linkHomePackages != null && linkScopeConfirmed
+
+    fun allows(pkg: String?): Boolean {
+        if (pkg == null || isDenied(pkg) || pkg in linkHomePackages.orEmpty()) return false
+        if (linkHomePackages != null) return pkg in builtInPackages || wideLinkScope && PACKAGE.matches(pkg)
+        return pkg in builtInPackages || pkg in confirmEveryWritePackages
+    }
+
+    internal fun forPhoneLink(homePackages: Set<String>?) =
+        copy(linkScopeConfirmed = linkScopeConfirmed && denyPackages.isNotEmpty() && homePackages != null,
+            linkHomePackages = homePackages.orEmpty())
+
+    internal fun withLinkScopeConfirmation(shown: List<String>): PhonePolicies? =
+        if (shown.isNotEmpty() && denyPackages == shown) copy(linkScopeConfirmed = true) else null
 
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
@@ -25,8 +42,10 @@ data class PhonePolicies(
                 val raw = map?.get(key) as? List<*> ?: return keep
                 return raw.mapNotNull { (it as? String)?.trim()?.takeIf { s -> PACKAGE.matches(s) } }.distinct()
             }
+            val denied = list("denyPackages", base.denyPackages).filterNot(SafetyRules.FIXED_DENY_PACKAGES::contains)
             return base.copy(
-                denyPackages = list("denyPackages", base.denyPackages),
+                denyPackages = denied,
+                linkScopeConfirmed = base.linkScopeConfirmed && denied.isNotEmpty(),
                 confirmEveryWritePackages = list("allowedPackages", base.confirmEveryWritePackages),
                 confirmMode = if (map?.containsKey("confirmMode") == true)
                     ConfirmMode.fromWire(map["confirmMode"] as? String) ?: ConfirmMode.ASK
@@ -70,6 +89,20 @@ enum class ConfirmMode(val wire: String) {
  */
 object SafetyRules {
     const val OWN_PACKAGE = "io.github.tianchaodaxing_beep.aiworld_phone"
+
+    internal val FIXED_DENY_PACKAGES = setOf(
+        // payment
+        "com.eg.android.AlipayGphone", "com.unionpay", "com.chinatelecom.bestpayclient", "com.jd.jrapp",
+        "cn.gov.pbc.dcep", "com.paypal.android.p2pmobile", "com.mybank.android.phone", "com.webank.wemoney",
+        // banks
+        "com.icbc", "com.chinamworld.main", "com.android.bankabc", "com.chinamworld.bocmbci", "com.bankcomm.Bankcomm",
+        "cmb.pb", "com.cmbchina.ccd.pluto.cmbActivity", "com.yitong.mbank.psbc", "cn.com.spdb.mobilebank.per",
+        "cn.com.cmbc.newmbank", "com.ecitic.bank.mobile", "com.cebbank.mobile.cemb", "com.pingan.paces.ccms",
+        "com.cgbchina.xpt", "com.bankofbeijing.mobilebanking",
+        // brokers
+        "com.hexin.plat.android", "com.eastmoney.android.berlin", "com.lphtsccft", "com.xueqiu.android",
+        "cn.futu.trader", "com.tigerbrokers.stock",
+    )
 
     /**
      * The word that makes tapping [label] sensitive, or null. Delegates to [SensitiveWords] (shared
@@ -168,7 +201,15 @@ class SafetyGate(
     private fun checkRead(p: PhonePolicies, pkg: String?, appLabel: String?): Verdict.Refuse? {
         if (pkg == ownPackage || pkg == "$ownPackage.test") return Verdict.Refuse(OWN_APP, "own-app")
         if (SafetyRules.isSystemPackage(pkg)) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "system-page")
-        if (!p.allows(pkg)) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "deny-list")
+        if (!p.allows(pkg)) {
+            // l10n:keep agent safety result
+            val message = when {
+                p.linkHomePackages != null -> "当前应用不在香港链路可操作范围内。"
+                pkg in SafetyRules.FIXED_DENY_PACKAGES -> "该应用在内置不碰名单中，请本人操作。"
+                else -> denied(labelOf(pkg, appLabel))
+            }
+            return Verdict.Refuse(message, "deny-list")
+        }
         return null
     }
 
@@ -205,12 +246,18 @@ class SafetyGate(
         }
         // The hard rules above apply even after a task approval.
         val eligibleVisual = kind == WriteKind.TAP_XY && coordinate != null && eligibleCoordinate(coordinate, visual, p)
-        val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual
+        val unknownTap = p.wideLinkScope && when (kind) {
+            WriteKind.TAP, WriteKind.LONG_TAP -> target?.label.isNullOrBlank()
+            WriteKind.TAP_XY -> visual?.target?.label.isNullOrBlank()
+            else -> false
+        }
+        val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual || unknownTap
         val everyWrite = pkg != null && pkg in p.confirmEveryWritePackages
         val firstInApp = !forceOnce && !everyWrite && (pkg == null || !tasks.isApproved(pkg))
         val word = if (kind == WriteKind.TAP || kind == WriteKind.LONG_TAP || kind == WriteKind.TAP_XY) SafetyRules.sensitiveWord(target?.label, target?.viewId) else null
         val reason = when {
-            forceOnce -> "tap_xy"
+            kind == WriteKind.TAP_XY && forceOnce -> "tap_xy"
+            unknownTap -> "unknown-target"
             kind == WriteKind.TYPE && submit -> "submit"
             word != null -> "sensitive:$word"
             everyWrite -> "every-write"
@@ -219,8 +266,10 @@ class SafetyGate(
         }
         val ordinary = !forceOnce && !everyWrite && word == null
         val standing = standingGrant()
+        val requireSubmitConfirmation = submit && (standing || p.wideLinkScope)
         if (ordinary && standing && !submit) return Verdict.Standing(pkg, kind == WriteKind.TYPE)
-        if (ordinary && !(standing && submit) && taskWaived(p)) return Verdict.Allow
+        val requireFirstInApp = p.wideLinkScope && firstInApp && pkg !in p.builtInPackages
+        if (ordinary && !requireSubmitConfirmation && !requireFirstInApp && taskWaived(p)) return Verdict.Allow
         val actionApp = appLabel ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
         val action = describe(kind, target, actionApp, if (secret) SafetyRules.MASK else typed, submit, point, coordinate) +
             if (kind == WriteKind.TAP_XY && screen == PhoneScreen.BACKGROUND)
@@ -228,10 +277,10 @@ class SafetyGate(
         val sentence = if (reason == "first-in-app") uiText.get("phone_confirm_first_app", "允许 DSH 在本任务中操作「%1\$s」？第一步：%2\$s", actionApp, action) else action // l10n:keep test default
         return Verdict.Confirm(
             ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg, packageName = pkg, firstInApp = firstInApp,
-                allowRound = p.confirmMode == ConfirmMode.TASK && ordinary && !(standing && submit)),
+                allowRound = p.confirmMode == ConfirmMode.TASK && ordinary && !requireSubmitConfirmation),
             pkg,
             reason,
-            onlyOnce = standing && submit,
+            onlyOnce = requireSubmitConfirmation,
             grant = PhoneTasks.grantKey(pkg, reason),
         )
     }
@@ -357,9 +406,11 @@ class SafetyGate(
                 return s.copy(text = s.text + "\n提示：本屏有银行卡号或身份证号，这次没有附截图。", image = null, imageMime = null)
             else -> return s
         }
-        val app = s.appLabel?.let { " · $it" } ?: ""
+        val app = s.appLabel?.takeIf { p.linkHomePackages == null }?.let { " · $it" } ?: ""
         // l10n:keep agent safety result
-        return s.copy(text = "屏幕 ${s.id}$app\n$refusal", image = null, imageMime = null, focus = null)
+        return s.copy(text = "屏幕 ${s.id}$app\n$refusal", image = null, imageMime = null, focus = null,
+            appLabel = s.appLabel.takeIf { p.linkHomePackages == null },
+            packageName = s.packageName.takeIf { p.linkHomePackages == null })
     }
 
     private fun describe(kind: WriteKind, t: TargetInfo?, app: String, typed: String?, submit: Boolean, point: Pair<Int, Int>?, coordinate: PhoneAction.TapXY?): String {
