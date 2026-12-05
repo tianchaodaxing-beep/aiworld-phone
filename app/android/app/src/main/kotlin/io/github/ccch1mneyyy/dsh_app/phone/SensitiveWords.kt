@@ -11,6 +11,10 @@ object SensitiveWords {
         // l10n:keep external UI matcher
         "发送", "发布", "提交", "支付", "付款", "购买", "下单", "转账", "红包",
         // l10n:keep external UI matcher
+        "结算", "結算", "确认收货", "確認收貨", "提现", "提現", "取现", "充值", "儲值", "转发", "轉發",
+        // l10n:keep external UI matcher
+        "汇款", "匯款", "打款", "划转", "劃轉", "收款", "扣款", "出金", "入金", "退款", "还款", "续费", "續費", "绑卡",
+        // l10n:keep external UI matcher
         "删除", "清空", "卸载", "注销", "退出登录", "授权", "同意", "拨打",
     )
 
@@ -19,11 +23,17 @@ object SensitiveWords {
         "send", "publish", "submit", "pay", "payment", "checkout", "purchase", "buy",
         "transfer", "redpacket", "hongbao", "delete", "uninstall", "logout", "signout",
         "unregister", "authorize", "agree", "dial",
+        "settle", "settlement", "withdraw", "withdrawal", "recharge", "forward",
+        "confirmreceipt", "confirmdelivery", "confirmreceived", "topup", "cashout",
+        "remit", "remittance", "payout", "deposit", "refund", "repay", "repayment", "renewal", "autopay", "bindcard",
     )
 
     /** English control labels use word boundaries: "buy" must not match "buyer". */
     private val confirmEnglish = (confirmIdWords + setOf(
         "post", "clear", "call", "log out", "sign out", "place order", "red packet",
+        "check out", "confirm receipt", "confirm delivery", "confirm received", "mark as received",
+        "accept delivery", "top up", "top-up", "add funds", "cash out", "cash-out", "cash withdrawal",
+        "pay out", "wire funds", "wire money", "renew subscription", "auto pay", "link card", "add payment method",
     )).map { word -> word to wholeWords(word) }
 
     private fun wholeWords(word: String): Regex = Regex(

@@ -1,6 +1,8 @@
 <resources>
     <string name="standing_grant_title">AIWorld long-term authorization</string>
     <string name="standing_grant_active">AIWorld long-term authorization is on</string>
+    <string name="standing_grant_paused">Phone link paused</string>
+    <string name="standing_grant_resume">Resume phone link</string>
     <string name="standing_grant_badge">Long-term grant</string>
     <string name="standing_grant_enable">Turn on</string>
     <string name="standing_grant_revoke">Turn off authorization</string>

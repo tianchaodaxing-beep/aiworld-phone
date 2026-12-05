@@ -33,6 +33,7 @@ class PhoneTaskSessions(
     private val screenRecoveryReady: () -> Boolean = { false },
     // Connection preparation precedes any new screen lease and runs outside registry/Tasks locks.
     private val prepareBackground: (Task, PhoneTasks.Owner) -> String? = { _, _ -> null },
+    private val onLinkPause: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     internal class SkillScope(val owner: PhoneTasks.Owner, val draftEpoch: Long, val launchEpoch: Long) {
         var endOwner: PhoneTasks.Owner? = null
@@ -803,6 +804,16 @@ class PhoneTaskSessions(
         changed()
     }
 
+    fun pause(task: Task, owner: PhoneTasks.Owner, paused: Boolean): Boolean {
+        if (!task.tasks.setPausedIfCurrent(owner, paused)) return false
+        publishLinkPause(task, owner.taskId, paused)
+        return true
+    }
+
+    private fun publishLinkPause(task: Task, taskId: Long, paused: Boolean) {
+        if (task.sessionId?.startsWith("phone-link:") == true) onLinkPause(taskId, paused)
+    }
+
     fun resume(task: Task, expected: PhoneTasks.Snapshot = task.tasks.snapshot()): Boolean {
         val changes = synchronized(lock) {
             if (!registered(task) || retiring.any { it.cancelling }) return false
@@ -822,6 +833,7 @@ class PhoneTaskSessions(
             committed
         }
         changes.forEach { (record, change) -> record.tasks.publish(change) }
+        publishLinkPause(task, expected.id, false)
         changed()
         return true
     }

@@ -102,6 +102,14 @@ object SafetyRules {
         // brokers
         "com.hexin.plat.android", "com.eastmoney.android.berlin", "com.lphtsccft", "com.xueqiu.android",
         "cn.futu.trader", "com.tigerbrokers.stock",
+        // Device wallets, account centres and dedicated billing components.
+        "com.google.android.apps.walletnfcrel", "com.google.android.apps.nbu.paisa.user",
+        "com.huawei.wallet", "com.huawei.hwid",
+        "com.mipay.wallet", "com.miui.tsmclient", "com.xiaomi.account",
+        "com.finshell.wallet", "com.heytap.usercenter", "com.oplus.account", "com.oplus.pay",
+        "com.vivo.wallet", "com.bbk.account",
+        "com.hihonor.wallet", "com.hihonor.id",
+        "com.samsung.android.spay", "com.osp.app.signin", "com.sec.android.app.billing",
     )
 
     /**

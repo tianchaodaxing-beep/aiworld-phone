@@ -5,63 +5,116 @@ import org.junit.Test
 
 class StandingGrantTest {
 
-    @Test fun expiredGrantCannotReturnAfterClockRollbackAndRestart() {
-        var now = 1000L
-        var stored = 0L
-        fun grant() = StandingGrant({ now }, { stored }, { value, _ -> stored = value; true }, { "" }, { true })
-        val original = grant()
-        assertTrue(original.confirmLocally(1))
-        now += StandingGrant.DAY_MS
-        assertNull(original.current())
-        assertEquals(0L, stored)
-        now -= StandingGrant.DAY_MS
-        assertNull(original.current())
-        assertNull(grant().current())
-    }
-
-    @Test fun movingClockBackWhileActiveRevokesTheGrant() {
-        var now = 2000L
-        var stored = 0L
-        val grant = StandingGrant({ now }, { stored }, { value, _ -> stored = value; true }, { "" }, { true })
-        assertTrue(grant.confirmLocally(0))
-        now = 5000L
-        assertNotNull(grant.current())
-        now = 3000L
-        assertNull(grant.current())
-        assertEquals(0L, stored)
-    }
-
-    @Test fun restoredClockFloorRejectsAClockRewoundBeforeTheLastRecordedUse() {
-        var stored = Long.MAX_VALUE
-        val grant = StandingGrant({ 1000L }, { stored }, { value, _ -> stored = value; true }, { "" }, { true }, { 2000L })
-        assertNull(grant.current())
-        assertEquals(0L, stored)
-    }
-
-    @Test fun sameBootElapsedDeadlineCannotBeExtendedByChangingWallTime() {
-        var wall = 1000L
-        var elapsed = 10L
-        var expiry = 0L
-        var elapsedExpiry = Long.MAX_VALUE
-        fun storedGrant() = StandingGrant({ wall }, { expiry }, { until, monotonic ->
-            expiry = until
-            elapsedExpiry = monotonic
-            true
-        }, { "" }, { true }, elapsed = { elapsed }, readElapsedExpiry = { elapsedExpiry })
-
-        assertTrue(storedGrant().confirmLocally(1))
-        elapsed += StandingGrant.DAY_MS
-        // Wall time is past confirmation but has been moved back below the deadline.
-        wall += 500L
-        assertNull(storedGrant().current())
-        assertEquals(0L, expiry)
-    }
-
     private var now = 123L
-    private var expiry = 0L
+    private var uptime = 10L
+    private var boot = 1
+    private var state: StandingGrant.Saved? = null
     private var audit = ""
-    private fun store() = StandingGrant({ now }, { expiry }, { value, _ -> expiry = value; true },
-        { audit }, { audit = it; true })
+    private fun store(onChanged: () -> Unit = {}) =
+        StandingGrant({ now }, { uptime }, boot, { state }, { state = it; true },
+            { audit }, { audit = it; true }, onChanged)
+
+    @Test fun noAutomaticExpirySurvivesClockRollbackAndRestartUntilRevoked() {
+        val original = store()
+        assertTrue(original.confirmLocally(0))
+        now += 5_000
+        assertNotNull(original.current())
+        now -= 2_000
+        assertNotNull(original.current())
+        boot++
+        uptime = 0
+        now = 0
+        val restarted = store()
+        assertNotNull(restarted.current())
+        assertTrue(restarted.revoke())
+        assertNull(store().current())
+    }
+
+    @Test fun sameBootRollbackNeitherRevokesEarlyNorRevivesAnExpiredGrant() {
+        val original = store()
+        assertTrue(original.confirmLocally(1))
+        uptime += StandingGrant.DAY_MS - 1
+        now += StandingGrant.DAY_MS * 2 // Even a forward correction cannot end this boot early.
+        assertNotNull(store().current())
+        now -= StandingGrant.DAY_MS * 3
+        val recreated = store()
+        assertNotNull(recreated.current())
+        uptime++
+        assertNull(recreated.current())
+        assertNull(state)
+        now -= StandingGrant.DAY_MS
+        assertNull(recreated.current())
+        assertNull(store().current())
+    }
+
+    @Test fun crossBootRollbackKeepsRecordedProgressAndRebasesOnce() {
+        val original = store()
+        assertTrue(original.confirmLocally(1))
+        uptime += StandingGrant.DAY_MS - 60_000L
+        assertNotNull(original.current())
+        assertEquals(now + StandingGrant.DAY_MS - 60_000L, state?.clockFloor)
+        boot++
+        uptime = 100L
+        now -= 5_000
+        assertNotNull(store().current())
+        assertEquals(60_100L, state?.elapsedExpiry)
+        uptime = 60_099L
+        assertNotNull(store().current())
+        uptime++
+        assertNull(store().current())
+        assertNull(state)
+    }
+
+    @Test fun crossBootWallClockExpiresGrantAndRollbackCannotRestoreIt() {
+        assertTrue(store().confirmLocally(1))
+        boot++
+        uptime = 0L
+        now += StandingGrant.DAY_MS
+        assertNull(store().current())
+        now -= StandingGrant.DAY_MS
+        assertNull(store().current())
+    }
+
+    @Test fun revocationsClearBothNotificationAndSettingThroughTheStatusCallback() {
+        for (reason in listOf("expiry", "stop", "switch", "notification dismissed", "notifications disabled")) {
+            var changes = 0
+            var notice = false
+            var setting = false
+            val grant = store { changes++ }
+            fun render(canNotify: Boolean = true) = grant.publishStatus(canNotify, { notice = it != null }, { setting = it })
+            assertTrue(grant.confirmLocally(1))
+            render()
+            assertTrue(notice)
+            assertTrue(setting)
+            assertEquals(1, changes)
+
+            when (reason) {
+                "expiry" -> {
+                    uptime += StandingGrant.DAY_MS
+                    assertNull(grant.current())
+                }
+                "notifications disabled" -> render(canNotify = false)
+                else -> assertTrue(grant.revoke()) // Stop, switch and dismissal use this same transition.
+            }
+            assertEquals(reason, 2, changes)
+            render()
+            assertFalse(reason, notice)
+            assertFalse(reason, setting)
+            assertNull(state)
+        }
+    }
+
+    @Test fun pausePersistsAcrossRecreationAndResumeKeepsTheStandingGrant() {
+        val grant = store()
+        assertTrue(grant.confirmLocally(0))
+        assertTrue(grant.setPaused(true))
+        val recreated = store()
+        val lease = checkNotNull(recreated.current())
+        assertTrue(recreated.isPaused())
+        assertTrue(recreated.setPaused(false))
+        assertFalse(store().isPaused())
+        assertTrue(recreated.valid(lease))
+    }
 
     @Test fun defaultsOffAndLocalConfirmationCanOnlySetSupportedDurations() {
         val grant = store()
@@ -77,12 +130,11 @@ class StandingGrantTest {
 
     @Test fun theAbsoluteExpirySurvivesRecreationAndTurnsOffAtTheDeadline() {
         for (days in listOf(1, 7, 30)) {
-            expiry = 0
             val grant = store()
             assertTrue(grant.confirmLocally(days))
-            now += days * StandingGrant.DAY_MS - 1
+            uptime += days * StandingGrant.DAY_MS - 1
             assertNotNull(store().current())
-            now++
+            uptime++
             assertNull(grant.current())
             assertNull(store().current())
         }
@@ -107,6 +159,56 @@ class StandingGrantTest {
             assertTrue(gate.checkWrite(WriteKind.TAP_XY, sensitive, "example.app", "Example",
                 coordinate = tap, visual = visual.copy(target = sensitive)) is SafetyGate.Verdict.Confirm)
         }
+    }
+
+    @Test fun deviceWalletsAndAccountCentresStayHardDeniedWithEitherGrantState() {
+        val packages = listOf(
+            "com.google.android.apps.walletnfcrel",
+            "com.google.android.apps.nbu.paisa.user",
+            "com.huawei.wallet",
+            "com.huawei.hwid",
+            "com.mipay.wallet",
+            "com.miui.tsmclient",
+            "com.xiaomi.account",
+            "com.finshell.wallet",
+            "com.heytap.usercenter",
+            "com.oplus.account",
+            "com.oplus.pay",
+            "com.vivo.wallet",
+            "com.bbk.account",
+            "com.hihonor.wallet",
+            "com.hihonor.id",
+            "com.samsung.android.spay",
+            "com.osp.app.signin",
+            "com.sec.android.app.billing",
+        )
+        val policy = PhonePolicies.fromMap(mapOf("denyPackages" to packages + "example.private"))
+            .withLinkScopeConfirmation(listOf("example.private"))!!.forPhoneLink(setOf("example.home"))
+        assertTrue(policy.allows("example.app"))
+        for (standing in listOf(true, false)) {
+            val gate = SafetyGate({ policy }, PhoneTasks(), { null }, standingGrant = { standing })
+            for (pkg in packages) {
+                assertFalse(pkg, policy.allows(pkg))
+                assertTrue(pkg, gate.checkRead(pkg, null) is SafetyGate.Verdict.Refuse)
+                assertTrue(pkg, gate.checkWrite(WriteKind.TAP, null, pkg, null) is SafetyGate.Verdict.Refuse)
+            }
+        }
+    }
+
+    @Test fun expandedFinancialAndForwardControlsStillRequireConfirmationUnderStandingGrant() {
+        val gate = gate()
+        val button = TargetInfo("s1", 1, "button", "Open", "example.app", "Example", false, false, false)
+        for (label in listOf("结算", "确认收货", "提现", "充值", "转发", "汇款", "扣款", "退款", "续费",
+            "Settle balance", "Confirm receipt", "Cash out", "Top up", "Forward", "Wire funds", "Refund", "Repay")) {
+            assertTrue(label, gate.checkWrite(WriteKind.TAP, button.copy(label = label),
+                "example.app", "Example") is SafetyGate.Verdict.Confirm)
+        }
+        for (viewId in listOf("btn_confirm_receipt", "topUpButton", "btn_cash_out", "forward", "withdrawButton")) {
+            assertTrue(viewId, gate.checkWrite(WriteKind.TAP, button.copy(viewId = "example.app:id/$viewId"),
+                "example.app", "Example") is SafetyGate.Verdict.Confirm)
+        }
+        assertTrue(gate.checkWrite(WriteKind.TAP, button.copy(label = "Open depositary"),
+            "example.app", "Example") is SafetyGate.Verdict.Standing)
     }
 
     @Test fun secretsAndSystemPagesStayBlockedAndSubmitKeepsAnIndependentPrompt() {

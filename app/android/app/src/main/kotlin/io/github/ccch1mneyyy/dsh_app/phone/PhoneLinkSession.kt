@@ -68,6 +68,8 @@ internal class PhoneLinkSession(
                     request.id, McpServer.INVALID_PARAMS, "update_check_now takes no arguments"))
                 if (current?.busy == true) return Reply(McpServer.error(request.id, -32000, "Phone link already has an active call"))
                 val first = current == null
+                if (first && grant?.isPaused() == true) return Reply(McpServer.error(
+                    request.id, -32000, "Phone link is paused. Wait for the owner to resume on the phone before retrying."))
                 val task = current ?: Task(UUID.randomUUID().toString(), clock() + MAX_TASK_MS, clock, grant)
                 val caller = PhoneCaller(task.sessionId, task.id, UUID.randomUUID().toString(), runLifecycle = 1)
                 val work = admit(request, caller, task)

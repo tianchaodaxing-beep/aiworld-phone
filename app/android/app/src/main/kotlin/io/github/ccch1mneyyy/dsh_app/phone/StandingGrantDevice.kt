@@ -32,24 +32,26 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val alarms = app.getSystemService(AlarmManager::class.java)
     private val bootCount = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, -1)
+    private val main = Handler(Looper.getMainLooper())
     val grant = StandingGrant(
-        System::currentTimeMillis,
-        { preferences.getLong("expires", 0) },
-        { expiry, elapsedExpiry -> preferences.edit().putLong("expires", expiry)
-            .putLong("clockFloor", if (expiry == 0L) 0L else System.currentTimeMillis())
-            .putLong("elapsedExpiry", elapsedExpiry).putInt("expiryBoot", bootCount).commit() },
-        { preferences.getString("audit", "").orEmpty() },
-        { preferences.edit().putString("audit", it).putLong("clockFloor", System.currentTimeMillis()).commit() },
-        { preferences.getLong("clockFloor", 0) },
-        SystemClock::elapsedRealtime,
-        {
-            if (bootCount >= 0 && preferences.getInt("expiryBoot", -1) == bootCount)
-                preferences.getLong("elapsedExpiry", Long.MAX_VALUE)
-            else Long.MAX_VALUE
+        System::currentTimeMillis, SystemClock::elapsedRealtime, bootCount,
+        readState = {
+            preferences.getLong("expires", 0).takeIf { it > 0 }?.let { expiry ->
+                StandingGrant.Saved(expiry, preferences.getLong("elapsedExpiry", Long.MAX_VALUE),
+                    preferences.getLong("clockFloor", 0), preferences.getInt("expiryBoot", -1),
+                    preferences.getBoolean("paused", false))
+            }
         },
+        saveState = { state -> preferences.edit().putLong("expires", state?.expiresAt ?: 0)
+            .putLong("clockFloor", state?.clockFloor ?: 0).putLong("elapsedExpiry", state?.elapsedExpiry ?: 0)
+            .putInt("expiryBoot", state?.boot ?: -1).putBoolean("paused", state?.paused == true).commit() },
+        readAudit = { preferences.getString("audit", "").orEmpty() },
+        saveAudit = { preferences.edit().putString("audit", it).commit() },
+        onChanged = { main.post { refresh() } },
     )
     private val expiryIntent = action(EXPIRY, 1)
-    var changed: (() -> Unit)? = null
+    private var pausedTaskId: Long? = null
+    var changed: ((Boolean) -> Unit)? = null
     private var confirmation: AlertDialog? = null
 
     fun confirm(activity: Activity, complete: (Boolean) -> Unit) {
@@ -109,7 +111,6 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         button.setOnClickListener {
             if (dialog.window?.decorView?.hasWindowFocus() != true || !canNotify()) return@setOnClickListener
             enabled = grant.confirmLocally(days)
-            refresh()
             dialog.dismiss()
         }
     }
@@ -196,37 +197,58 @@ internal class StandingGrantDevice private constructor(private val app: Context)
             .setPositiveButton(android.R.string.ok, null).show()
     }
 
-    fun revoke(): Boolean = grant.revoke().also { refresh() }
+    fun revoke(): Boolean = grant.revoke()
 
     fun revokeOnUserStop() {
-        if (grant.current() == null) return
-        grant.revoke()
-        Handler(Looper.getMainLooper()).post { refresh() }
+        if (grant.current() != null) grant.revoke()
     }
 
+    fun setTaskPaused(taskId: Long, paused: Boolean) {
+        if (grant.setPaused(paused)) pausedTaskId = taskId.takeIf { paused }
+    }
+
+    fun resumeFromNotification() {
+        val control = PhoneControl.get(app)
+        if (control.isLocked() || !grant.isPaused()) return
+        // The previous native task may already have been removed on disconnect or restart.
+        val taskId = pausedTaskId
+        if (taskId != null && control.pauseTask(taskId, false)) return
+        if (grant.setPaused(false)) pausedTaskId = null
+    }
+
+    fun available(): Boolean = grant.visibleLease(canNotify()) != null
+
     fun refresh() {
-        val active = grant.current()
-        if (active == null || !canNotify()) {
-            if (active != null) grant.revoke()
+        grant.publishStatus(canNotify(), ::updateNotification) { changed?.invoke(it) }
+    }
+
+    private fun updateNotification(active: StandingGrant.Lease?) {
+        if (active == null) {
+            pausedTaskId = null
             notifications.cancel(NOTIFICATION_ID)
             alarms.cancel(expiryIntent)
-        } else {
-            val builder = Notification.Builder(app, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-                .setContentTitle(s(R.string.standing_grant_active))
-                .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setDeleteIntent(action(REVOKE, 0))
-                .addAction(Notification.Action.Builder(null, s(R.string.standing_grant_revoke), action(REVOKE, 0)).build())
-            if (active.expiresAt != Long.MAX_VALUE) {
-                val remaining = minOf(active.expiresAt - System.currentTimeMillis(),
-                    active.elapsedExpiry - SystemClock.elapsedRealtime()).coerceAtLeast(1)
-                builder.setTimeoutAfter(remaining)
-                alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, active.elapsedExpiry, expiryIntent)
-            }
-            notifications.notify(NOTIFICATION_ID, builder.build())
+            return
         }
-        changed?.invoke()
+
+        val paused = grant.isPaused()
+        val builder = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setContentTitle(s(R.string.standing_grant_active))
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setDeleteIntent(action(REVOKE, 0))
+            .addAction(Notification.Action.Builder(null, s(R.string.standing_grant_revoke), action(REVOKE, 0)).build())
+        if (paused) {
+            val resume = Notification.Action.Builder(null, s(R.string.standing_grant_resume), action(RESUME, 2))
+            if (Build.VERSION.SDK_INT >= 31) resume.setAuthenticationRequired(true)
+            builder.setContentText(s(R.string.standing_grant_paused)).addAction(resume.build())
+        }
+        if (active.expiresAt != Long.MAX_VALUE) {
+            val remaining = (active.elapsedExpiry - SystemClock.elapsedRealtime()).coerceAtLeast(1)
+            builder.setTimeoutAfter(remaining)
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, active.elapsedExpiry, expiryIntent)
+        }
+        notifications.notify(NOTIFICATION_ID, builder.build())
     }
 
     fun canNotify(): Boolean = notifications.areNotificationsEnabled() &&
@@ -246,6 +268,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         private const val CHANNEL = "aiworld_standing_grant"
         private const val NOTIFICATION_ID = 73222
         const val REVOKE = "io.github.aiworld.phone.REVOKE_STANDING_GRANT"
+        const val RESUME = "io.github.aiworld.phone.RESUME_STANDING_GRANT"
         private const val EXPIRY = "io.github.aiworld.phone.EXPIRE_STANDING_GRANT"
 
         @Volatile private var instance: StandingGrantDevice? = null
@@ -258,6 +281,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 class StandingGrantReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val device = StandingGrantDevice.get(context)
-        if (intent.action == StandingGrantDevice.REVOKE) device.revoke() else device.refresh()
+        when (intent.action) {
+            StandingGrantDevice.REVOKE -> device.revoke()
+            StandingGrantDevice.RESUME -> device.resumeFromNotification()
+            else -> device.refresh()
+        }
     }
 }

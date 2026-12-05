@@ -48,9 +48,9 @@ internal class PhoneLinkPlugin(
 
     init {
         channel.setMethodCallHandler(::handle)
-        standing.changed = {
+        standing.changed = { enabled ->
             current?.refreshGrant()
-            channel.invokeMethod("standingChanged", standing.grant.current() != null)
+            channel.invokeMethod("standingChanged", enabled)
         }
         standing.refresh()
     }
@@ -65,7 +65,7 @@ internal class PhoneLinkPlugin(
                     else -> standing.confirmScope(local, control, result::success)
                 }
             }
-            "standingStatus" -> result.success(standing.grant.current() != null)
+            "standingStatus" -> result.success(standing.available())
             "standingConfirm" -> {
                 val local = activity()
                 if (local == null || control.isLocked()) result.success(false)
@@ -109,7 +109,7 @@ internal class PhoneLinkPlugin(
                 if (!receiverRegistered || current != null || control.isLocked() || !control.isEnabled()) {
                     result.success(null)
                 } else {
-                    verifyStandingNotification()
+                    standing.available()
                     val session = PhoneLinkSession(SystemClock::elapsedRealtime, control::phoneLinkWork,
                         control::endPhoneLink, standing.grant, control::phoneLinkMayRenew)
                     current = session
@@ -117,7 +117,7 @@ internal class PhoneLinkPlugin(
                 }
             }
             "live" -> {
-                verifyStandingNotification()
+                standing.available()
                 result.success(find(call)?.taskLive(call.argument<String>("task")) == true)
             }
             "close" -> {
@@ -134,7 +134,7 @@ internal class PhoneLinkPlugin(
     }
 
     private fun line(call: MethodCall, result: MethodChannel.Result) {
-        verifyStandingNotification()
+        standing.available()
         val text = call.argument<String>("line")
         val session = find(call)
         if (session == null || text == null || text.length > 1_048_576) {
@@ -177,10 +177,6 @@ internal class PhoneLinkPlugin(
                 }
             }
         }
-    }
-
-    private fun verifyStandingNotification() {
-        if (standing.grant.current() != null && !standing.canNotify()) standing.revoke()
     }
 
     private fun showStatus(label: String) {

@@ -27,9 +27,9 @@ class PhoneTaskSessionsTest {
     private val pool = Executors.newCachedThreadPool()
     @Volatile private var confirm: (ConfirmRequest) -> Decision = { Decision.UNAVAILABLE }
     private val actions = AtomicLong()
-    private var grantExpiry = 0L
+    private var savedGrant: StandingGrant.Saved? = null
     private var grantAudit = ""
-    private val standing = StandingGrant(time::get, { grantExpiry }, { expiry, _ -> grantExpiry = expiry; true },
+    private val standing = StandingGrant(time::get, time::get, 1, { savedGrant }, { savedGrant = it; true },
         { grantAudit }, { grantAudit = it; true })
     @Volatile private var targetLabel = "Button"
     @Volatile private var foreground = "example.app"
@@ -141,6 +141,7 @@ class PhoneTaskSessionsTest {
         },
         startSkillScope = { _, _, _ -> skillEpoch }, completeSkillScope = { owner, epoch, result -> completeSkill(owner, epoch, result) },
         prepareBackground = { _, _ -> backgroundPreparations.incrementAndGet(); null },
+        onLinkPause = { _, paused -> standing.setPaused(paused) },
         createBackgroundWorker = { SerialWorker("session-background", time::get) { false }.also { backgroundWorkers += it } })
     private fun admit(session: String?, run: String = "1") = sessions.admit(session?.let { PhoneCaller(it, run, "call", runLifecycle = 1) })
     private fun invoke(session: String?, run: String = "1", tool: String = PhoneToolCatalog.APPS) =
@@ -497,7 +498,7 @@ class PhoneTaskSessionsTest {
             val record = task(linked.sessionId, linked.id)
             if (paused) {
                 val owner = checkNotNull(record.tasks.activeOwner(record.tasks.snapshot().id))
-                assertTrue(record.tasks.setPausedIfCurrent(owner, true))
+                assertTrue(sessions.pause(record, owner, true))
             } else {
                 assertTrue(sessions.stop(record, "test stop"))
             }
@@ -507,6 +508,41 @@ class PhoneTaskSessionsTest {
             assertNull(link.tool(PhoneToolCatalog.APPS).work)
             standing.revoke()
         }
+    }
+
+    @Test fun pausedStandingGrantBlocksReplacementTasksUntilTheOwnerResumes() {
+        var prompts = 0
+        confirm = { prompts++; Decision.DENY }
+        assertTrue(standing.confirmLocally(0))
+        val originalLease = checkNotNull(standing.current())
+        val link = link()
+        val first = link.tool(PhoneToolCatalog.SCREEN)
+        assertFalse(first.toolError())
+        link.finish()
+        val linked = checkNotNull(first.task)
+        val record = task(linked.sessionId, linked.id)
+        val owner = checkNotNull(record.tasks.activeOwner())
+        assertTrue(sessions.pause(record, owner, true))
+
+        assertTrue(sessions.pause(record, owner, false))
+        assertFalse(standing.isPaused())
+        assertTrue(sessions.pause(record, owner, true))
+        link.close()
+
+        val replacement = link()
+        val paused = replacement.tool(PhoneToolCatalog.SCREEN)
+        assertNull(paused.work)
+        assertTrue(paused.line.orEmpty().contains("Phone link is paused"))
+        assertSame(originalLease, standing.current())
+        assertEquals(0, prompts)
+
+        // Resume uses the same grant transition as the notification after the old task is gone.
+        assertTrue(standing.setPaused(false))
+        val resumed = replacement.tool(PhoneToolCatalog.SCREEN)
+        assertFalse(resumed.toolError())
+        assertTrue(checkNotNull(resumed.task).standing())
+        assertEquals(0, prompts)
+        replacement.close()
     }
 
     private fun stoppedStandingLink(): PhoneLinkSession {

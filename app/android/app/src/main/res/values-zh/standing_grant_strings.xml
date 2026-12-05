@@ -1,6 +1,8 @@
 <resources>
     <string name="standing_grant_title">AI世界长期授权</string>
     <string name="standing_grant_active">AI世界长期授权中</string>
+    <string name="standing_grant_paused">???????</string>
+    <string name="standing_grant_resume">??????</string>
     <string name="standing_grant_badge">长期授权</string>
     <string name="standing_grant_enable">开启授权</string>
     <string name="standing_grant_revoke">关闭授权</string>

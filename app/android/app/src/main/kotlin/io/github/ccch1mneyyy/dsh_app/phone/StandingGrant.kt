@@ -1,53 +1,122 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
-/** Process-local capability backed by an absolute, device-local expiry. */
+/** A local grant uses a monotonic deadline within one Android boot. */
 internal class StandingGrant(
     private val clock: () -> Long,
-    readExpiry: () -> Long,
-    private val saveExpiry: (Long, Long) -> Boolean,
+    private val elapsed: () -> Long,
+    private val boot: Int,
+    readState: () -> Saved?,
+    private val saveState: (Saved?) -> Boolean,
     private val readAudit: () -> String,
     private val saveAudit: (String) -> Boolean,
-    readClockFloor: () -> Long = { 0 },
-    private val elapsed: () -> Long = { 0 },
-    readElapsedExpiry: () -> Long = { Long.MAX_VALUE },
+    private val onChanged: () -> Unit = {},
 ) {
+    data class Saved(
+        val expiresAt: Long, val elapsedExpiry: Long, val clockFloor: Long, val boot: Int,
+        val paused: Boolean = false,
+    )
+
     class Lease internal constructor(val expiresAt: Long, internal val elapsedExpiry: Long)
 
-    private var lease = readExpiry().takeIf { it > 0 }?.let { wall ->
-        val sinceBoot = if (wall == Long.MAX_VALUE) Long.MAX_VALUE else elapsed() + (wall - clock()).coerceAtLeast(0)
-        Lease(wall, minOf(sinceBoot, readElapsedExpiry()))
-    }
-    private var lastSeen = readClockFloor()
+    private var saved = readState()
+    private var lease: Lease? = null
 
     @Synchronized fun current(): Lease? {
-        val active = lease ?: return null
-        val now = clock()
-        if (now < lastSeen || now >= active.expiresAt || elapsed() >= active.elapsedExpiry) {
+        val state = saved ?: return null
+        if (state.expiresAt == Long.MAX_VALUE) {
+            return lease ?: Lease(Long.MAX_VALUE, Long.MAX_VALUE).also { lease = it }
+        }
+
+        val uptime = elapsed()
+        val active = lease ?: restoreDeadline(state, uptime) ?: return null
+        if (uptime >= active.elapsedExpiry) {
             revoke()
             return null
         }
-        lastSeen = now
+
+        // Remember progress across boots without trusting a wall-clock adjustment during this boot.
+        val floor = active.expiresAt - (active.elapsedExpiry - uptime)
+        val latest = checkNotNull(saved)
+        if (floor - latest.clockFloor >= CHECKPOINT_MS) {
+            val checkpoint = latest.copy(clockFloor = floor)
+            if (saveState(checkpoint)) saved = checkpoint
+        }
         return active
     }
+
+    private fun restoreDeadline(state: Saved, uptime: Long): Lease? {
+        val restored = if (boot >= 0 && state.boot == boot && state.elapsedExpiry != Long.MAX_VALUE) {
+            state
+        } else {
+            val wall = maxOf(clock(), state.clockFloor)
+            if (wall >= state.expiresAt) {
+                revoke()
+                return null
+            }
+            state.copy(elapsedExpiry = uptime + (state.expiresAt - wall), clockFloor = wall, boot = boot)
+                .also {
+                    saved = it
+                    saveState(it)
+                }
+        }
+        return Lease(restored.expiresAt, restored.elapsedExpiry).also { lease = it }
+    }
+
     fun valid(candidate: Lease): Boolean = current() === candidate
+
+    @Synchronized fun isPaused(): Boolean = current() != null && saved?.paused == true
+
+    @Synchronized fun setPaused(paused: Boolean): Boolean {
+        if (current() == null) return false
+        val state = checkNotNull(saved)
+        if (state.paused == paused) return true
+        val next = state.copy(paused = paused)
+        // Retain a local pause even if its persistence fails. Resume needs a successful write.
+        val persisted = saveState(next)
+        if (paused || persisted) {
+            saved = next
+            onChanged()
+        }
+        return paused || persisted
+    }
 
     /** Called only from the local confirmation button. An active grant cannot be extended. */
     @Synchronized fun confirmLocally(days: Int): Boolean {
         if (days !in DURATIONS || current() != null) return false
-        val now = clock()
-        val expiry = if (days == 0) Long.MAX_VALUE else now + days * DAY_MS
-        val elapsedExpiry = if (days == 0) Long.MAX_VALUE else elapsed() + days * DAY_MS
-        if (!saveExpiry(expiry, elapsedExpiry)) return false
-        lease = Lease(expiry, elapsedExpiry)
-        lastSeen = now
+        val state = if (days == 0) {
+            Saved(Long.MAX_VALUE, Long.MAX_VALUE, 0, boot)
+        } else {
+            val now = clock()
+            val duration = days * DAY_MS
+            Saved(now + duration, elapsed() + duration, now, boot)
+        }
+        if (!saveState(state)) return false
+        saved = state
+        lease = Lease(state.expiresAt, state.elapsedExpiry)
+        onChanged()
         return true
     }
 
     /** Fail closed in this process even if persisting the revocation fails. */
     @Synchronized fun revoke(): Boolean {
+        val changed = saved != null
+        saved = null
         lease = null
-        lastSeen = 0
-        return saveExpiry(0, 0)
+        return saveState(null).also { if (changed) onChanged() }
+    }
+
+    @Synchronized fun visibleLease(canNotify: Boolean): Lease? {
+        val active = current() ?: return null
+        if (canNotify) return active
+        revoke()
+        return null
+    }
+
+    /** Project the same decision to the ongoing notification and the settings switch. */
+    fun publishStatus(canNotify: Boolean, updateNotification: (Lease?) -> Unit, updateSetting: (Boolean) -> Unit) {
+        val active = visibleLease(canNotify)
+        updateNotification(active)
+        updateSetting(active != null)
     }
 
     @Synchronized fun record(candidate: Lease, tool: String, packageName: String?, input: Boolean): Boolean {
@@ -67,6 +136,7 @@ internal class StandingGrant(
         val DURATIONS = listOf(0, 1, 7, 30)
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val REASON = "standing-grant"
+        private const val CHECKPOINT_MS = 60_000L
         private const val MAX_ROWS = 200
     }
 }

@@ -196,6 +196,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         backgroundCapacity = { background.parallelism().effectiveLimit },
         screenRecoveryReady = { isEnabled() && !isLocked() },
         prepareBackground = { task, owner -> background.prepareForTask(owner) { task.tasks.isCurrent(owner) } },
+        onLinkPause = { taskId, paused -> StandingGrantDevice.get(app).setTaskPaused(taskId, paused) },
         startSkillScope = skillRuns::start,
         completeSkillScope = skillRuns::complete,
         cancelScope = { record, state ->
@@ -704,9 +705,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return sessions.resume(record, expected)
     }
     fun pauseTask(taskId: Long, paused: Boolean): Boolean {
-        val task = sessions.task(taskId)?.tasks ?: return false
-        val owner = task.activeOwner(taskId) ?: return false
-        return task.setPausedIfCurrent(owner, paused)
+        val record = sessions.task(taskId) ?: return false
+        val owner = record.tasks.activeOwner(taskId) ?: return false
+        return sessions.pause(record, owner, paused)
     }
     fun taskState(taskId: Long): PhoneTasks? = sessions.task(taskId)?.tasks
     fun taskBusy(taskId: Long): Boolean = sessions.task(taskId)?.let(sessions::isBusy) == true
