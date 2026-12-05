@@ -26,7 +26,7 @@ import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import java.text.DateFormat
 import java.util.Date
 
-/** Owns the native consent surface and the notification. The receiver can only revoke or refresh. */
+/** Owns local consent and the notification actions for an existing grant. */
 internal class StandingGrantDevice private constructor(private val app: Context) {
     private val preferences = app.getSharedPreferences("phone_standing_grant", Context.MODE_PRIVATE)
     private val notifications = app.getSystemService(NotificationManager::class.java)
@@ -216,7 +216,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         if (grant.setPaused(false)) pausedTaskId = null
     }
 
-    fun available(): Boolean = grant.visibleLease(canNotify()) != null
+    fun available(): Boolean = grant.visibleLease(::canNotify) != null
 
     fun refresh() {
         grant.publishStatus(canNotify(), ::updateNotification) { changed?.invoke(it) }

@@ -105,16 +105,16 @@ internal class StandingGrant(
         return saveState(null).also { if (changed) onChanged() }
     }
 
-    @Synchronized fun visibleLease(canNotify: Boolean): Lease? {
+    @Synchronized fun visibleLease(canNotify: () -> Boolean): Lease? {
         val active = current() ?: return null
-        if (canNotify) return active
+        if (canNotify()) return active
         revoke()
         return null
     }
 
     /** Project the same decision to the ongoing notification and the settings switch. */
     fun publishStatus(canNotify: Boolean, updateNotification: (Lease?) -> Unit, updateSetting: (Boolean) -> Unit) {
-        val active = visibleLease(canNotify)
+        val active = visibleLease { canNotify }
         updateNotification(active)
         updateSetting(active != null)
     }
