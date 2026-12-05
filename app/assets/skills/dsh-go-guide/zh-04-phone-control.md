@@ -165,7 +165,7 @@ iOS 开启「完成后返回 AI世界手机端」后，任务结束会尝试用�
    restrict,port-forwarding,permitopen="127.0.0.1:1",permitlisten="127.0.0.1:22410",command="/bin/false"
    ```
 
-   由中转机管理员在 `sshd_config` 为该用户配置下面的规则，替换成实际用户名，运行 `sshd -t` 检查通过后重载 SSH 服务。启用手机连接后，确认中转机只在 `127.0.0.1:22410` 监听这个端口。
+   由中转机管理员把下面的规则贴到 `sshd_config` 最末尾（`Match` 段会一直管到文件结尾或下一个 `Match`，所以贴在中间会把后面的全局设置也只限给这个用户；最后一行 `Match all` 用来结束这一段），替换成实际用户名，运行 `sshd -t` 检查通过后重载 SSH 服务。启用手机连接后，确认中转机只在 `127.0.0.1:22410` 监听这个端口。
 
    ```text
    Match User aiworld-phone
@@ -175,6 +175,7 @@ iOS 开启「完成后返回 AI世界手机端」后，任务结束会尝试用�
        PermitListen 127.0.0.1:22410
        GatewayPorts no
        MaxSessions 0
+   Match all
    ```
 
    `permitopen` 将本地转发的目标限制为占位地址 `127.0.0.1:1`，`PermitOpen none` 和 `AllowTcpForwarding remote` 禁止这类转发。反向转发只能监听指定的回环端口。`MaxSessions 0` 禁用 shell、命令和子系统通道，保留转发功能。[OpenSSH 公钥选项](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT) · [OpenSSH 服务端配置](https://man.openbsd.org/sshd_config.5)

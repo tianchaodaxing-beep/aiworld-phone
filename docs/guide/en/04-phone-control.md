@@ -165,7 +165,7 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
    restrict,port-forwarding,permitopen="127.0.0.1:1",permitlisten="127.0.0.1:22410",command="/bin/false"
    ```
 
-   Have the SSH administrator add the following to `sshd_config` for the phone's actual SSH username. Run `sshd -t` before reloading the service. After enabling the phone connection, verify that the SSH server listens for this port only on `127.0.0.1:22410`.
+   Have the SSH administrator append the following to the end of `sshd_config`, using the phone's actual SSH username. A `Match` block applies until the next `Match` line or the end of the file, so the closing `Match all` line keeps later global settings from applying only to this user. Run `sshd -t` before reloading the service. After enabling the phone connection, verify that the SSH server listens for this port only on `127.0.0.1:22410`.
 
    ```text
    Match User aiworld-phone
@@ -175,6 +175,7 @@ Keep the screen on and unlocked; Shizuku also needs Wi-Fi and wireless debugging
        PermitListen 127.0.0.1:22410
        GatewayPorts no
        MaxSessions 0
+   Match all
    ```
 
    The key's `permitopen` limits local forwarding to the placeholder `127.0.0.1:1`. The server's `PermitOpen none` and `AllowTcpForwarding remote` disable local forwarding. Remote forwarding can listen only on the specified loopback port. `MaxSessions 0` disables shell, command, and subsystem sessions while allowing forwarding. [OpenSSH key options](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT) · [OpenSSH server configuration](https://man.openbsd.org/sshd_config.5)
