@@ -15,7 +15,7 @@
     <string name="phone_link_deny_list">不碰名单</string>
     <string name="phone_link_confirm_scope">确认放开 App 范围</string>
     <string name="phone_link_save_deny_list">保存</string>
-    <string name="phone_link_scope_empty">请先在不碰名单中勾选要禁止 AI世界操作的应用，再确认放开。</string>
+    <string name="phone_link_scope_empty">（没勾，只挡下面的内置不碰名单）</string>
     <string name="phone_link_enable_scope">名单已设好，放开全部 App</string>
     <string name="phone_link_scope_summary">AI世界可操作名单外的已安装应用。AI世界手机端和受保护的系统界面仍禁止操作。\n\n你勾选的不碰名单\n%1$s\n\n内置不碰名单\n%2$s</string>
 </resources>

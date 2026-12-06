@@ -5,13 +5,14 @@ import org.junit.Test
 
 class SafetyGateTest {
 
-    @Test fun linkScopeRequiresNativeConfirmationAndRevertsWhenUserListIsCleared() {
+    @Test fun linkScopeRequiresNativeConfirmationOfTheListShown() {
         val ordinary = "example.normal"
         val privateApp = "example.private"
         val base = PhonePolicies(denyPackages = listOf(privateApp), builtInPackages = listOf("example.calendar"))
         val spoofed = PhonePolicies.fromMap(mapOf("linkScopeConfirmed" to true), base)
         assertFalse(spoofed.forPhoneLink(emptySet()).allows(ordinary))
         assertNull(base.withLinkScopeConfirmation(listOf("example.stale")))
+        assertNull(base.withLinkScopeConfirmation(emptyList()))
         val confirmed = checkNotNull(base.withLinkScopeConfirmation(listOf(privateApp)))
         assertTrue(confirmed.forPhoneLink(emptySet()).allows(ordinary))
         assertFalse(confirmed.forPhoneLink(emptySet()).allows(privateApp))
@@ -19,13 +20,34 @@ class SafetyGateTest {
         assertFalse(changed.forPhoneLink(emptySet()).allows(ordinary))
         assertTrue(changed.forPhoneLink(emptySet()).allows(privateApp))
         val cleared = PhonePolicies.fromMap(mapOf("denyPackages" to SafetyRules.FIXED_DENY_PACKAGES.toList()), changed)
-        assertFalse(cleared.linkScopeConfirmed)
-        assertFalse(cleared.forPhoneLink(emptySet()).allows(ordinary))
+        assertTrue(cleared.denyPackages.isEmpty())
+        assertTrue(cleared.linkScopeConfirmed)
+        assertTrue(cleared.forPhoneLink(emptySet()).allows(ordinary))
+        assertTrue(cleared.forPhoneLink(emptySet()).allows(privateApp))
         assertTrue(cleared.forPhoneLink(emptySet()).allows("example.calendar"))
-        assertNull(cleared.withLinkScopeConfirmation(emptyList()))
-        val readded = PhonePolicies.fromMap(mapOf("denyPackages" to listOf(privateApp)), cleared)
-        assertFalse(readded.forPhoneLink(emptySet()).allows(ordinary))
-        assertTrue(checkNotNull(readded.withLinkScopeConfirmation(listOf(privateApp))).forPhoneLink(emptySet()).allows(ordinary))
+        for (pkg in SafetyRules.FIXED_DENY_PACKAGES) assertFalse(pkg, cleared.forPhoneLink(emptySet()).allows(pkg))
+    }
+
+    @Test fun anEmptyPersonalListOpensEverythingButTheBuiltInBlocksInOneConfirmation() {
+        val ordinary = "example.normal"
+        val home = "example.launcher"
+        val fresh = PhonePolicies(builtInPackages = listOf("example.calendar"))
+        assertFalse(fresh.forPhoneLink(setOf(home)).allows(ordinary))
+        val opened = checkNotNull(fresh.withLinkScopeConfirmation(emptyList()))
+        assertTrue(opened.linkScopeConfirmed)
+        val link = opened.forPhoneLink(setOf(home))
+        assertTrue(link.allows(ordinary))
+        assertTrue(link.allows("example.calendar"))
+        assertFalse(link.allows(home))
+        assertFalse(link.allows(null))
+        assertFalse(link.allows("not a package"))
+        for (pkg in SafetyRules.FIXED_DENY_PACKAGES) assertFalse(pkg, link.allows(pkg))
+        // Without the launcher lookup the wide scope stays closed.
+        assertFalse(opened.forPhoneLink(null).allows(ordinary))
+        // A list saved after opening is shown again before the next confirmation, and blocks at once.
+        val later = PhonePolicies.fromMap(mapOf("denyPackages" to listOf(ordinary)), opened)
+        assertFalse(later.forPhoneLink(setOf(home)).allows(ordinary))
+        assertNull(later.withLinkScopeConfirmation(emptyList()))
     }
 
     private fun target(label: String = "打开", password: Boolean = false, secret: Boolean = false) =

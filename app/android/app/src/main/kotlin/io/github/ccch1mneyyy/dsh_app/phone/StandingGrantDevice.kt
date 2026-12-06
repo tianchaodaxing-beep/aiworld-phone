@@ -142,13 +142,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         val shown = control.policies().denyPackages
         fun labels(packages: Iterable<String>) = packages.map { control.label(it) ?: it }.sorted().joinToString("\n")
         val builder = AlertDialog.Builder(activity).setTitle(s(R.string.phone_link_confirm_scope))
-        if (shown.isEmpty()) {
-            builder.setMessage(s(R.string.phone_link_scope_empty))
-                .setPositiveButton(android.R.string.ok, null).show()
-            return complete(false)
-        }
+        // An empty personal list is allowed (one tap opens every app outside the built-in blocks).
+        val personal = if (shown.isEmpty()) s(R.string.phone_link_scope_empty) else labels(shown)
         val text = AppStrings.get(app, R.string.phone_link_scope_summary,
-            labels(shown), labels(SafetyRules.FIXED_DENY_PACKAGES))
+            personal, labels(SafetyRules.FIXED_DENY_PACKAGES))
         val dialog = builder.setMessage(text).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.phone_link_enable_scope, null).create()
         showScopeDialog(dialog, control, complete) { control.confirmLinkScope(shown) }

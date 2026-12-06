@@ -22,11 +22,13 @@ data class PhonePolicies(
     }
 
     internal fun forPhoneLink(homePackages: Set<String>?) =
-        copy(linkScopeConfirmed = linkScopeConfirmed && denyPackages.isNotEmpty() && homePackages != null,
+        copy(linkScopeConfirmed = linkScopeConfirmed && homePackages != null,
             linkHomePackages = homePackages.orEmpty())
 
+    // The owner may open access with an empty personal list: the built-in blocks, this app and
+    // protected system screens still apply. The dialog must have shown the current list.
     internal fun withLinkScopeConfirmation(shown: List<String>): PhonePolicies? =
-        if (shown.isNotEmpty() && denyPackages == shown) copy(linkScopeConfirmed = true) else null
+        if (denyPackages == shown) copy(linkScopeConfirmed = true) else null
 
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
@@ -45,7 +47,7 @@ data class PhonePolicies(
             val denied = list("denyPackages", base.denyPackages).filterNot(SafetyRules.FIXED_DENY_PACKAGES::contains)
             return base.copy(
                 denyPackages = denied,
-                linkScopeConfirmed = base.linkScopeConfirmed && denied.isNotEmpty(),
+                linkScopeConfirmed = base.linkScopeConfirmed,
                 confirmEveryWritePackages = list("allowedPackages", base.confirmEveryWritePackages),
                 confirmMode = if (map?.containsKey("confirmMode") == true)
                     ConfirmMode.fromWire(map["confirmMode"] as? String) ?: ConfirmMode.ASK
