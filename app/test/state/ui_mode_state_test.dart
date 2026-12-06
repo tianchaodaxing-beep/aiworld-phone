@@ -86,6 +86,25 @@ void main() {
     expect((await _loaded(next)).mode, UiMode.native);
   });
 
+  test('a switch made while the store is read stands over the offer, and the offer is not made again', () async {
+    SharedPreferences.setMockInitialValues({UiModeController.relaySettingsKey: relay});
+    final first = ProviderContainer();
+    first.read(uiModeProvider);
+    await first.read(uiModeProvider.notifier).set(UiMode.native);
+    final prefs = await SharedPreferences.getInstance();
+    for (var i = 0; i < 20 && prefs.getBool(UiModeController.pcOfferedKey) != true; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(first.read(uiModeProvider).mode, UiMode.native);
+    expect(prefs.getBool(UiModeController.pcOfferedKey), isTrue);
+    expect(prefs.getString(UiModeController.key), 'native');
+    first.dispose();
+
+    final next = ProviderContainer();
+    addTearDown(next.dispose);
+    expect((await _loaded(next)).mode, UiMode.native);
+  });
+
   test('incomplete relay settings keep the native home', () async {
     SharedPreferences.setMockInitialValues({
       UiModeController.relaySettingsKey: jsonEncode({'host': 'relay.example', 'user': 'phone'}),

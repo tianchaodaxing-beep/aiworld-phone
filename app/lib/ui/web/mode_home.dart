@@ -15,7 +15,7 @@ import '../../runtime/android_background_turns.dart';
 import '../../state/sessions_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../modes/mode_switch.dart';
-import '../phone/pc_view_page.dart';
+import '../phone/pc_home.dart';
 import '../shell/home_shell.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -25,13 +25,15 @@ import 'web_target.dart';
 
 /// The app's home in the chosen 界面.
 class ModeHome extends ConsumerStatefulWidget {
-  const ModeHome({super.key, this.native, this.web});
+  const ModeHome({super.key, this.native, this.web, this.pc});
 
-  /// Stand-ins for the two homes (tests).
+  /// Stand-ins for the homes (tests).
   @visibleForTesting
   final Widget? native;
   @visibleForTesting
   final Widget Function(DshWebTarget? initial)? web;
+  @visibleForTesting
+  final Widget? pc;
 
   @override
   ConsumerState<ModeHome> createState() => _ModeHomeState();
@@ -62,7 +64,7 @@ class _ModeHomeState extends ConsumerState<ModeHome> {
         key: const ValueKey(UiMode.web),
         child: widget.web?.call(_handoff) ?? WebHome(initial: _handoff),
       ),
-      UiMode.pc => const KeyedSubtree(key: ValueKey(UiMode.pc), child: PcViewPage(home: true)),
+      UiMode.pc => KeyedSubtree(key: const ValueKey(UiMode.pc), child: widget.pc ?? const PcHome()),
       UiMode.native => KeyedSubtree(key: const ValueKey(UiMode.native), child: widget.native ?? const HomeShell()),
     };
     // A launch into 伙伴 or 酒馆 opens that page over the home first.

@@ -19,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
-import '../phone/link/phone_link.dart' show PhoneLinkConfig;
+import '../phone/link/phone_link.dart' show PhoneLinkConfig, phoneLinkSettingsKey;
 import '../phone/link/phone_link_protocol.dart' show phoneLinkJson;
 import 'web_target.dart';
 import 'compose_inbox.dart';
@@ -57,7 +57,7 @@ class UiModeController extends Notifier<UiModeState> {
   static const pcOfferedKey = 'ui.mode.pc_offered';
 
   /// The phone link's saved relay settings (lib/phone/link/phone_link.dart).
-  static const relaySettingsKey = 'phone_link.settings';
+  static const relaySettingsKey = phoneLinkSettingsKey;
 
   @override
   UiModeState build() {
@@ -77,13 +77,15 @@ class UiModeController extends Notifier<UiModeState> {
     } catch (_) {
       // No preferences backend (tests) or an unreadable store: native.
     }
-    // A switch made while reading back wins over the stored value.
-    if (state.loaded) return;
-    state = UiModeState(mode: mode, loaded: true);
+    // A switch made while reading back wins over the stored value; the offer
+    // counts as made either way, so it never overrides a choice later.
+    final chosen = state.loaded;
+    if (!chosen) state = UiModeState(mode: mode, loaded: true);
     if (!offer || prefs == null) return;
     try {
-      await prefs.setString(key, mode.name);
+      // The mark first: a launch that stops between the two writes stays put.
       await prefs.setBool(pcOfferedKey, true);
+      if (!chosen) await prefs.setString(key, mode.name);
     } catch (_) {
       // Not kept: the next launch offers it again.
     }

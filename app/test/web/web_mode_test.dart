@@ -529,6 +529,21 @@ void main() {
       expect(find.text('网页首页 {newSession: true}'), findsOneWidget);
     });
 
+    testWidgets('电脑 AI世界 opens its own home, and the switch back lands on native', (tester) async {
+      SharedPreferences.setMockInitialValues({UiModeController.key: 'pc'});
+      await tester.pumpWidget(
+        testApp(ModeHome(native: const Text('原生首页'), web: (_) => const Text('网页首页'), pc: const Text('电脑首页'))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('电脑首页'), findsOneWidget);
+      expect(find.text('原生首页'), findsNothing);
+      final container = ProviderScope.containerOf(tester.element(find.text('电脑首页')));
+      await container.read(uiModeProvider.notifier).set(UiMode.native);
+      await tester.pumpAndSettle();
+      expect(find.text('原生首页'), findsOneWidget);
+      expect(find.text('电脑首页'), findsNothing);
+    });
+
     testWidgets('the drawer\'s key switches to the web', (tester) async {
       SharedPreferences.setMockInitialValues({UiModeController.key: 'native'});
       await tester.pumpWidget(testApp(const Scaffold(body: Center(child: WebModeKey()))));

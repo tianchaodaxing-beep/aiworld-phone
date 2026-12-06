@@ -72,10 +72,14 @@ final phoneLinkProvider = Provider<PhoneLink>((ref) {
 });
 
 /// Owns the forwarding connection, without creating a listening socket on the phone.
+/// Where the phone link keeps its relay settings (app preferences, no secret);
+/// 界面 reads it to offer 电脑 AI世界 (lib/state/ui_mode_state.dart).
+const phoneLinkSettingsKey = 'phone_link.settings';
+
 class PhoneLink extends ChangeNotifier {
   static const _native = MethodChannel('dsh/phone-link');
   static const _vault = AppSecureStorage();
-  static const _settingsKey = 'phone_link.settings';
+  static const _settingsKey = phoneLinkSettingsKey;
   static const _privateKey = 'phone_link.ssh';
   static const _tokenKey = 'phone_link.bearer';
   static const _idleTime = Duration(minutes: 3);

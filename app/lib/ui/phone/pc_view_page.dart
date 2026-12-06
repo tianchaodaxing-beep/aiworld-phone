@@ -89,6 +89,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   int? _loadedPort;
   Timer? _away;
 
+  /// When the app went to the background: Android may freeze a hidden app
+  /// and its timers with it, so coming back also checks the clock.
+  DateTime? _hiddenAt;
+
   /// Counts retired views; a view set up across a retirement is discarded.
   int _epoch = 0;
 
@@ -101,6 +105,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     // login and no running page.
     _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
     unawaited(_open());
+    // Built while the app is already in the background: no onHide comes.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _hide();
   }
 
   @override
@@ -116,23 +123,53 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
 
   void _hide() {
     _away?.cancel();
-    _away = Timer(_awayTime, () {
-      _retireView();
-      unawaited(_link.stop());
-    });
+    _hiddenAt = DateTime.now();
+    _away = Timer(_awayTime, _leave);
+  }
+
+  /// Away too long: the page and the link close, as they did on every hide.
+  void _leave() {
+    _away?.cancel();
+    _away = null;
+    _retireView();
+    unawaited(_link.stop());
   }
 
   void _show() {
-    final away = _away;
+    final hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    final kept = _away?.isActive ?? false;
+    _away?.cancel();
     _away = null;
-    final kept = away != null && away.isActive;
-    away?.cancel();
-    if (kept && _link.open) {
+    if (kept && hiddenAt != null && DateTime.now().difference(hiddenAt) >= _awayTime) {
+      // The timer was frozen with the app: what it would have done, now.
+      _leave();
+    } else if (kept && _link.open) {
       // Back within the time: the same page, with the relay login checked now.
       unawaited(_link.resume());
       return;
     }
     unawaited(_open());
+  }
+
+  /// Back goes back inside AIWorld first; on its first page it leaves (the
+  /// app's home) or closes this page.
+  Future<void> _back() async {
+    final controller = _controller;
+    try {
+      if (controller != null && await controller.canGoBack()) {
+        await controller.goBack();
+        return;
+      }
+    } on Object {
+      // A retired view: leave as if there were no history.
+    }
+    if (!mounted) return;
+    if (widget.home) {
+      await SystemNavigator.pop();
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   void _changed() {
@@ -283,48 +320,54 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final status = _link.status;
     final controller = _controller;
     final working = status == PcViewStatus.ready || status == PcViewStatus.connecting;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.home,
-        leading: widget.home
-            ? IconButton(
-                tooltip: l10n.pcViewToPhone,
-                icon: const Icon(AppIcons.swap),
-                onPressed: () => unawaited(ref.read(uiModeProvider.notifier).set(UiMode.native)),
-              )
-            : null,
-        title: Text(l10n.pcViewTitle),
-        actions: [
-          IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
-          IconButton(
-            tooltip: l10n.pcViewReconnect,
-            icon: const Icon(AppIcons.refresh),
-            onPressed: () => unawaited(_reconnect()),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (status != PcViewStatus.ready)
-            Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: ListTile(
-                dense: true,
-                title: Text(pcViewLabel(l10n, status)),
-                trailing: working
-                    ? null
-                    : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
-              ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_back());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: !widget.home,
+          leading: widget.home
+              ? IconButton(
+                  tooltip: l10n.pcViewToPhone,
+                  icon: const Icon(AppIcons.swap),
+                  onPressed: () => unawaited(ref.read(uiModeProvider.notifier).set(UiMode.native)),
+                )
+              : null,
+          title: Text(l10n.pcViewTitle),
+          actions: [
+            IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
+            IconButton(
+              tooltip: l10n.pcViewReconnect,
+              icon: const Icon(AppIcons.refresh),
+              onPressed: () => unawaited(_reconnect()),
             ),
-          Expanded(
-            child: controller != null
-                // Touches on the page are what keeps the link from idling out.
-                ? Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller))
-                : working
-                ? const Center(child: CircularProgressIndicator())
-                : const SizedBox.shrink(),
-          ),
-        ],
+          ],
+        ),
+        body: Column(
+          children: [
+            if (status != PcViewStatus.ready)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: ListTile(
+                  dense: true,
+                  title: Text(pcViewLabel(l10n, status)),
+                  trailing: working
+                      ? null
+                      : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
+                ),
+              ),
+            Expanded(
+              child: controller != null
+                  // Touches on the page are what keeps the link from idling out.
+                  ? Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller))
+                  : working
+                  ? const Center(child: CircularProgressIndicator())
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
       ),
     );
   }

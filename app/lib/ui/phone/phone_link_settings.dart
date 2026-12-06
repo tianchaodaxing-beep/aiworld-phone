@@ -24,21 +24,25 @@ class PhoneLinkHost extends ConsumerStatefulWidget {
 class _PhoneLinkHostState extends ConsumerState<PhoneLinkHost> {
   late final PhoneLink _link;
   late final AppLifecycleListener _lifecycle;
+  late final Future<void> Function(String, String, bool Function()) _update = _checkUpdate;
+  late final String Function(PhoneLinkStatus) _label = (status) => phoneLinkLabel(appL10n, status);
 
   @override
   void initState() {
     super.initState();
     _link = ref.read(phoneLinkProvider);
-    _link.update = _checkUpdate;
-    _link.label = (status) => phoneLinkLabel(appL10n, status);
+    _link.update = _update;
+    _link.label = _label;
     _lifecycle = AppLifecycleListener(onResume: _link.refreshNotification);
     unawaited(_link.start());
   }
 
   @override
   void dispose() {
-    _link.update = null;
-    _link.label = null;
+    // Switching homes builds the new home's host before this one goes:
+    // only what this host set is cleared.
+    if (identical(_link.update, _update)) _link.update = null;
+    if (identical(_link.label, _label)) _link.label = null;
     _lifecycle.dispose();
     super.dispose();
   }
