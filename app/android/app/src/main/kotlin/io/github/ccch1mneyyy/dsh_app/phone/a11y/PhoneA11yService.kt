@@ -84,6 +84,9 @@ class PhoneA11yService : AccessibilityService() {
     /** User-initiated display captures must omit the service's own controls too. */
     internal fun hideControlOverlayForPetScreenshot(hide: Boolean) { overlay?.hideForCapture(hide) }
 
+    /** Null while the overlay object is not up yet. False when this service has no window. */
+    internal fun ownOverlayOnScreen(): Boolean? = overlay?.smallWindowOnScreen()
+
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             // l10n:keep agent stop reason
@@ -215,6 +218,12 @@ class PhoneA11yService : AccessibilityService() {
             private set
 
         fun isConnected(): Boolean = instance != null
+
+        /** False when the service is not connected. Null when it cannot answer in time. */
+        fun ownOverlayOnScreen(): Boolean? {
+            val service = instance ?: return false
+            return service.ownOverlayOnScreen()
+        }
 
         fun component(context: Context) = ComponentName(context.packageName, PhoneA11yService::class.java.name)
 

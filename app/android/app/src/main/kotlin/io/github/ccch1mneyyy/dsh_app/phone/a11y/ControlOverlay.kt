@@ -46,6 +46,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
+import java.util.concurrent.FutureTask
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -1926,6 +1927,29 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     /** Every window of this control, the beam's included. */
     private fun ownRoots(): List<View> = windows().map { it.first } + listOfNotNull(beam.root.takeIf { beam.attached })
+
+    /**
+     * True when one of this control's windows is attached and visible: the pill, the ball,
+     * the background-screen window, a card, the edge beam, or the 1 px island keep-awake window.
+     * A gone or invisible window does not count. Null when the main thread does not answer in time.
+     */
+    internal fun smallWindowOnScreen(): Boolean? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return readSmallWindow()
+        val task = FutureTask { readSmallWindow() }
+        if (!main.post(task)) return null
+        return try {
+            task.get(250, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun readSmallWindow(): Boolean {
+        fun shown(view: View?) = view != null && view.isAttachedToWindow && view.visibility == View.VISIBLE
+        if (shown(awake)) return true
+        if (shown(beam.root)) return true
+        return windows().any { (root, _) -> shown(root) }
+    }
 
     /** Main-thread identity check, including invisible roots during a display capture. */
     internal fun ownsWindow(windowId: Int): Boolean = windowId >= 0 && ownRoots().any { root ->

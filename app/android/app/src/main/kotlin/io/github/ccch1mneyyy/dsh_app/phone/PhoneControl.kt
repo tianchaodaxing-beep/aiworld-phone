@@ -1189,6 +1189,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         else -> A11yState.DISABLED
     }
 
+    override fun ownOverlayOnScreen(): Boolean? = PhoneA11yService.ownOverlayOnScreen()
+
     override fun backgroundUnavailable(): String {
         val reason = (backgroundStatus()["reason"] as? String)?.let { "（$it）" } ?: ""
         // l10n:keep agent stop reason

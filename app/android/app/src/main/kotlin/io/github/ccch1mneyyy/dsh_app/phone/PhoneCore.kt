@@ -28,6 +28,11 @@ interface PhoneEnv {
     /** Original managed task resource only; must not connect, create or open. */
     fun existingReplayDriver(owner: PhoneTasks.Owner, app: PhoneAppIdentity): PhoneDriver? = null
     fun a11yState(): A11yState
+    /**
+     * Whether this app's own floating window is on screen.
+     * Null when the device cannot say. Tests that do not care leave it unknown.
+     */
+    fun ownOverlayOnScreen(): Boolean? = null
     /** Why the background display can't be used, as a sentence for the model. */
     fun backgroundUnavailable(): String
     fun system(): SystemApi
@@ -707,10 +712,20 @@ class PhoneCore(
         }
         if (!current(owner)) return stoppedAfterSystem(r, summary)
         val expected = (r.target as? SystemTarget.Known)?.app
-        val observation = if (r.ok && expected != null && screen?.packageName != expected.packageName)
+        val missedFront = r.ok && expected != null && screen?.packageName != expected.packageName
+        val observation = if (missedFront)
             ui.get("phone_system_handler_unconfirmed", "后续读屏未确认原处理应用位于前台；不会重复启动。") // l10n:keep test default
         else ""
-        return Out(r.message + reviewNote + if (observation.isEmpty()) "" else "\n$observation", error = !r.ok,
+        // The 1200 ms settle above is the 1–2 s check. The line is packages and tokens only.
+        val failLine = if (missedFront) OpenFailRecord.line(
+            targetPackage = expected?.packageName,
+            frontPackage = screen?.packageName,
+            overlayOnScreen = env.ownOverlayOnScreen(),
+            a11yConnected = env.a11yState() == A11yState.CONNECTED,
+            systemReturn = if (r.requiresReview) "start-ok-review" else "start-ok",
+        ) else null
+        val note = observation + if (failLine == null) "" else "\n$failLine"
+        return Out(r.message + reviewNote + if (note.isEmpty()) "" else "\n$note", error = !r.ok,
             screen = screen, app = screen?.appLabel ?: r.appLabel, summary = summary, decision = if (r.ok) "ok" else "failed")
     }
 

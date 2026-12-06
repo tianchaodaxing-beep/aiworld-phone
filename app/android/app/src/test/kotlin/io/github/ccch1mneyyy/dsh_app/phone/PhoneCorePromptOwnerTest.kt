@@ -373,6 +373,9 @@ class PhoneCorePromptOwnerTest {
         main.observedText = "PRIVATE_BLOCKED_SCREEN"
         val result = openApp()
         assertFalse(result.text.contains("PRIVATE_BLOCKED_SCREEN"))
+        val failLine = result.text.lineSequence().first { it.startsWith("open-fail ") }
+        assertFalse(failLine.contains("PRIVATE_BLOCKED_SCREEN"))
+        assertTrue(failLine.contains("system=start-ok-review"))
         assertTrue(result.text.contains("launched"))
         assertEquals(1, asked)
         assertEquals(1, launches)
@@ -948,9 +951,20 @@ class PhoneCorePromptOwnerTest {
         assertFalse(result.isError)
         assertTrue(result.text.contains("ACTUAL_OTHER_SCREEN"))
         assertTrue(result.text.contains("未确认原处理应用"))
+        assertTrue(result.text.contains(
+            "open-fail front=another.app overlay=unknown a11y=yes system=start-ok target=example.app"))
+        val failLine = result.text.lineSequence().first { it.startsWith("open-fail ") }
+        assertFalse(failLine.contains("ACTUAL_OTHER_SCREEN"))
         assertEquals(1, launches)
         assertEquals(1, main.reads)
         assertEquals("example.app", (startedPlan!!.target as SystemTarget.Known).app.packageName)
+    }
+
+    @Test fun aFrontThatMatchesThePlanWritesNoOpenFailLine() {
+        val result = openApp()
+        assertFalse(result.isError)
+        assertFalse(result.text.contains("open-fail"))
+        assertEquals(1, main.reads)
     }
 
 
