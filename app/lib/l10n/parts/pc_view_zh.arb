@@ -13,7 +13,8 @@
   "pcViewConfiguration": "先在「连接 AI世界（经香港中转）」里填好中转机地址、用户名和主机指纹",
   "pcViewFingerprint": "中转机指纹对不上，已停止连接",
   "pcViewRefused": "香港中转机不认这台手机的钥匙，已停止连接：请在「连接 AI世界（经香港中转）」里看连接状态",
-  "pcViewScanHint": "第一次用：在电脑桌面双击「手机配对」，再点右上角扫码",
+  "pcViewScanHint": "在电脑桌面双击「手机配对」，对准弹出的二维码",
+  "pcViewToPhone": "切到手机界面",
   "pcViewBadCode": "这不是 AI世界的配对二维码",
   "pcViewCameraFailed": "相机打不开，请在系统设置里允许本 App 使用相机"
 }

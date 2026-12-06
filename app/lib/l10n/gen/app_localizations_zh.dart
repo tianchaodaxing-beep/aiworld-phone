@@ -10909,6 +10909,9 @@ class L10nZh extends L10n {
   String get hubInterfaceWebHint => 'DSH 官方网页版';
 
   @override
+  String get hubInterfacePcHint => '打开就是电脑上的 AI世界：看对话、发指令，经香港中转';
+
+  @override
   String get hubInterfaceOpenWeb => '打开网页版';
 
   @override
@@ -12684,7 +12687,10 @@ class L10nZh extends L10n {
   String get pcViewRefused => '香港中转机不认这台手机的钥匙，已停止连接：请在「连接 AI世界（经香港中转）」里看连接状态';
 
   @override
-  String get pcViewScanHint => '第一次用：在电脑桌面双击「手机配对」，再点右上角扫码';
+  String get pcViewScanHint => '在电脑桌面双击「手机配对」，对准弹出的二维码';
+
+  @override
+  String get pcViewToPhone => '切到手机界面';
 
   @override
   String get pcViewBadCode => '这不是 AI世界的配对二维码';
@@ -22289,6 +22295,9 @@ class L10nZh extends L10n {
 
   @override
   String get stateUiWeb => '网页';
+
+  @override
+  String get stateUiPc => '电脑 AI世界';
 
   @override
   String statePluginRegistryProgressUnknown(String registry, int attempt) {

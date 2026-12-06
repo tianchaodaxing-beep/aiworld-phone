@@ -48,6 +48,9 @@ class _Relay implements SshTransport {
   final tunnels = <(String, int)>[];
   bool closed = false;
 
+  /// Pings time out, as after a phone's sleep cut the connection silently.
+  bool silent = false;
+
   @override
   Future<TunnelChannel> openTunnel(String host, int port) async {
     tunnels.add((host, port));
@@ -56,7 +59,9 @@ class _Relay implements SshTransport {
   }
 
   @override
-  Future<void> ping({Duration timeout = const Duration(seconds: 10)}) async {}
+  Future<void> ping({Duration timeout = const Duration(seconds: 10)}) async {
+    if (silent) throw TimeoutException('no answer', timeout);
+  }
 
   @override
   Future<void> get done => _done.future;
@@ -372,6 +377,68 @@ void main() {
       await link.start();
       expect(link.open, isTrue);
       expect(link.status, PcViewStatus.ready);
+    });
+
+    test('stays open without touches when no idle time is set', () async {
+      final link = PcViewLink(() async => _Relay());
+      addTearDown(link.dispose);
+      expect(link.idleTime, isNull);
+      await link.start();
+      link.touch();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(link.open, isTrue);
+      expect(link.status, PcViewStatus.ready);
+    });
+
+    test('resume opens a closed link', () async {
+      final link = PcViewLink(() async => _Relay());
+      addTearDown(link.dispose);
+      await link.resume();
+      expect(link.open, isTrue);
+      expect(link.status, PcViewStatus.ready);
+    });
+
+    test('resume replaces a relay login that no longer answers, on the same port', () async {
+      final relays = <_Relay>[];
+      final link = PcViewLink(() async => relays.last, pingEvery: const Duration(minutes: 5));
+      addTearDown(link.dispose);
+      relays.add(_Relay());
+      await link.start();
+      final port = link.port!;
+      relays.first.silent = true;
+      relays.add(_Relay());
+      await link.resume();
+      expect(relays.first.closed, isTrue);
+      expect(link.status, PcViewStatus.ready);
+      // The same listener, so the page keeps its origin and is not loaded again.
+      expect(link.port, port);
+      expect(await _roundTrip(port, 'back'), 'back');
+      expect(relays.last.tunnels, isNotEmpty);
+    });
+
+    test('resume logs in at once instead of waiting out the backoff', () async {
+      var calls = 0;
+      final relays = <_Relay>[];
+      final link = PcViewLink(() async {
+        calls++;
+        if (calls == 2) throw const SocketException('relay down');
+        final relay = _Relay();
+        relays.add(relay);
+        return relay;
+      });
+      addTearDown(link.dispose);
+      await link.start();
+      expect(calls, 1);
+      // The login drops and the first retry fails, so the next one waits 2 s.
+      relays.first.close();
+      await _until(() => calls == 2);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(link.status, PcViewStatus.retrying);
+      final clock = Stopwatch()..start();
+      await link.resume();
+      expect(calls, 3);
+      expect(link.status, PcViewStatus.ready);
+      expect(clock.elapsed, lessThan(const Duration(milliseconds: 1500)));
     });
 
     test('traffic alone does not keep the link open; touches do', () async {

@@ -16,10 +16,13 @@
 // and the WebView only ever loads the port this listener holds. Any app on the
 // phone can still reach the open port; the AIWorld server asks every request
 // for the session cookie that only this app's WebView holds, and turns away
-// requests from any other origin. The listener lives only while the page is
-// shown, and closes after [PcViewLink.idleTime] without a touch on the page;
-// the page drops its WebView whenever the listener closes, so nothing keeps
-// sending the cookie to a port that is no longer ours.
+// requests from any other origin. The listener lives while the page is open:
+// it does not close for lack of touches unless [PcViewLink.idleTime] is set,
+// because the owner read the 10-minute close as a lost pairing and asked for a
+// link that stays up (2026-12-06 22:02:30). The page drops its WebView whenever
+// the listener closes, so nothing keeps sending the cookie to a port that is no
+// longer ours. [PcViewLink.resume] checks the relay login at once when the app
+// comes back to the front, rather than after the next ping or backoff.
 //
 // Nothing here reads, logs or keeps a pairing token: the page hands the token
 // straight to the WebView, and AIWorld's own pairing page trades it for a
@@ -125,7 +128,7 @@ class PcViewLink extends ChangeNotifier {
   PcViewLink(
     this._connect, {
     this.relayPort = pcViewRelayPort,
-    this.idleTime = const Duration(minutes: 10),
+    this.idleTime,
     this.pingEvery = const Duration(seconds: 20),
     this.portMemory,
   });
@@ -133,7 +136,8 @@ class PcViewLink extends ChangeNotifier {
   final PcViewConnect _connect;
   final PcViewPortMemory? portMemory;
   final int relayPort;
-  final Duration idleTime;
+  /// Closes the listener after this long without a touch; null: never.
+  final Duration? idleTime;
   final Duration pingEvery;
 
   PcViewStatus status = PcViewStatus.off;
@@ -219,12 +223,37 @@ class PcViewLink extends ChangeNotifier {
 
   /// A touch on the page: keeps the listener open for another [idleTime].
   void touch() {
-    if (_server == null) return;
+    final idleTime = this.idleTime;
+    if (_server == null || idleTime == null) return;
     final generation = _generation;
     _idle?.cancel();
     _idle = Timer(idleTime, () {
       if (generation == _generation) unawaited(stop(PcViewStatus.idle));
     });
+  }
+
+  /// The app is back in front: a login that waits for its retry starts now,
+  /// and a login that may have died while the phone slept is checked now, so
+  /// the page's own reconnect finds the link up. Opens the link when closed.
+  Future<void> resume() async {
+    if (_disposed) return;
+    if (_server == null) return start();
+    final generation = _generation;
+    final ssh = _ssh;
+    if (ssh != null && !ssh.isClosed) {
+      try {
+        await ssh.ping(timeout: const Duration(seconds: 5));
+        return;
+      } on Object {
+        if (!identical(_ssh, ssh) || generation != _generation) return;
+        _lost(generation);
+      }
+    }
+    if (generation != _generation || _server == null) return;
+    // Only a pending retry is cut short; a stop for a reason trying again
+    // cannot change (fingerprint, refused key) has closed the listener.
+    _retry?.cancel();
+    await _login(generation);
   }
 
   /// The relay login for [generation]; every caller of one generation shares

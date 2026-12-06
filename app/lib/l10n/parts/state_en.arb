@@ -373,6 +373,7 @@
   "stateAlertPreviewOpen": "Open: {value}",
   "stateAlertPreviewUse": "Use tool: {value}",
   "stateUiWeb": "Web",
+  "stateUiPc": "PC AIWorld",
   "statePluginRegistryProgressUnknown": "Downloading from {registry} (registry {attempt}/null)",
   "stateProviderTokenCountInvalid": "Enter a number, like 128K",
   "appSlogan": "Anytime, anywhere. Just Go!",

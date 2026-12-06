@@ -773,6 +773,7 @@
     }
   },
   "stateUiWeb": "网页",
+  "stateUiPc": "电脑 AI世界",
   "statePluginRegistryProgressUnknown": "换用{registry}下载（第 {attempt}/null 个源）",
   "@statePluginRegistryProgressUnknown": {
     "placeholders": {

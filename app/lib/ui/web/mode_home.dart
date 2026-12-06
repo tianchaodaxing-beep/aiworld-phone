@@ -1,5 +1,6 @@
-// The home in the chosen 界面 (lib/state/ui_mode_state.dart) — the native shell
-// or the official web page — and the quiet switch for the drawer. A switch
+// The home in the chosen 界面 (lib/state/ui_mode_state.dart) — the native shell,
+// the official web page, or the PC's AIWorld (电脑 AI世界) — and the quiet
+// switch for the drawer. A switch
 // cross-fades and lands on the same conversation on the same host: the web page
 // opens the native conversation; the native shell opens what the page reported
 // last (WebHome keeps currentSessionProvider current).
@@ -14,6 +15,7 @@ import '../../runtime/android_background_turns.dart';
 import '../../state/sessions_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../modes/mode_switch.dart';
+import '../phone/pc_view_page.dart';
 import '../shell/home_shell.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -55,12 +57,14 @@ class _ModeHomeState extends ConsumerState<ModeHome> {
       _handoff = id == null ? const DshWebTarget(newSession: true) : DshWebTarget(sessionId: id);
     }
     _shown = mode.mode;
-    final Widget home = mode.web
-        ? KeyedSubtree(
-            key: const ValueKey(UiMode.web),
-            child: widget.web?.call(_handoff) ?? WebHome(initial: _handoff),
-          )
-        : KeyedSubtree(key: const ValueKey(UiMode.native), child: widget.native ?? const HomeShell());
+    final Widget home = switch (mode.mode) {
+      UiMode.web => KeyedSubtree(
+        key: const ValueKey(UiMode.web),
+        child: widget.web?.call(_handoff) ?? WebHome(initial: _handoff),
+      ),
+      UiMode.pc => const KeyedSubtree(key: ValueKey(UiMode.pc), child: PcViewPage(home: true)),
+      UiMode.native => KeyedSubtree(key: const ValueKey(UiMode.native), child: widget.native ?? const HomeShell()),
+    };
     // A launch into 伙伴 or 酒馆 opens that page over the home first.
     return ModeLaunch(
       child: AnimatedSwitcher(

@@ -13,7 +13,8 @@
   "pcViewConfiguration": "First fill in the address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH",
   "pcViewFingerprint": "The Hong Kong SSH host's fingerprint does not match; stopped",
   "pcViewRefused": "The Hong Kong SSH host refused this phone's key, so the connection stopped: check Connect to AIWorld via Hong Kong SSH",
-  "pcViewScanHint": "First time: double-click Phone pairing on the PC desktop, then tap scan at the top right",
+  "pcViewScanHint": "Double-click Phone pairing on the PC desktop, then point at the QR code it shows",
+  "pcViewToPhone": "Switch to the phone interface",
   "pcViewBadCode": "This is not an AIWorld pairing code",
   "pcViewCameraFailed": "The camera is unavailable; allow camera access for this app in system settings"
 }

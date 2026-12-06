@@ -136,6 +136,7 @@
   "hubPrivacySharing": "Sharing",
   "hubInterfaceHome": "Home",
   "hubInterfaceWebHint": "DSH's own web app",
+  "hubInterfacePcHint": "Opens the PC's own AIWorld to read its conversations and send commands, via the Hong Kong SSH host",
   "hubInterfaceOpenWeb": "Open the web app",
   "hubInterfacePhoneLayout": "Phone layout",
   "hubTableTint": "Table tint",

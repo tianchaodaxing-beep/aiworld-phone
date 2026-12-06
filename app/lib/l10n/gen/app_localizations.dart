@@ -20202,6 +20202,12 @@ abstract class L10n {
   /// **'DSH 官方网页版'**
   String get hubInterfaceWebHint;
 
+  /// No description provided for @hubInterfacePcHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开就是电脑上的 AI世界：看对话、发指令，经香港中转'**
+  String get hubInterfacePcHint;
+
   /// No description provided for @hubInterfaceOpenWeb.
   ///
   /// In zh, this message translates to:
@@ -23565,8 +23571,14 @@ abstract class L10n {
   /// No description provided for @pcViewScanHint.
   ///
   /// In zh, this message translates to:
-  /// **'第一次用：在电脑桌面双击「手机配对」，再点右上角扫码'**
+  /// **'在电脑桌面双击「手机配对」，对准弹出的二维码'**
   String get pcViewScanHint;
+
+  /// No description provided for @pcViewToPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'切到手机界面'**
+  String get pcViewToPhone;
 
   /// No description provided for @pcViewBadCode.
   ///
@@ -41009,6 +41021,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页'**
   String get stateUiWeb;
+
+  /// No description provided for @stateUiPc.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑 AI世界'**
+  String get stateUiPc;
 
   /// No description provided for @statePluginRegistryProgressUnknown.
   ///

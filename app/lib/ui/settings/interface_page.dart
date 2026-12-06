@@ -1,4 +1,4 @@
-// 界面: which home the app opens to (原生 / 网页), the native start page,
+// 界面: which home the app opens to (原生 / 网页 / 电脑 AI世界), the native start page,
 // then everything about the
 // web app — opening it once, its phone layout, and the display and sending
 // preferences the official General settings keep on the host's engine (only
@@ -52,6 +52,7 @@ class InterfacePage extends ConsumerWidget {
     final engine = ref.watch(engineSettingsProvider).value;
     final quickPanel = ref.watch(quickPanelProvider);
     final startup = ref.watch(appModeProvider.select((s) => s.startup));
+    final pcAvailable = mode == UiMode.pc || (ref.watch(pcModeAvailableProvider).value ?? false);
     return AppPage.list(
       title: l10n.hubSettingsInterface,
       children: [
@@ -72,20 +73,25 @@ class InterfacePage extends ConsumerWidget {
           spot: Spots.uiMode,
           children: [
             for (final m in UiMode.values)
-              Semantics(
-                checked: m == mode,
-                inMutuallyExclusiveGroup: true,
-                child: SettingsTile(
-                  key: ValueKey('ui-mode-${m.name}'),
-                  title: m.label,
-                  subtitle: m == UiMode.web ? l10n.hubInterfaceWebHint : null,
-                  trailing: SizedBox.square(
-                    dimension: 32,
-                    child: Icon(m == mode ? AppIcons.radioOn : AppIcons.radioOff, size: 24),
+              if (m != UiMode.pc || pcAvailable)
+                Semantics(
+                  checked: m == mode,
+                  inMutuallyExclusiveGroup: true,
+                  child: SettingsTile(
+                    key: ValueKey('ui-mode-${m.name}'),
+                    title: m.label,
+                    subtitle: switch (m) {
+                      UiMode.web => l10n.hubInterfaceWebHint,
+                      UiMode.pc => l10n.hubInterfacePcHint,
+                      UiMode.native => null,
+                    },
+                    trailing: SizedBox.square(
+                      dimension: 32,
+                      child: Icon(m == mode ? AppIcons.radioOn : AppIcons.radioOff, size: 24),
+                    ),
+                    onTap: () => choose(context, ref, m),
                   ),
-                  onTap: () => choose(context, ref, m),
                 ),
-              ),
           ],
         ),
         SettingsSection(

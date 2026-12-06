@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dsh_app/state/ui_mode_state.dart';
 import 'package:dsh_app/ui/web/web_target.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +54,52 @@ void main() {
     await c.read(uiModeProvider.notifier).set(UiMode.web);
     await Future<void>.delayed(Duration.zero);
     expect(c.read(uiModeProvider).mode, UiMode.web);
+  });
+
+  final relay = jsonEncode({
+    'enabled': true,
+    'host': 'relay.example',
+    'sshPort': 22,
+    'user': 'phone',
+    'remotePort': 22410,
+    'fingerprint': 'SHA256:${'A' * 43}',
+  });
+
+  test('a phone with complete relay settings opens 电脑 AI世界 once, and a later choice is kept', () async {
+    SharedPreferences.setMockInitialValues({UiModeController.relaySettingsKey: relay});
+    final first = ProviderContainer();
+    final state = await _loaded(first);
+    expect(state.mode, UiMode.pc);
+    expect(state.pc, isTrue);
+    expect(state.web, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    for (var i = 0; i < 20 && prefs.getBool(UiModeController.pcOfferedKey) != true; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(prefs.getString(UiModeController.key), 'pc');
+    expect(prefs.getBool(UiModeController.pcOfferedKey), isTrue);
+    await first.read(uiModeProvider.notifier).set(UiMode.native);
+    first.dispose();
+
+    final next = ProviderContainer();
+    addTearDown(next.dispose);
+    expect((await _loaded(next)).mode, UiMode.native);
+  });
+
+  test('incomplete relay settings keep the native home', () async {
+    SharedPreferences.setMockInitialValues({
+      UiModeController.relaySettingsKey: jsonEncode({'host': 'relay.example', 'user': 'phone'}),
+    });
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect((await _loaded(c)).mode, UiMode.native);
+  });
+
+  test('a stored web choice stays with complete relay settings', () async {
+    SharedPreferences.setMockInitialValues({UiModeController.relaySettingsKey: relay, UiModeController.key: 'web'});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    expect((await _loaded(c)).mode, UiMode.web);
   });
 
   test('a web open request is taken once; a newer one stays', () {

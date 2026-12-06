@@ -1,6 +1,11 @@
-// The two ways to use the app, side by side — the native interface and the
-// official DSH Web in the app (网页模式). The choice is kept and the next
-// launch opens straight into it (lib/ui/web/mode_home.dart).
+// The ways to use the app, side by side — the native interface, the
+// official DSH Web in the app (网页模式), and the PC's own AIWorld through the
+// Hong Kong relay (电脑 AI世界, lib/ui/phone/pc_view_page.dart). The choice is
+// kept and the next launch opens straight into it (lib/ui/web/mode_home.dart).
+//
+// A phone whose relay settings are complete opens 电脑 AI世界 once on its own:
+// the owner asked for the phone's AIWorld to be the PC's, with no 「连接」 step
+// in between (2026-12-06 22:02:30, Q-20261206-513). Any later choice is kept.
 //
 // Both modes share one idea of "where you are": the active host
 // (hosts_state.dart) and the current conversation (currentSessionProvider),
@@ -14,18 +19,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
+import '../phone/link/phone_link.dart' show PhoneLinkConfig;
+import '../phone/link/phone_link_protocol.dart' show phoneLinkJson;
 import 'web_target.dart';
 import 'compose_inbox.dart';
 
-/// 界面: the native interface or the official web one.
+/// 界面: the native interface, the official web one, or the PC's AIWorld.
 enum UiMode {
   native,
-  web;
+  web,
+  pc;
 
   /// Short name for the switch (设置 › 界面).
   String get label => switch (this) {
     native => appL10n.stateUiNative,
     web => appL10n.stateUiWeb,
+    pc => appL10n.stateUiPc,
   };
 }
 
@@ -37,10 +46,18 @@ class UiModeState {
   final bool loaded;
 
   bool get web => mode == UiMode.web;
+
+  bool get pc => mode == UiMode.pc;
 }
 
 class UiModeController extends Notifier<UiModeState> {
   static const key = 'ui.mode';
+
+  /// Set once 电脑 AI世界 has been opened on its own, so it happens one time.
+  static const pcOfferedKey = 'ui.mode.pc_offered';
+
+  /// The phone link's saved relay settings (lib/phone/link/phone_link.dart).
+  static const relaySettingsKey = 'phone_link.settings';
 
   @override
   UiModeState build() {
@@ -50,14 +67,34 @@ class UiModeController extends Notifier<UiModeState> {
 
   Future<void> _load() async {
     var mode = UiMode.native;
+    SharedPreferences? prefs;
+    var offer = false;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      prefs = await SharedPreferences.getInstance();
       mode = UiMode.values.asNameMap()[prefs.getString(key)] ?? UiMode.native;
+      offer = mode == UiMode.native && prefs.getBool(pcOfferedKey) != true && relayReady(prefs);
+      if (offer) mode = UiMode.pc;
     } catch (_) {
       // No preferences backend (tests) or an unreadable store: native.
     }
     // A switch made while reading back wins over the stored value.
-    if (!state.loaded) state = UiModeState(mode: mode, loaded: true);
+    if (state.loaded) return;
+    state = UiModeState(mode: mode, loaded: true);
+    if (!offer || prefs == null) return;
+    try {
+      await prefs.setString(key, mode.name);
+      await prefs.setBool(pcOfferedKey, true);
+    } catch (_) {
+      // Not kept: the next launch offers it again.
+    }
+  }
+
+  /// The phone link has complete relay settings, so 电脑 AI世界 can open.
+  static bool relayReady(SharedPreferences prefs) {
+    final saved = prefs.getString(relaySettingsKey);
+    if (saved == null) return false;
+    final json = phoneLinkJson(saved);
+    return json != null && PhoneLinkConfig.fromJson(json).valid;
   }
 
   /// Switches and remembers it for the next launch.
@@ -71,6 +108,15 @@ class UiModeController extends Notifier<UiModeState> {
 }
 
 final uiModeProvider = NotifierProvider<UiModeController, UiModeState>(UiModeController.new);
+
+/// Whether 设置 › 界面 offers 电脑 AI世界: only on a phone whose relay is set up.
+final pcModeAvailableProvider = FutureProvider.autoDispose<bool>((ref) async {
+  try {
+    return UiModeController.relayReady(await SharedPreferences.getInstance());
+  } catch (_) {
+    return false;
+  }
+});
 
 /// Something outside the web page asks it to show [target] (a share, a
 /// launcher shortcut, 「在网页版打开」 from a native page): the web home takes

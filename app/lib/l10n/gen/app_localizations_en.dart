@@ -11553,6 +11553,10 @@ class L10nEn extends L10n {
   String get hubInterfaceWebHint => 'DSH\'s own web app';
 
   @override
+  String get hubInterfacePcHint =>
+      'Opens the PC\'s own AIWorld to read its conversations and send commands, via the Hong Kong SSH host';
+
+  @override
   String get hubInterfaceOpenWeb => 'Open the web app';
 
   @override
@@ -13396,8 +13400,10 @@ class L10nEn extends L10n {
       'The Hong Kong SSH host refused this phone\'s key, so the connection stopped: check Connect to AIWorld via Hong Kong SSH';
 
   @override
-  String get pcViewScanHint =>
-      'First time: double-click Phone pairing on the PC desktop, then tap scan at the top right';
+  String get pcViewScanHint => 'Double-click Phone pairing on the PC desktop, then point at the QR code it shows';
+
+  @override
+  String get pcViewToPhone => 'Switch to the phone interface';
 
   @override
   String get pcViewBadCode => 'This is not an AIWorld pairing code';
@@ -23567,6 +23573,9 @@ class L10nEn extends L10n {
 
   @override
   String get stateUiWeb => 'Web';
+
+  @override
+  String get stateUiPc => 'PC AIWorld';
 
   @override
   String statePluginRegistryProgressUnknown(String registry, int attempt) {

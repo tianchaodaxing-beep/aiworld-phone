@@ -3,8 +3,12 @@
 // The WebView only ever loads the phone's own loopback listener; a link to a
 // web page elsewhere goes to the phone's browser, and anything else is refused.
 // The WebView lives only while the listener is open: when the link stops
-// (page hidden, idle, reconnect) the view is destroyed, so its scripts never
-// send the session cookie to a port that is no longer ours. A scanned pairing
+// (app away for [_awayTime], reconnect) the view is destroyed, so its scripts
+// never send the session cookie to a port that is no longer ours. A short trip
+// to another app keeps both, so coming back shows the same page at once
+// instead of loading it again (owner, 2026-12-06 22:02:30: 「每次这样子是很麻烦的」).
+// As the app's home (界面 › 电脑 AI世界) the page has no back key and offers the
+// phone's own interface instead. A scanned pairing
 // code goes straight into AIWorld's own pairing page and is not kept, shown or
 // logged here; the scanner's window is kept out of screenshots and the app
 // switcher.
@@ -24,6 +28,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
 import '../../phone/pc_view/pc_view_link.dart';
+import '../../state/ui_mode_state.dart';
 import '../theme/app_icons.dart';
 import '../web/web_view_guard.dart';
 
@@ -58,8 +63,16 @@ class _SavedPort implements PcViewPortMemory {
   }
 }
 
+/// How long the app may stay in the background before the link and the page
+/// close; within it, coming back keeps the loaded page.
+const _awayTime = Duration(minutes: 15);
+
 class PcViewPage extends ConsumerStatefulWidget {
-  const PcViewPage({super.key});
+  const PcViewPage({super.key, this.home = false});
+
+  /// The app's home (界面 › 电脑 AI世界): no back key, and a key to the phone's
+  /// own interface.
+  final bool home;
 
   @override
   ConsumerState<PcViewPage> createState() => _PcViewPageState();
@@ -74,6 +87,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   WebViewController? _controller;
   Future<WebViewController?>? _creating;
   int? _loadedPort;
+  Timer? _away;
 
   /// Counts retired views; a view set up across a retirement is discarded.
   int _epoch = 0;
@@ -83,13 +97,15 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     super.initState();
     _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay, portMemory: const _SavedPort());
     _link.addListener(_changed);
-    // A hidden page holds no listener, no relay login and no running page.
-    _lifecycle = AppLifecycleListener(onHide: _hide, onShow: () => unawaited(_open()));
+    // A page hidden for longer than [_awayTime] holds no listener, no relay
+    // login and no running page.
+    _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
     unawaited(_open());
   }
 
   @override
   void dispose() {
+    _away?.cancel();
     _lifecycle.dispose();
     _link.removeListener(_changed);
     _link.dispose();
@@ -99,8 +115,24 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   }
 
   void _hide() {
-    _retireView();
-    unawaited(_link.stop());
+    _away?.cancel();
+    _away = Timer(_awayTime, () {
+      _retireView();
+      unawaited(_link.stop());
+    });
+  }
+
+  void _show() {
+    final away = _away;
+    _away = null;
+    final kept = away != null && away.isActive;
+    away?.cancel();
+    if (kept && _link.open) {
+      // Back within the time: the same page, with the relay login checked now.
+      unawaited(_link.resume());
+      return;
+    }
+    unawaited(_open());
   }
 
   void _changed() {
@@ -253,6 +285,14 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final working = status == PcViewStatus.ready || status == PcViewStatus.connecting;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.home,
+        leading: widget.home
+            ? IconButton(
+                tooltip: l10n.pcViewToPhone,
+                icon: const Icon(AppIcons.swap),
+                onPressed: () => unawaited(ref.read(uiModeProvider.notifier).set(UiMode.native)),
+              )
+            : null,
         title: Text(l10n.pcViewTitle),
         actions: [
           IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
@@ -271,7 +311,6 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
               child: ListTile(
                 dense: true,
                 title: Text(pcViewLabel(l10n, status)),
-                subtitle: Text(l10n.pcViewScanHint),
                 trailing: working
                     ? null
                     : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
@@ -355,10 +394,33 @@ class _PairScannerState extends State<_PairScanner> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          return MobileScanner(
-            controller: _controller,
-            onDetect: _report,
-            errorBuilder: (context, error) => Center(child: Text(l10n.pcViewCameraFailed)),
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              MobileScanner(
+                controller: _controller,
+                onDetect: _report,
+                errorBuilder: (context, error) => Center(child: Text(l10n.pcViewCameraFailed)),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Text(l10n.pcViewScanHint, style: const TextStyle(color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
 import '../../state/phone_state.dart';
+import '../../state/ui_mode_state.dart';
 import '../../state/update_state.dart';
 import '../share/qr_code.dart';
 import '../theme/app_icons.dart';
@@ -239,8 +240,12 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                     title: Text(l10n.pcViewTitle),
                     subtitle: Text(l10n.pcViewEntryHint),
                     trailing: const Icon(AppIcons.disclosure),
+                    // When 电脑 AI世界 is the home, it is the page underneath:
+                    // a second copy would hold a second listener and page.
                     onTap: _busy
                         ? null
+                        : ref.read(uiModeProvider).pc
+                        ? () => Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst)
                         : () => unawaited(
                             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PcViewPage())),
                           ),
