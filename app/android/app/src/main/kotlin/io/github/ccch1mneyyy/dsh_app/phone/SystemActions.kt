@@ -24,6 +24,8 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
+import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
+import io.github.ccch1mneyyy.dsh_app.phone.a11y.VisibleWindowStart
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -272,7 +274,10 @@ class SystemActions(private val app: Context) : SystemApi {
         // Core checks the current prepared target before dispatch. Stop can still revoke this start.
         if (!dispatch.commitStart()) throw InterruptedException(PhoneTasks.STOPPED_MESSAGE)
         try {
-            app.startActivity(native.intent)
+            // Off screen, a plain start can be dropped without an error; with a window of the
+            // accessibility service on screen Android lets it through (VisibleWindowStart).
+            val service = if (AppVisibility.visible) null else PhoneA11yService.instance
+            if (service == null || !VisibleWindowStart.start(service, native.intent)) app.startActivity(native.intent)
         } catch (_: RuntimeException) {
             return SysResult(false, AppStrings.get(app, R.string.phone_system_start_rejected, native.noticeWhat), native.target)
         }
