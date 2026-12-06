@@ -146,6 +146,9 @@ class PcViewLink extends ChangeNotifier {
   bool _disposed = false;
   ServerSocket? _server;
   Future<ServerSocket?>? _binding;
+
+  /// The last listener's close, which a new bind waits for.
+  Future<void>? _closing;
   SshTransport? _ssh;
   Future<SshTransport?>? _connecting;
   StreamSubscription<Socket>? _accepting;
@@ -172,9 +175,11 @@ class PcViewLink extends ChangeNotifier {
 
   Future<ServerSocket?> _bind() async {
     final generation = ++_generation;
+    // The last listener may still be closing on the remembered port.
+    await _closing;
     int? remembered;
     try {
-      remembered = await portMemory?.load();
+      remembered = await portMemory?.load().timeout(const Duration(seconds: 2));
     } on Object {
       remembered = null;
     }
@@ -198,11 +203,18 @@ class PcViewLink extends ChangeNotifier {
     }
     _server = server;
     port = server.port;
-    if (server.port != remembered) {
-      unawaited(portMemory?.save(server.port).catchError((Object _) {}));
-    }
+    if (server.port != remembered) unawaited(_remember(server.port));
     _accepting = server.listen((socket) => unawaited(_serve(socket, generation)));
     return server;
+  }
+
+  /// Saves [port] for the next opening; a store that fails only costs the cache.
+  Future<void> _remember(int port) async {
+    try {
+      await portMemory?.save(port);
+    } on Object {
+      // The page works on any port.
+    }
   }
 
   /// A touch on the page: keeps the listener open for another [idleTime].
@@ -349,10 +361,16 @@ class PcViewLink extends ChangeNotifier {
     _accepting = null;
     port = null;
     _setStatus(next);
-    return () async {
+    return _closing = _close(accepting, server);
+  }
+
+  Future<void> _close(StreamSubscription<Socket>? accepting, ServerSocket? server) async {
+    try {
       await accepting?.cancel();
       await server?.close();
-    }();
+    } on Object {
+      // Best effort: the next opening takes another port if this one stays busy.
+    }
   }
 
   void _setStatus(PcViewStatus next) {

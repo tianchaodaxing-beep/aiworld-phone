@@ -105,6 +105,14 @@ class _Memory implements PcViewPortMemory {
   }
 }
 
+class _Silent implements PcViewPortMemory {
+  @override
+  Future<int?> load() => Completer<int?>().future;
+
+  @override
+  Future<void> save(int port) => Completer<void>().future;
+}
+
 Future<void> _until(bool Function() condition) async {
   final deadline = DateTime.now().add(const Duration(seconds: 10));
   while (!condition()) {
@@ -336,6 +344,26 @@ void main() {
       addTearDown(link.dispose);
       await link.start();
       expect(link.port, isNot(anyOf(isNull, 3773)));
+    });
+
+    test('a quick reopen waits for the old listener and keeps the port', () async {
+      final memory = _Memory();
+      final link = PcViewLink(() async => _Relay(), portMemory: memory);
+      addTearDown(link.dispose);
+      await link.start();
+      final port = link.port!;
+      await _until(() => memory.saved == port);
+      unawaited(link.stop());
+      await link.start();
+      expect(link.port, port);
+    });
+
+    test('a memory that never answers does not hold the page', () async {
+      final link = PcViewLink(() async => _Relay(), portMemory: _Silent());
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.open, isTrue);
+      expect(link.status, PcViewStatus.ready);
     });
 
     test('a broken memory still opens the page on a random port', () async {
