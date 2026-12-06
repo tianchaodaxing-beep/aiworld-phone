@@ -434,7 +434,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun setPolicies(map: Map<*, *>?): Boolean {
         if (map?.containsKey(LOCAL_OCR_POLICY_FIELD) == true) return false
         if (map?.containsKey("unlocks") == true || map?.get("confirmMode") == "always") return false
-        return updatePolicy { PhonePolicies.fromMap(map, it) }
+        return updatePolicy { it.withFlutterWrite(map) }
     }
 
     internal fun saveLinkDenySelection(shown: List<String>, selected: List<String>): Boolean =

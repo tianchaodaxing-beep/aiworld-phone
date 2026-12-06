@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
+import '../../state/phone_state.dart';
 import '../../state/update_state.dart';
 import '../share/qr_code.dart';
 import '../theme/app_icons.dart';
@@ -144,6 +145,16 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
     }
   }
 
+  // The native dialogs change the blocked list. Reload it so a later write from this app
+  // does not send back an older copy.
+  Future<void> _scopeDialog(Future<void> Function() open) async {
+    try {
+      await open();
+    } finally {
+      if (mounted && ref.exists(phoneProvider)) await ref.read(phoneProvider.notifier).refreshPolicies();
+    }
+  }
+
   Future<void> _save(bool enabled) => _action(() async {
     final next = PhoneLinkConfig(
       enabled: enabled,
@@ -212,12 +223,12 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                   ListTile(
                     title: Text(l10n.phoneLinkDenyList),
                     trailing: const Icon(AppIcons.disclosure),
-                    onTap: _busy ? null : () => unawaited(_action(_link.editLinkDenyList)),
+                    onTap: _busy ? null : () => unawaited(_action(() => _scopeDialog(_link.editLinkDenyList))),
                   ),
                   ListTile(
                     title: Text(l10n.phoneLinkConfirmScope),
                     trailing: const Icon(AppIcons.disclosure),
-                    onTap: _busy ? null : () => unawaited(_action(_link.confirmLinkAppScope)),
+                    onTap: _busy ? null : () => unawaited(_action(() => _scopeDialog(_link.confirmLinkAppScope))),
                   ),
                   ListTile(
                     title: Text(l10n.standingGrantAudit),

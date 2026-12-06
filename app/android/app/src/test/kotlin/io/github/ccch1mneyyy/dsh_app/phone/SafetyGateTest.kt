@@ -50,6 +50,33 @@ class SafetyGateTest {
         assertNull(later.withLinkScopeConfirmation(emptyList()))
     }
 
+    @Test fun aFlutterWriteFromAnOlderListCannotReopenAnAppBlockedSince() {
+        val store = "example.store"
+        val other = "example.other"
+        val home = "example.launcher"
+        // Opened with an empty list, then the store app was blocked in the native dialog.
+        val opened = checkNotNull(PhonePolicies(builtInPackages = listOf("example.calendar"))
+            .withLinkScopeConfirmation(emptyList()))
+        val blocked = PhonePolicies.fromMap(mapOf("denyPackages" to listOf(store)), opened)
+        assertTrue(blocked.linkScopeConfirmed)
+        // The Flutter side still holds the list from before and writes it back with another change.
+        val stale = blocked.withFlutterWrite(mapOf("denyPackages" to emptyList<String>(), "confirmMode" to "task"))
+        assertFalse(stale.linkScopeConfirmed)
+        val link = stale.forPhoneLink(setOf(home))
+        assertFalse(link.allows(store))
+        assertFalse(link.allows(other))
+        assertTrue(link.allows("example.calendar"))
+        // Writes that keep every blocked app, or only add to the list, leave the scope open.
+        assertTrue(blocked.withFlutterWrite(mapOf("denyPackages" to listOf(store), "confirmMode" to "task")).linkScopeConfirmed)
+        assertTrue(blocked.withFlutterWrite(mapOf("confirmMode" to "task")).linkScopeConfirmed)
+        val added = blocked.withFlutterWrite(mapOf("denyPackages" to listOf(store, other)))
+        assertTrue(added.linkScopeConfirmed)
+        assertFalse(added.forPhoneLink(setOf(home)).allows(other))
+        // Reopening needs the native dialog over the list as it is now.
+        assertNull(stale.withLinkScopeConfirmation(listOf(store)))
+        assertTrue(checkNotNull(stale.withLinkScopeConfirmation(emptyList())).linkScopeConfirmed)
+    }
+
     private fun target(label: String = "打开", password: Boolean = false, secret: Boolean = false) =
         TargetInfo("s1", 1, "按钮", label, "example.app", "Example", password, secret, password || secret)
 

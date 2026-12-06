@@ -30,6 +30,13 @@ data class PhonePolicies(
     internal fun withLinkScopeConfirmation(shown: List<String>): PhonePolicies? =
         if (denyPackages == shown) copy(linkScopeConfirmed = true) else null
 
+    // A write from the Flutter side may carry an older copy of the list. If it drops an app that is
+    // blocked now, the wide link scope closes until the owner confirms the list again natively.
+    internal fun withFlutterWrite(map: Map<*, *>?): PhonePolicies {
+        val next = fromMap(map, this)
+        return if (denyPackages.any { it !in next.denyPackages }) next.copy(linkScopeConfirmed = false) else next
+    }
+
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
         "allowedPackages" to confirmEveryWritePackages,

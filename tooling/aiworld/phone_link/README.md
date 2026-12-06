@@ -34,7 +34,8 @@ new native task consent. Locking the phone, a disconnected stream or an
 expired lease invalidates that task. Three minutes without a tool call
 closes the forward. The external tool list excludes arbitrary Android shell,
 runtime diagnostics and direct web links. The link starts with the system
-clock and calendar. On the phone, select **Blocked apps** and confirm the
-lists in **Confirm app scope** to open access to other installed apps.
-Built-in blocks and protected system surfaces remain excluded. See the
+clock and calendar. On the phone, confirm the lists in **Confirm app scope**
+to open access to other installed apps; **Blocked apps** adds your own blocks
+at any time, and the list may be empty. Built-in blocks, this app, home
+screens and protected system surfaces remain excluded. See the
 [phone guide](../../../docs/guide/en/04a-standing-grant.md).
