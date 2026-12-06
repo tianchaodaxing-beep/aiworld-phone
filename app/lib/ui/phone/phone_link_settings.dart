@@ -25,7 +25,9 @@ class _PhoneLinkHostState extends ConsumerState<PhoneLinkHost> {
   late final PhoneLink _link;
   late final AppLifecycleListener _lifecycle;
   late final Future<void> Function(String, String, bool Function()) _update = _checkUpdate;
-  late final String Function(PhoneLinkStatus) _label = (status) => phoneLinkLabel(appL10n, status);
+  late final String Function(PhoneLinkStatus) _label = _labelFor;
+
+  String _labelFor(PhoneLinkStatus status) => phoneLinkLabel(appL10n, status);
 
   @override
   void initState() {

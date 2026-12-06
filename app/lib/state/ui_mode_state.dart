@@ -85,7 +85,8 @@ class UiModeController extends Notifier<UiModeState> {
     try {
       // The mark first: a launch that stops between the two writes stays put.
       await prefs.setBool(pcOfferedKey, true);
-      if (!chosen) await prefs.setString(key, mode.name);
+      // A switch made after the first frame is already stored: keep it.
+      if (!chosen && state.mode == mode) await prefs.setString(key, mode.name);
     } catch (_) {
       // Not kept: the next launch offers it again.
     }

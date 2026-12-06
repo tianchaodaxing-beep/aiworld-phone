@@ -7,8 +7,9 @@
 // never send the session cookie to a port that is no longer ours. A short trip
 // to another app keeps both, so coming back shows the same page at once
 // instead of loading it again (owner, 2026-12-06 22:02:30: 「每次这样子是很麻烦的」).
-// As the app's home (界面 › 电脑 AI世界) the page has no back key and offers the
-// phone's own interface instead. A scanned pairing
+// Back goes back inside AIWorld first. As the app's home (界面 › 电脑 AI世界)
+// the page leaves the app from AIWorld's first page and offers a key to the
+// phone's own interface. A scanned pairing
 // code goes straight into AIWorld's own pairing page and is not kept, shown or
 // logged here; the scanner's window is kept out of screenshots and the app
 // switcher.
@@ -70,8 +71,8 @@ const _awayTime = Duration(minutes: 15);
 class PcViewPage extends ConsumerStatefulWidget {
   const PcViewPage({super.key, this.home = false});
 
-  /// The app's home (界面 › 电脑 AI世界): no back key, and a key to the phone's
-  /// own interface.
+  /// The app's home (界面 › 电脑 AI世界): back leaves the app from AIWorld's
+  /// first page, and a key leads to the phone's own interface.
   final bool home;
 
   @override
@@ -167,7 +168,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     if (!mounted) return;
     if (widget.home) {
       await SystemNavigator.pop();
-    } else {
+    } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+      // A second quick press finds this page already leaving: it must not
+      // close the page underneath.
       Navigator.of(context).pop();
     }
   }
