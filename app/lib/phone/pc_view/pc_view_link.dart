@@ -6,8 +6,14 @@
 // server (127.0.0.1:3773), so neither the PC nor the phone opens a port to any
 // network. The owner chose this route on 2026-12-06.
 //
-// The listener takes a new random loopback port each time it opens, so no
-// other app can wait on a known port for the page's requests. Any app on the
+// The listener first asks for the port it had last time ([PcViewPortMemory]),
+// and takes a random loopback port when that one is busy or unknown. The page's
+// origin includes the port, so keeping it lets the WebView reuse its cache and
+// what the page stored (a dismissed notice, for one); with a new port each time
+// the page loaded everything again and showed the same notices on every
+// reconnect (owner, 2026-12-06: 「特别卡顿且UI不兼容」). Another app that takes
+// the remembered port first gets nothing: the bind fails, a random port is used,
+// and the WebView only ever loads the port this listener holds. Any app on the
 // phone can still reach the open port; the AIWorld server asks every request
 // for the session cookie that only this app's WebView holds, and turns away
 // requests from any other origin. The listener lives only while the page is
@@ -103,15 +109,29 @@ bool pcViewOpensOutside(String url) {
   return uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
 }
 
+/// Keeps the listener's port between openings, so the page keeps one origin.
+abstract interface class PcViewPortMemory {
+  /// The port of the last opening, or null.
+  Future<int?> load();
+
+  Future<void> save(int port);
+}
+
+/// A remembered port the listener may ask for: unprivileged, and never the PC
+/// server's own port, which the page would otherwise share an origin with.
+bool pcViewPortUsable(int? port) => port != null && port >= 1024 && port <= 65535 && port != 3773;
+
 class PcViewLink extends ChangeNotifier {
   PcViewLink(
     this._connect, {
     this.relayPort = pcViewRelayPort,
     this.idleTime = const Duration(minutes: 10),
     this.pingEvery = const Duration(seconds: 20),
+    this.portMemory,
   });
 
   final PcViewConnect _connect;
+  final PcViewPortMemory? portMemory;
   final int relayPort;
   final Duration idleTime;
   final Duration pingEvery;
@@ -152,9 +172,22 @@ class PcViewLink extends ChangeNotifier {
 
   Future<ServerSocket?> _bind() async {
     final generation = ++_generation;
-    final ServerSocket server;
+    int? remembered;
     try {
-      server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      remembered = await portMemory?.load();
+    } on Object {
+      remembered = null;
+    }
+    ServerSocket? server;
+    if (pcViewPortUsable(remembered)) {
+      try {
+        server = await ServerSocket.bind(InternetAddress.loopbackIPv4, remembered!);
+      } on SocketException {
+        server = null;
+      }
+    }
+    try {
+      server ??= await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     } on SocketException {
       _setStatus(PcViewStatus.configuration);
       return null;
@@ -165,6 +198,9 @@ class PcViewLink extends ChangeNotifier {
     }
     _server = server;
     port = server.port;
+    if (server.port != remembered) {
+      unawaited(portMemory?.save(server.port).catchError((Object _) {}));
+    }
     _accepting = server.listen((socket) => unawaited(_serve(socket, generation)));
     return server;
   }

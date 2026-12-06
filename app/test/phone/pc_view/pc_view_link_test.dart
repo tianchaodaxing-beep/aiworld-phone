@@ -86,6 +86,25 @@ Future<String> _roundTrip(int port, String text) async {
   }
 }
 
+class _Memory implements PcViewPortMemory {
+  _Memory([this.saved, this.broken = false]);
+
+  int? saved;
+  final bool broken;
+
+  @override
+  Future<int?> load() async {
+    if (broken) throw StateError('preferences unavailable');
+    return saved;
+  }
+
+  @override
+  Future<void> save(int port) async {
+    if (broken) throw StateError('preferences unavailable');
+    saved = port;
+  }
+}
+
 Future<void> _until(bool Function() condition) async {
   final deadline = DateTime.now().add(const Duration(seconds: 10));
   while (!condition()) {
@@ -279,6 +298,52 @@ void main() {
       addTearDown(link.dispose);
       await link.start();
       expect(link.port, isNot(anyOf(isNull, 0, 3773)));
+    });
+
+    test('opens on the remembered port again, so the page keeps its origin', () async {
+      final memory = _Memory();
+      final first = PcViewLink(() async => _Relay(), portMemory: memory);
+      await first.start();
+      final port = first.port!;
+      await _until(() => memory.saved == port);
+      await first.stop();
+      first.dispose();
+      final second = PcViewLink(() async => _Relay(), portMemory: memory);
+      addTearDown(second.dispose);
+      await second.start();
+      expect(second.port, port);
+      expect(second.status, PcViewStatus.ready);
+    });
+
+    test('takes another port when the remembered one is busy, and remembers that one', () async {
+      final busy = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(busy.close);
+      final memory = _Memory(busy.port);
+      final link = PcViewLink(() async => _Relay(), portMemory: memory);
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.port, isNot(anyOf(isNull, busy.port, 3773)));
+      await _until(() => memory.saved == link.port);
+    });
+
+    test('never asks for a privileged port or the PC server port', () async {
+      expect(pcViewPortUsable(null), isFalse);
+      expect(pcViewPortUsable(80), isFalse);
+      expect(pcViewPortUsable(3773), isFalse);
+      expect(pcViewPortUsable(70000), isFalse);
+      expect(pcViewPortUsable(45678), isTrue);
+      final link = PcViewLink(() async => _Relay(), portMemory: _Memory(3773));
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.port, isNot(anyOf(isNull, 3773)));
+    });
+
+    test('a broken memory still opens the page on a random port', () async {
+      final link = PcViewLink(() async => _Relay(), portMemory: _Memory(null, true));
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.open, isTrue);
+      expect(link.status, PcViewStatus.ready);
     });
 
     test('traffic alone does not keep the link open; touches do', () async {

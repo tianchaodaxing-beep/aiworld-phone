@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -42,6 +43,21 @@ String pcViewLabel(L10n l10n, PcViewStatus status) => switch (status) {
   PcViewStatus.refused => l10n.pcViewRefused,
 };
 
+/// The listener's last port, in this app's own preferences (no secret: a port).
+class _SavedPort implements PcViewPortMemory {
+  const _SavedPort();
+
+  static const _key = 'pc_view.listener_port';
+
+  @override
+  Future<int?> load() async => (await SharedPreferences.getInstance()).getInt(_key);
+
+  @override
+  Future<void> save(int port) async {
+    await (await SharedPreferences.getInstance()).setInt(_key, port);
+  }
+}
+
 class PcViewPage extends ConsumerStatefulWidget {
   const PcViewPage({super.key});
 
@@ -65,7 +81,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   @override
   void initState() {
     super.initState();
-    _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay);
+    _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay, portMemory: const _SavedPort());
     _link.addListener(_changed);
     // A hidden page holds no listener, no relay login and no running page.
     _lifecycle = AppLifecycleListener(onHide: _hide, onShow: () => unawaited(_open()));
