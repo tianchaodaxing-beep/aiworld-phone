@@ -15,10 +15,10 @@ internal object OpenFailRecord {
         a11yConnected: Boolean,
         systemReturn: String,
     ): String? {
-        val target = token(targetPackage)
-        val front = token(frontPackage)
+        val target = packageName(targetPackage)
+        val front = packageName(frontPackage)
         if (target != null && front != null && target == front) return null
-        val system = token(systemReturn) ?: "unknown"
+        val system = systemReturn.trim().takeIf { it in systemTokens } ?: "unknown"
         return "open-fail front=${front ?: "unknown"} overlay=${flag(overlayOnScreen)} " +
             "a11y=${if (a11yConnected) "yes" else "no"} system=$system target=${target ?: "unknown"}"
     }
@@ -29,11 +29,16 @@ internal object OpenFailRecord {
         null -> "unknown"
     }
 
-    /** A package name or one of our own tokens. Anything else is not recorded. */
-    private fun token(raw: String?): String? {
+    /** What the start call can report; anything else is written as unknown. */
+    private val systemTokens = setOf("start-ok", "start-ok-review")
+
+    /** Letter first and at least one dot, as Android package names are: a phone number or a code is not one. */
+    private val packageShape = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+
+    /** A package name, or null so that nothing else is recorded. */
+    private fun packageName(raw: String?): String? {
         val text = raw?.trim() ?: return null
-        if (text.length !in 1..120) return null
-        if (!text.matches(Regex("[A-Za-z0-9._:-]+"))) return null
+        if (text.length > 120 || !text.matches(packageShape)) return null
         return text
     }
 }

@@ -36,4 +36,9 @@ class OpenFailRecordTest {
         assertFalse(line.contains("user@shop.com"))
         assertFalse(line.contains("订单"))
     }
+
+    @Test fun aNumberOrCodeIsNotTakenForAPackage() {
+        val line = OpenFailRecord.line("13800138000", "123456", false, true, "13800138000")
+        assertEquals("open-fail front=unknown overlay=no a11y=yes system=unknown target=unknown", line)
+    }
 }
