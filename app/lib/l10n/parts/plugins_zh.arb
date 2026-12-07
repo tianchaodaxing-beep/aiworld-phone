@@ -118,7 +118,7 @@
   "pluginsGistReadFailed": "没能读取 Gist",
   "pluginsListReadFailed": "没能读取插件列表",
   "pluginsReadingPlugins": "正在读取插件…",
-  "pluginsDshOfficial": "AI世界官方",
+  "pluginsDshOfficial": "原项目官方",
   "pluginsOfficialToggleOnly": "官方组件只能开关，不能卸载；对这台主机上的所有对话生效",
   "pluginsOfficial": "官方",
   "pluginsNoThirdParty": "还没装第三方插件",
@@ -265,7 +265,7 @@
   "pluginsRestartNow": "立即重启",
   "pluginsUninstallFailed": "没能卸载",
   "pluginsThatComputer": "那台电脑",
-  "pluginsCommandAfterInstall": "装好后重启那台电脑上的AI世界，再回来刷新",
+  "pluginsCommandAfterInstall": "装好后重启那台电脑上的AI世界引擎，再回来刷新",
   "pluginsError": "出错",
   "pluginsInventoryTitle": "插件清单",
   "pluginsGlobalPlugins": "全局插件",
@@ -764,10 +764,10 @@
       }
     }
   },
-  "pluginsPermissionLocalThirdParty": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。",
-  "pluginsPermissionLocalTrusted": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。",
-  "pluginsPermissionRemoteThirdParty": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。",
-  "pluginsPermissionRemoteTrusted": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
+  "pluginsPermissionLocalThirdParty": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，没有经过审核。",
+  "pluginsPermissionLocalTrusted": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。",
+  "pluginsPermissionRemoteThirdParty": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。",
+  "pluginsPermissionRemoteTrusted": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
   "pluginsSelectedQrCount": "已选 {count} 项 · 可生成二维码",
   "@pluginsSelectedQrCount": {
     "placeholders": {

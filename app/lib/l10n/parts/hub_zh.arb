@@ -92,7 +92,7 @@
   "hubPluginInstalling": "安装中…",
   "hubPluginAllowBuilds": "允许构建脚本并重试",
   "hubPluginRetryInstall": "重试安装",
-  "hubPluginOfficial": "AI世界官方",
+  "hubPluginOfficial": "原项目官方",
   "hubPluginNotLoaded": "没有正常加载",
   "hubPluginComponents": "组件",
   "hubPluginSafeModeRemove": "安全模式下不能卸载",

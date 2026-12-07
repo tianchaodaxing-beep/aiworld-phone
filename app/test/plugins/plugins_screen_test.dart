@@ -207,8 +207,8 @@ void main() {
       carrier.handlers['pluginManager/installBundle'] = (_) => finish.future;
       await pumpScreen(tester, tab: PluginsTab.market);
       await openSheet(tester, 'novel-writer');
-      expect(find.textContaining('插件以AI世界的权限运行'), findsOneWidget);
-      expect(find.textContaining('由第三方提供，AI世界官方未审核。'), findsOneWidget);
+      expect(find.textContaining('插件以AI世界引擎的权限运行'), findsOneWidget);
+      expect(find.textContaining('由第三方提供，没有经过审核。'), findsOneWidget);
       expect(carrier.argsOf('pluginManager/installBundle'), isEmpty, reason: 'opening the sheet installs nothing');
 
       await tapSheetAction(tester, '安装到本机');

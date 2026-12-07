@@ -1,5 +1,5 @@
 {
-  "starPromptTitle": "{hours, plural, =0{I’ve kept you company in AIWorld Phone for half an hour now~} =1{I’ve kept you company in AIWorld Phone for an hour now~} other{I’ve kept you company in AIWorld Phone for {hours} hours now~}}",
+  "starPromptTitle": "{hours, plural, =0{You’ve been using AIWorld Phone for half an hour now~} =1{You’ve been using AIWorld Phone for an hour now~} other{You’ve been using AIWorld Phone for {hours} hours now~}}",
   "@starPromptTitle": {
     "placeholders": {
       "hours": {
@@ -13,9 +13,9 @@
   "starPromptPlea2": "Just one star from you~",
   "starPromptBody3": "AIWorld Phone is free, with no ads — Stars are how more people get to see it. If it’s helped you, would you give it a star?",
   "starPromptPlea3": "Waiting here with hopeful eyes~",
-  "starPromptBody4": "I’ve been here all along. If AIWorld Phone is something you open every day now, a Star is the best thank-you its author could get.",
+  "starPromptBody4": "If AIWorld Phone is something you open every day now, a Star is the best thank-you its author could get.",
   "starPromptPlea4": "Pretty please, just one tap~",
-  "starPromptBody5": "This is the last time I’ll ask. Star or not, I’ll keep you company all the same. But if you’d like, a Star would make us very happy!",
+  "starPromptBody5": "This is the last time we’ll ask. Star or not, AIWorld Phone stays right here. But if you’d like, a Star would make us very happy!",
   "starPromptPlea5": "Last time, pretty please!",
   "starPromptStar": "Star it on GitHub",
   "starPromptDone": "Already starred",

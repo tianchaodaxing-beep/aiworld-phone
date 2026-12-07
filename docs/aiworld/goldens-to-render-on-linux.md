@@ -410,8 +410,8 @@
 | `test/launch/launch_icon_test.dart` | golden: night at the hand-over (13+, its own splash theme) | `goldens/launch_icon_night_handover.png` |
 | `test/launch/launch_icon_test.dart` | golden: night, no system icon, coming in (dark) | `goldens/launch_noicon_in_dark.png` |
 | `test/launch/launch_icon_test.dart` | golden: night, no system icon, coming in (light) | `goldens/launch_noicon_in_light.png` |
-| `test/media/generate_mode_test.dart` | goldens 320dp at 1.3×: capsule and sheet (dark) | `goldens/generate_320_capsule_dark.png` |
-| `test/media/generate_mode_test.dart` | goldens 320dp at 1.3×: capsule and sheet (light) | `goldens/generate_320_capsule_light.png` |
+| `test/media/generate_mode_test.dart` | goldens 320dp at 1.3×: capsule and sheet (dark) | `goldens/generate_320_capsule_dark.png`, `goldens/generate_320_sheet_dark.png` |
+| `test/media/generate_mode_test.dart` | goldens 320dp at 1.3×: capsule and sheet (light) | `goldens/generate_320_capsule_light.png`, `goldens/generate_320_sheet_light.png` |
 | `test/media/generate_mode_test.dart` | goldens capsule beside the permission ⚠ (dark) | `goldens/generate_capsule_dark.png` |
 | `test/media/generate_mode_test.dart` | goldens capsule beside the permission ⚠ (light) | `goldens/generate_capsule_light.png` |
 | `test/media/generate_mode_test.dart` | goldens generation mode unavailable (dark) | `goldens/generate_unavailable_dark.png` |

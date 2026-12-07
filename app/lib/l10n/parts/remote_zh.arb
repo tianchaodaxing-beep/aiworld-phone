@@ -653,7 +653,7 @@
   "remoteSignOut": "退出",
   "remoteErrHostsRetry": "没能获取主机列表 · 轻点重试",
   "remoteNoHosts": "还没有主机",
-  "remoteRelaySetupHelp": "在主机的AI世界里装好远程插件并登录",
+  "remoteRelaySetupHelp": "在主机的AI世界引擎里装好远程插件并登录",
   "remoteRelaySignOutTitle": "退出AI世界远程？",
   "remoteRelaySignOutBody": "这台手机会从账号中移除。主机上的AI世界和对话不受影响，随时可以重新登录。",
   "remoteRelaySignInTitle": "登录AI世界远程",
@@ -981,7 +981,7 @@
       }
     }
   },
-  "remoteSshInstallCommand": "还没装AI世界？在主机上运行 {command}",
+  "remoteSshInstallCommand": "还没装AI世界引擎？在主机上运行 {command}",
   "@remoteSshInstallCommand": {
     "placeholders": {
       "command": {

@@ -92,7 +92,7 @@
   "hubPluginInstalling": "Installing…",
   "hubPluginAllowBuilds": "Allow scripts and retry",
   "hubPluginRetryInstall": "Retry install",
-  "hubPluginOfficial": "Official AIWorld",
+  "hubPluginOfficial": "Upstream official",
   "hubPluginNotLoaded": "Couldn’t load",
   "hubPluginComponents": "Components",
   "hubPluginSafeModeRemove": "Can’t uninstall in Safe mode",

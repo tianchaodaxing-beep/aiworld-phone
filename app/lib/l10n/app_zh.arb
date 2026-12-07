@@ -6376,7 +6376,7 @@
   "hubPluginInstalling": "安装中…",
   "hubPluginAllowBuilds": "允许构建脚本并重试",
   "hubPluginRetryInstall": "重试安装",
-  "hubPluginOfficial": "AI世界官方",
+  "hubPluginOfficial": "原项目官方",
   "hubPluginNotLoaded": "没有正常加载",
   "hubPluginComponents": "组件",
   "hubPluginSafeModeRemove": "安全模式下不能卸载",
@@ -6632,8 +6632,8 @@
   "iosNotificationSettingsFailed": "没能打开系统设置。到「设置 → AI世界手机端 → 通知」里开启",
   "iosVoiceSystemHint": "使用系统的语音识别",
   "iosVoiceAllowSystem": "请在系统设置里允许语音识别",
-  "iosPluginsPermissionLocalThirdParty": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。",
-  "iosPluginsPermissionLocalTrusted": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
+  "iosPluginsPermissionLocalThirdParty": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。",
+  "iosPluginsPermissionLocalTrusted": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
   "iosIconChanged": "桌面图标已更换",
   "iosPhotosDenied": "没有相册权限，未能保存",
   "iosRelocationOriginUnavailable": "发现旧对话，但找不到它们原来的位置。原数据都还在，这些对话暂时不能继续。",
@@ -8975,7 +8975,7 @@
   "pluginsGistReadFailed": "没能读取 Gist",
   "pluginsListReadFailed": "没能读取插件列表",
   "pluginsReadingPlugins": "正在读取插件…",
-  "pluginsDshOfficial": "AI世界官方",
+  "pluginsDshOfficial": "原项目官方",
   "pluginsOfficialToggleOnly": "官方组件只能开关，不能卸载；对这台主机上的所有对话生效",
   "pluginsOfficial": "官方",
   "pluginsNoThirdParty": "还没装第三方插件",
@@ -9122,7 +9122,7 @@
   "pluginsRestartNow": "立即重启",
   "pluginsUninstallFailed": "没能卸载",
   "pluginsThatComputer": "那台电脑",
-  "pluginsCommandAfterInstall": "装好后重启那台电脑上的AI世界，再回来刷新",
+  "pluginsCommandAfterInstall": "装好后重启那台电脑上的AI世界引擎，再回来刷新",
   "pluginsError": "出错",
   "pluginsInventoryTitle": "插件清单",
   "pluginsGlobalPlugins": "全局插件",
@@ -9621,10 +9621,10 @@
       }
     }
   },
-  "pluginsPermissionLocalThirdParty": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。",
-  "pluginsPermissionLocalTrusted": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。",
-  "pluginsPermissionRemoteThirdParty": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。",
-  "pluginsPermissionRemoteTrusted": "插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
+  "pluginsPermissionLocalThirdParty": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，没有经过审核。",
+  "pluginsPermissionLocalTrusted": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。",
+  "pluginsPermissionRemoteThirdParty": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。",
+  "pluginsPermissionRemoteTrusted": "插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。",
   "pluginsSelectedQrCount": "已选 {count} 项 · 可生成二维码",
   "@pluginsSelectedQrCount": {
     "placeholders": {
@@ -10763,7 +10763,7 @@
   "remoteSignOut": "退出",
   "remoteErrHostsRetry": "没能获取主机列表 · 轻点重试",
   "remoteNoHosts": "还没有主机",
-  "remoteRelaySetupHelp": "在主机的AI世界里装好远程插件并登录",
+  "remoteRelaySetupHelp": "在主机的AI世界引擎里装好远程插件并登录",
   "remoteRelaySignOutTitle": "退出AI世界远程？",
   "remoteRelaySignOutBody": "这台手机会从账号中移除。主机上的AI世界和对话不受影响，随时可以重新登录。",
   "remoteRelaySignInTitle": "登录AI世界远程",
@@ -11091,7 +11091,7 @@
       }
     }
   },
-  "remoteSshInstallCommand": "还没装AI世界？在主机上运行 {command}",
+  "remoteSshInstallCommand": "还没装AI世界引擎？在主机上运行 {command}",
   "@remoteSshInstallCommand": {
     "placeholders": {
       "command": {
@@ -12438,7 +12438,7 @@
   "speechCallVisualMono": "细线",
   "speechCallVisualGlass": "光球",
   "speechInsecure": "这个云端服务的地址不是 https，Key 不能这样发出去",
-  "starPromptTitle": "{hours, plural, =0{本鱼已经在 AI世界手机端 里陪你半个小时啦⁠~} =1{本鱼已经在 AI世界手机端 里陪你一个小时啦⁠~} other{本鱼已经在 AI世界手机端 里陪你 {hours} 个小时啦⁠~}}",
+  "starPromptTitle": "{hours, plural, =0{你已经用 AI世界手机端 半个小时啦⁠~} =1{你已经用 AI世界手机端 一个小时啦⁠~} other{你已经用 AI世界手机端 {hours} 个小时啦⁠~}}",
   "@starPromptTitle": {
     "description": "The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.",
     "placeholders": {
@@ -12447,24 +12447,24 @@
       }
     }
   },
-  "starPromptBody": "这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对本鱼是很大的鼓励！",
+  "starPromptBody": "这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对作者是很大的鼓励！",
   "starPromptPlea": "拜托你啦~ 这真的很重要！！",
-  "starPromptBody2": "看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，本鱼也会更有干劲！",
+  "starPromptBody2": "看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，作者也会更有干劲！",
   "@starPromptBody2": {
     "description": "The star prompt's second ask (2 hours of use, after 下次再说), in place of starPromptBody."
   },
   "starPromptPlea2": "就差你这一颗星星啦~",
-  "starPromptBody3": "AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！",
+  "starPromptBody3": "AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送它一颗星星吧！",
   "@starPromptBody3": {
     "description": "The third ask (5 hours)."
   },
-  "starPromptPlea3": "本鱼眼巴巴地等着呢~",
-  "starPromptBody4": "这么久了，本鱼一直都在。如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。",
+  "starPromptPlea3": "作者眼巴巴地等着呢~",
+  "starPromptBody4": "用了这么久，如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。",
   "@starPromptBody4": {
     "description": "The fourth ask (10 hours)."
   },
   "starPromptPlea4": "求求你啦，就点一下下~",
-  "starPromptBody5": "这是本鱼最后一次问你啦。不管点不点，本鱼都会一直陪着你。要是愿意的话，点个 Star 让本鱼开心一下吧！",
+  "starPromptBody5": "这是最后一次问你啦。不管点不点，AI世界手机端 都会一直在。要是愿意的话，点个 Star 让作者开心一下吧！",
   "@starPromptBody5": {
     "description": "The fifth and last ask (20 hours): it says so."
   },
