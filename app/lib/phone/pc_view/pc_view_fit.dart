@@ -1,0 +1,81 @@
+// Fits the PC's AI世界 page to a phone screen inside the 电脑对话 WebView (owner,
+// 2026-12-07: 「通过，接着优化的手机的AI世界UI」).
+//
+// It runs only in this app's WebView after each page load, so the PC's own
+// AI世界 is not changed. Every layout rule is limited to narrow touch screens.
+// It closes only AI世界's 「权限已变更」 notice, through AI世界's own Dismiss
+// button: the phone link is paired with view-and-send permissions on purpose.
+// The script sends nothing anywhere; it only reads labels to find its targets.
+
+// The labels below are AI世界's own, matched as they are, not text of this app.
+// l10n:keep-begin
+/// The script [PcViewPage] runs after each page load.
+const pcViewFitScript = r'''
+(() => {
+  // AIWorld Phone: fits the PC's AI世界 page to a phone screen. Runs only in the phone app's WebView,
+  // so the PC's own AI世界 is untouched. Every rule is limited to narrow touch screens.
+  if (window.__aiworldPhoneFit) return;
+  window.__aiworldPhoneFit = true;
+
+  const css = `
+@media (pointer: coarse) and (max-width: 700px) {
+  /* The terminal drawer is a desktop tool; the phone link has no terminal anyway. */
+  header[data-chat-header] button[aria-label="切换终端抽屉"],
+  header[data-chat-header] button[aria-label="Toggle terminal drawer"] { display: none !important; }
+  /* Header buttons at finger size. */
+  header[data-chat-header] button[aria-label="切换会话详情面板"],
+  header[data-chat-header] button[aria-label="Toggle thread details panel"],
+  header[data-chat-header] button[aria-label="切换右侧面板"],
+  header[data-chat-header] button[aria-label="Toggle right panel"] { min-width: 40px !important; min-height: 40px !important; }
+  /* The breadcrumb drops the project name, so the title is not cut short; a subthread keeps its parent link. */
+  header[data-chat-header] nav ol > li:first-child:not(:last-child),
+  header[data-chat-header] nav ol > li:first-child:not(:last-child) + li[aria-hidden="true"] { display: none !important; }
+  /* A phone has no keyboard shortcuts: no "Ctrl+Shift+O" chip on 新对话. */
+  [class*="-new-chat-kbd"] { display: none !important; }
+  /* Copy, fork and reply under each answer, at finger size. */
+  button[aria-label="复制消息"], button[aria-label="Copy message"],
+  button[aria-label="从这条回复分叉"], button[aria-label="Fork from this response"],
+  button[aria-label="回复这条回答"], button[aria-label="Reply to this response"] { min-width: 40px !important; min-height: 40px !important; }
+  /* Conversation rows in the sidebar, at finger size. Matched by the class suffix AI世界 gives each row. */
+  li[class*="-thread-li "], li[class$="-thread-li"] { min-height: 44px; display: flex; align-items: stretch; }
+  li[class*="-thread-li "] > *, li[class$="-thread-li"] > * { min-height: 44px; flex: 1 1 auto; }
+}`;
+
+  const addStyle = () => {
+    if (document.getElementById('aiworld-phone-fit')) return;
+    const style = document.createElement('style');
+    style.id = 'aiworld-phone-fit';
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
+  // The phone link is paired with view-and-send permissions on purpose, so AI世界 shows
+  // "权限已变更" on every screen. Close it through AI世界's own Dismiss button, which also
+  // remembers the choice for this address. No other notice is touched.
+  const TITLES = ['的权限已变更', 'Permissions have changed for'];
+  const DISMISS = ['忽略', 'Dismiss'];
+  const sweep = () => {
+    addStyle();
+    const viewport = document.querySelector('[data-slot="toast-viewport"]');
+    if (!viewport) return;
+    for (const button of viewport.querySelectorAll('button')) {
+      if (!DISMISS.includes((button.innerText || '').trim())) continue;
+      let toast = button;
+      while (toast.parentElement && toast.parentElement !== viewport) toast = toast.parentElement;
+      if (TITLES.some((title) => (toast.innerText || '').includes(title))) button.click();
+    }
+  };
+
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      sweep();
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  sweep();
+})();
+''';
+// l10n:keep-end

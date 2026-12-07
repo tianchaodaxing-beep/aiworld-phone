@@ -28,6 +28,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
+import '../../phone/pc_view/pc_view_fit.dart';
 import '../../phone/pc_view/pc_view_link.dart';
 import '../../state/ui_mode_state.dart';
 import '../theme/app_icons.dart';
@@ -247,6 +248,17 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           if (!identical(controller, _controller)) return;
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) unawaited(_rebuildView());
+        },
+        onPageFinished: (url) {
+          // Fits AI世界 to the phone screen; only on our own listener's pages.
+          if (!identical(controller, _controller)) return;
+          final port = _link.port;
+          if (port == null || !pcViewAllows(url, port)) return;
+          unawaited(
+            // Nothing is logged here, so no page address reaches a log; if the script
+            // does not run, the page simply keeps its desktop layout.
+            controller.runJavaScript(pcViewFitScript).catchError((Object _) {}),
+          );
         },
       ),
     );
