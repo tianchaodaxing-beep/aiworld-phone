@@ -377,7 +377,7 @@ void main() {
     test('her persona under the name she was given', () {
       expect(companionPersona(name: null), companionPersonaCore);
       expect(companionPersona(name: '  '), companionPersonaCore);
-      expect(companionPersona(name: '小蓝'), startsWith('你是小蓝，一只'));
+      expect(companionPersona(name: '小蓝'), startsWith('你是小蓝，住在这台手机的小屋里'));
     });
   });
 

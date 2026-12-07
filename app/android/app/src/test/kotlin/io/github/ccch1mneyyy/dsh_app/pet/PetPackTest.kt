@@ -367,8 +367,9 @@ class PetPackTest {
         val pubspec = File(app, "pubspec.yaml").readLines()
         assertFalse(pubspec.any { it.trimStart().startsWith("- assets/pets/") })
         val features = File(app, "lib/state/product_features.dart").readText()
-        assertTrue(features.contains("static bool get pets => false;"))
-        assertTrue(features.contains("static bool get companion => false;"))
+        assertTrue(features.contains("static const _companionAndPets = false;"))
+        assertTrue(features.contains("static bool get pets => _companionAndPets;"))
+        assertTrue(features.contains("static bool get companion => _companionAndPets;"))
     }
 
     /** The renderer fixtures parse and stay within the sprite decoder's size budget. */

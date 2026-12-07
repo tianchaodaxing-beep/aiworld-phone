@@ -54,7 +54,12 @@ import '../../shell/golden_harness.dart';
 /// list's spot covers it) or a row that only shows for a moment.
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
   // Upstream attribution is not a setting.
-  SettingsPageId.about: [(_) => AppInfo.author, (l) => l.hubAboutSourceCode, (l) => l.hubAboutForkNotice],
+  SettingsPageId.about: [
+    (_) => AppInfo.author,
+    (l) => l.hubAboutSourceCode,
+    (l) => l.hubAboutForkNotice,
+    (_) => aboutUpstreamSource.replaceFirst('https://', ''),
+  ],
   SettingsPageId.performance: [
     (l) => l.performanceAuto,
     (l) => l.performanceFull,
