@@ -12,9 +12,9 @@ application icon. Original upstream artwork is excluded from this product.
 
 ## Phase 8: our own look (AGPL-3.0 section 5(a) notice)
 
-This phase makes the app look like AI世界 rather than the upstream product. It
-changes the following; the source files carry the changes in git history on the
-`phase8/own-brand` branch.
+This phase (2026-12-07) makes the app look like AI世界 rather than the upstream
+product. The source files carry the changes in git history on the
+`phase8/own-brand` branch. It changes the following:
 
 - Names and wording: the upstream product name, engine name and slogans in
   user-visible text (localisation files, Android string resources, strings
@@ -23,19 +23,30 @@ changes the following; the source files carry the changes in git history on the
   still named in plain text where the app really talks to that service (login,
   top-up, API key, voice recognition, model names, the unofficial-app notice).
 - Colours: the default accent is no longer the upstream brand blue. A new
-  "AI世界" accent preset, taken from the app icon (steel blue `#316DA2`, with
-  the coral and sky blue of the icon), is the default for people who never
-  picked a theme. A theme a person already chose is kept as saved.
+  "AI世界" accent preset, taken from the app icon (steel blue `#316DA2` in
+  light, sky blue `#8AB7E3` in dark, with a soft coral glow from the icon's
+  red), is the default for people who never picked a theme. A theme a person
+  already chose is kept as saved, the former default 雾蓝 included; the colour
+  picker lists 雾蓝 only to the people using it. The thinking row, the
+  voice-call sea swatch, the default accent that plugin views assume (in the
+  app and in `sdk/plugin-kit`) and the `deepseek` bot colour use the icon's
+  blues instead of `#4D6BFE` / `#7A98FB`. The glass feature tiles are turned
+  from the palette they were painted in to the current one, so they follow the
+  new default too.
 - Pictures: the three desktop-widget images, which showed the upstream mascot,
   are replaced with the AI世界 mark. The new-chat page, the star prompt and the
   theme preview use the AI世界 mark. The running indicator is a plain spinner
   in the theme colour.
-- Companion and desktop pets: switched off for everyone through
-  `ProductFeatures.companion` and `ProductFeatures.pets`; the code is kept and
-  nothing a person saved earlier is deleted.
+- Companion and desktop pets: switched off for everyone by one constant in
+  `app/lib/state/product_features.dart` (read as `ProductFeatures.companion`
+  and `ProductFeatures.pets`). While it is off it wins over a companion
+  start-up mode or a pet saved earlier; the code is kept and nothing saved is
+  deleted. The default companion persona no longer describes the upstream
+  mascot.
 - About page: the AGPL-3.0 notice, the original author (ccch1mneyyy) and the
-  DeepSeek Harness licence stay, and the upstream repository
-  (https://github.com/ccch1mneyyy/dsh-go) is linked next to the author.
+  DeepSeek Harness licence stay. The upstream repository
+  (https://github.com/ccch1mneyyy/dsh-go) is linked next to the author, and the
+  licence page carries the AGPL-3.0 notice and that link under the app name.
 - Tooling: `tooling/aiworld/brand_scan.py` scans the user-visible text for the
   retired names and colours.
 

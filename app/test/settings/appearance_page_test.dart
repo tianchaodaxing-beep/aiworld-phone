@@ -121,6 +121,21 @@ void main() {
     expect(_scheme(tester).primary, AppAccent.dusk.seed);
   });
 
+  testWidgets('雾蓝, the old default, stays listed and selected for whoever saved it', (tester) async {
+    SharedPreferences.setMockInitialValues({'appearance.accent_source': 'preset', 'appearance.preset': 'mist'});
+    final container = await _pumpApp(tester);
+    expect(container.read(accentProvider), AppAccent.mist);
+    expect(_scheme(tester).primary, AppAccent.mist.seed);
+    expect(tester.getSemantics(find.bySemanticsLabel('配色：雾蓝')), isSemantics(isSelected: true));
+    expect(tester.getSemantics(find.bySemanticsLabel('配色：AI世界')), isSemantics(isSelected: false));
+  });
+
+  testWidgets('people who never chose 雾蓝 are not offered it', (tester) async {
+    await _pumpApp(tester);
+    expect(find.bySemanticsLabel('配色：雾蓝'), findsNothing);
+    expect(tester.getSemantics(find.bySemanticsLabel('配色：AI世界')), isSemantics(isSelected: true));
+  });
+
   testWidgets('custom: the hue panel opens; picks are guarded before they are used', (tester) async {
     final container = await _pumpApp(tester);
     expect(find.byType(HueSlider), findsNothing);
@@ -146,7 +161,7 @@ void main() {
     expect(hue, closeTo(180, 2));
 
     // Back to a preset: the panel folds away, the custom colour is kept.
-    await tester.tap(find.bySemanticsLabel('配色：雾蓝'));
+    await tester.tap(find.bySemanticsLabel('配色：AI世界'));
     await tester.pumpAndSettle();
     expect(find.byType(HueSlider), findsNothing);
     expect(container.read(appearanceProvider).customColor, isNot(AppearanceSettings.defaultCustom));
@@ -236,7 +251,7 @@ void main() {
       find.ancestor(of: find.byType(PalettePicker), matching: find.byType(GlassSurface)).first,
     );
     final discs = [
-      for (final p in [...AppAccent.presets.map((p) => p.label), '自定义'])
+      for (final p in [...AppAccent.offered().map((p) => p.label), '自定义'])
         tester.getRect(find.descendant(of: find.bySemanticsLabel('配色：$p'), matching: find.byType(CustomPaint)).first),
     ];
     expect(discs.first.left - card.left, moreOrLessEquals(PickerGrid.inset, epsilon: 0.6));

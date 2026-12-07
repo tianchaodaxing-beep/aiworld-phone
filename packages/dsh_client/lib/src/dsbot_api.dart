@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // See THIRD_PARTY_NOTICES.md.
 // Modified: the ink table (`src/client/inks.js`) and `fnv1a` / `defaultColor`
-// (`src/client/characters.js`) translated to Dart.
+// (`src/client/characters.js`) translated to Dart; the `deepseek` ink is drawn
+// in this app's own blues.
 
 /// DS Bot client: the channel of the `ds-bot` DSH plugin on a `dsh web` Host.
 ///
@@ -1606,9 +1607,10 @@ class DsBotApi {
 // ── Colors ───────────────────────────────────────────────────────────────────
 
 /// Bot colors by ink id: (light, dark), as DS Bot's `src/client/inks.js` draws
-/// them.
+/// them, except `deepseek` (the id stays, bots keep it): this app draws it in
+/// the blues of its own icon, not the DeepSeek brand blue.
 const Map<String, (int, int)> dsBotInks = {
-  'deepseek': (0xFF4D6BFE, 0xFF6A84FF),
+  'deepseek': (0xFF316DA2, 0xFF65AEE3),
   'charcoal': (0xFF141416, 0xFFF1F2F4),
   'graphite': (0xFF2D2D2D, 0xFFD6D6DA),
   'rose': (0xFFEC2F6B, 0xFFFF5A7A),

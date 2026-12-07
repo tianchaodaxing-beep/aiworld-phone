@@ -285,8 +285,15 @@ class AppAccent {
     hazeDark: Color(0xFF4A4D52),
   );
 
-  /// 设置页里的顺序。
+  /// 全部预设,按设置页里的顺序;存档和 ui.json 认得的就是这些 id。
   static const presets = [aiworld, mist, daiqing, dusk, turquoise, amber, graphite];
+
+  /// 选色板上列出的预设:六套,窄屏一行放得下。[mist] 是原来的默认配色,
+  /// 只在 [current] 就是它时列出,选过它的人照样看得到、点得回;别人不再列。
+  static List<AppAccent> offered({String? current}) => [
+    for (final p in presets)
+      if (p.id != mist.id || p.id == current) p,
+  ];
 
   static const customId = 'custom';
   static const wallpaperId = 'wallpaper';

@@ -296,7 +296,7 @@
   "phoneRestrictedBackAccessibility": "Return to “Accessibility” and turn on “AIWorld Phone Control”.",
   "phoneRestrictedMenuStep": "Tap the three dots at the top right, choose “Allow restricted settings”, then verify your lock screen password.",
   "phoneRestrictedTryOverlay": "First try turning on AIWorld Phone in floating window settings. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.",
-  "phoneRestrictedBackOverlay": "Return to floating window settings and turn on AIWorld Phone.",
+  "phoneRestrictedBackOverlay": "Return to floating window settings and turn on AI世界手机端.",
   "phoneRestrictedHuaweiOverlay": "HarmonyOS 4 and earlier usually skip this step. Turn on AIWorld Phone directly in floating window settings.",
   "phoneRestrictedHuaweiAccessibility": "HarmonyOS 4 and earlier usually skip this step. Turn on “AIWorld Phone Control” directly in “Accessibility”.",
   "phoneRestrictedVivoNote": "The location varies by OriginOS version. If there are no three dots, scroll to the bottom of App info.",

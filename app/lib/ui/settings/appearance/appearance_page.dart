@@ -454,7 +454,8 @@ class _PhonePainter extends CustomPainter {
 
 /// 六套预设 + 自定义(色轮),设置页窄时折行。色点画的是守卫之后、当前明暗下的
 /// 主色;选中的外面一圈同色环,下面是名字。[custom] 为 false 时只有六套
-/// 预设(首次启动的外观页)。
+/// 预设(首次启动的外观页)。正在用雾蓝的人,设置页多列一套雾蓝(见
+/// [AppAccent.offered])。
 class PalettePicker extends ConsumerWidget {
   const PalettePicker({super.key, this.custom = true});
 
@@ -484,8 +485,10 @@ class PalettePicker extends ConsumerWidget {
     final brightness = Theme.of(context).brightness;
     final customAccent = AppAccent.derive(Color(appearance.customColor));
     bool chosen(AppAccent p) => appearance.source == AccentSource.preset && appearance.presetId == p.id;
+    // The first-run row is one line of six, whatever was saved before.
+    final current = custom && appearance.source == AccentSource.preset ? appearance.presetId : null;
     final items = [
-      for (final p in AppAccent.presets)
+      for (final p in AppAccent.offered(current: current))
         _Swatch(
           label: p.label,
           selected: chosen(p),

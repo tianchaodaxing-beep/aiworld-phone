@@ -5,7 +5,7 @@
 //   assets/tiles/<style>/, turned into paths by tool/make_feature_tiles.py
 //   (feature_tile_shapes.g.dart). Every colour is a tone of the theme's accent.
 // - Glass gradient is the painted set in assets/tiles/glassy/ (288px WebP: 96dp at
-//   3x), turned from the default accent's hue to the current one.
+//   3x), turned from 雾蓝's hue (what it was painted in) to the current one.
 
 import 'dart:math' as math;
 
@@ -265,7 +265,7 @@ class _GlassTile extends StatelessWidget {
   }
 }
 
-/// Turns the glass set, painted in the default accent (雾蓝), to another accent.
+/// Turns the glass set, painted in 雾蓝, to another accent.
 ///
 /// A hue rotation (the SVG / CSS `hueRotate` matrix), solved so the default
 /// accent lands exactly on the target's hue, and a saturation cut for quiet
@@ -276,14 +276,15 @@ abstract final class GlassTint {
 
   static String asset(FeatureKind kind) => 'assets/tiles/glassy/${kind.name}.webp';
 
-  /// The colour the set was painted to, per brightness: the default accent's
-  /// `primary` (what [TilePalette.ink] is for it).
-  static Color reference(Brightness brightness) => AppAccent.defaultAccent.seedFor(brightness);
+  /// The colour the set was painted to, per brightness: 雾蓝's `primary` (what
+  /// [TilePalette.ink] is for it). A fact about the bitmaps, not the default
+  /// palette: the default AI世界 palette is turned to like any other.
+  static Color reference(Brightness brightness) => AppAccent.mist.seedFor(brightness);
 
   static final _cache = <(int, Brightness), ColorFilter?>{};
 
   /// The filter that turns the set from [reference] to [target], or null when
-  /// there is nothing to turn (the default accent).
+  /// there is nothing to turn (雾蓝 itself).
   static ColorFilter? filter(Color target, Brightness brightness) =>
       _cache.putIfAbsent((target.toARGB32(), brightness), () {
         final (degrees, saturation) = solve(target, brightness);

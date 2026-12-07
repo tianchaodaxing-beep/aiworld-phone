@@ -1311,7 +1311,8 @@ void main() {
       await tester.pumpAndSettle();
       Finder field(String? hint) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == hint);
       // The persona starts as the default, to edit from.
-      expect(find.textContaining('你是鲸鱼娘，一只住在这台手机小屋里'), findsOneWidget);
+      // (鲸鱼娘 is this test pack's name; the default itself names no character.)
+      expect(find.textContaining('你是鲸鱼娘，住在这台手机的小屋里。'), findsOneWidget);
       await tester.enterText(field('鲸鱼娘'), '小蓝');
       await tester.enterText(field('比如 小周'), '阿周');
       await tester.enterText(

@@ -36,7 +36,7 @@
 - [Settings](en/10-settings.md): what each setting does, checking for updates
 - [Troubleshooting](en/11-faq.md): connection, background, engine start, phone control, plugins, what the app sends
 - [Tavern](en/13-tavern.md): importing character cards, shelf and chats, stage, group chats, layout and backups
-- [All features](en/14-all-features.md): the index of DSH Web features on the phone, current-chat entries, plugin panels, share profiles
+- [All features](en/14-all-features.md): the index of AIWorld Web features on the phone, current-chat entries, plugin panels, share profiles
 - [Subagents and agent teams](en/15-agents.md): subagent lineage, the three team columns, enabling teams, subagent settings
 - [Terminal](en/16-terminal.md): the conversation's terminal, tabs, keys, where commands run
 - [Workspaces](en/17-workspaces.md): adding and switching folders, renaming, pinning and groups, removing

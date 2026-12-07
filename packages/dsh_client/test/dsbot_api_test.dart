@@ -510,7 +510,7 @@ void main() {
       expect(dsBotFnv1a(id), hash, reason: id);
       expect(dsBotDefaultColor(id), color, reason: id);
     }
-    expect(dsBotInkArgb('deepseek', dark: false), 0xFF4D6BFE);
+    expect(dsBotInkArgb('deepseek', dark: false), 0xFF316DA2);
     expect(dsBotInkArgb('kimi', dark: true), 0xFFF1F2F4);
     expect(dsBotInkArgb('#123456', dark: true), 0xFF123456);
     expect(dsBotIsColor('qwen'), isTrue);

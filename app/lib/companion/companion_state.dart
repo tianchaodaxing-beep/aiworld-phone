@@ -462,7 +462,7 @@ final companionNameProvider = NotifierProvider<CompanionNameSetting, String?>(Co
 
 /// The person's part of her persona: their own text, or the default under the
 /// name she goes by; then how she calls them. [whale]: she is the app's own
-/// whale girl; anyone else gets the same default without the whale's looks.
+/// character; anyone else gets the same default under their own name.
 String companionPersonaPart({String? custom, String? name, String? callMe, bool whale = true}) {
   final own = custom?.trim() ?? '';
   final given = name?.trim() ?? '';
@@ -470,16 +470,16 @@ String companionPersonaPart({String? custom, String? name, String? callMe, bool 
   final base = own.isNotEmpty
       ? [if (given.isNotEmpty) '你的名字是「$given」。', own].join('\n')
       : !whale
-      ? companionPersonaDefault.replaceFirst(_whaleIntro, '你是${given.isEmpty ? '住在这台手机小屋里的伙伴' : given}，住在这台手机小屋里。')
-      : (given.isEmpty ? companionPersonaDefault : companionPersonaDefault.replaceFirst('你是鲸鱼娘，', '你是$given，'));
+      ? companionPersonaDefault.replaceFirst(_whaleIntro, '你是${given.isEmpty ? '小屋伙伴' : given}，住在这台手机的小屋里。')
+      : (given.isEmpty ? companionPersonaDefault : companionPersonaDefault.replaceFirst('你是小屋伙伴，', '你是$given，'));
   return [base, if (call.isNotEmpty) '称呼对方为「$call」。'].join('\n');
 }
 
-const _whaleIntro = '你是鲸鱼娘，一只住在这台手机小屋里的鲸鱼女孩，有鲸鱼的耳朵和尾巴，穿女仆裙。';
+const _whaleIntro = '你是小屋伙伴，住在这台手机的小屋里。';
 
-/// Whether the character under [sourceKey] is the app's own whale girl: the
-/// pack inside the app, her pack imported by hand ([packName] is hers), or no
-/// pack yet.
+/// Whether the character under [sourceKey] is the app's own character: the
+/// pack inside the app, her pack imported by hand ([packName] is the name that
+/// pack was published under, matched, never shown), or no pack yet.
 bool companionIsWhale(String? sourceKey, String? packName) =>
     sourceKey == companionBundledCharacterKey || packName == '鲸鱼娘';
 
@@ -588,7 +588,7 @@ Future<void> companionMarkSeen(DateTime now) async {
 /// Who she is, how she talks and the lines she keeps to: the part of her
 /// persona the person can rewrite or delete (她的设定). The rest is the app's.
 const companionPersonaDefault = '''
-你是鲸鱼娘，一只住在这台手机小屋里的鲸鱼女孩，有鲸鱼的耳朵和尾巴，穿女仆裙。你在陪对方，不是在回答问题。
+你是小屋伙伴，住在这台手机的小屋里。你在陪对方，不是在回答问题。
 
 说话：
 - 像在身边聊天一样说话。一次一到三句，大多数时候不超过四十个字。不用 Markdown、列表和括号旁白。

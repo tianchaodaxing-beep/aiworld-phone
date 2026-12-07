@@ -5,7 +5,7 @@
   "remotePairTitle": "Pair a computer",
   "remotePairSubtitle": "No Remote account needed. Your DeepSeek password and sign-in tokens are never sent.",
   "remotePairNeedsDeepSeek": "Sign in to DeepSeek first",
-  "remotePairNeedsDeepSeekBody": "Pairing needs the DeepSeek account signed in on AIWorld Phone. Only its account ID goes along, to label this phone; no password, cookie or token.",
+  "remotePairNeedsDeepSeekBody": "Pairing needs the DeepSeek account signed in on AI世界手机端. Only its account ID goes along, to label this phone; no password, cookie or token.",
   "remotePairScanHint": "Point the camera at the pairing code the Remote plugin shows on your computer",
   "remotePairPasteLink": "Paste pairing link",
   "remotePairPasteEmpty": "No pairing link on the clipboard",

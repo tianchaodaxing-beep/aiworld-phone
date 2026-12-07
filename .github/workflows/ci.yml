@@ -75,6 +75,8 @@ jobs:
           python="$scratch/venv/bin/python"
           "$python" -m pip install --require-hashes --only-binary=:all: -r tooling/aiworld/requirements.txt
           "$python" -m unittest discover -s tooling/aiworld -p 'test_create_signing_keys.py'
+          "$python" -m unittest discover -s tooling/aiworld -p 'test_brand_scan.py'
+          "$python" -m unittest discover -s app/tool -p 'test_guide_sync.py'
           export AIWORLD_TEST_PASSWORD='test fixture only'
           "$python" - "$scratch/keys" <<'PY'
           import os

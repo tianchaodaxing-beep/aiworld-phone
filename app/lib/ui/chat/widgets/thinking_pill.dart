@@ -51,7 +51,7 @@ import 'stream_row.dart';
 /// AI世界钢蓝(取自应用图标,与默认主色同色):浅色底上白纸 5.47:1。
 const _brandBlue = Color(0xFF316DA2);
 
-/// 深色底上的提亮版(同色相),在深色页面上 8.5:1。
+/// 深色底上的提亮版(同色相),在深色页面上约 7.8:1(#14171E 上 8.5:1)。
 const _brandBlueDark = Color(0xFF8AB7E3);
 
 class ThinkingPill extends StatefulWidget {

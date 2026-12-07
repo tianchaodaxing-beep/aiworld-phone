@@ -67,7 +67,7 @@ Adding the app's sign-in patch alone does not enable the services that headless 
 The top of the system actions page says where things stand:
 
 - **On, waiting for the local engine**: start the local engine.
-- **On, works once you're back in AI世界手机端**: the system doesn't let background apps do these, so come back to AI世界手机端.
+- **On, works once you're back in AIWorld Phone**: the system doesn't let background apps do these, so come back to AI世界手机端.
 - **On, can't connect right now, retrying**: give it a moment.
 - **Not available in this version**: this version doesn't support system actions.
 - **You're connected to a remote host**: switch to **This phone**.

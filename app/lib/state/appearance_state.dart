@@ -12,7 +12,7 @@ import '../ui/theme/accent.dart';
 
 /// 配色从哪来。
 enum AccentSource {
-  /// 六套预设之一([AppearanceSettings.presetId])。
+  /// 预设之一([AppearanceSettings.presetId],见 [AppAccent.presets])。
   preset,
 
   /// 用户挑的颜色([AppearanceSettings.customColor]),过对比度守卫。

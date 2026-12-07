@@ -65,6 +65,12 @@ void main() {
     test('someone who chose another preset keeps it', () async {
       expect((await _loaded({'appearance.preset': 'amber'})).presetId, 'amber');
     });
+
+    test('the picker lists six, and 雾蓝 only for the people using it', () {
+      expect(AppAccent.offered().map((p) => p.id), ['aiworld', 'daiqing', 'dusk', 'turquoise', 'amber', 'graphite']);
+      expect(AppAccent.offered(current: 'amber'), AppAccent.offered());
+      expect(AppAccent.offered(current: 'mist'), AppAccent.presets);
+    });
   });
 
   test('the star prompt shows the app icon, which is bundled', () {

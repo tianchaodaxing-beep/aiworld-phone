@@ -19,7 +19,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-ThemeData buildThemeFor(Brightness b) => b == Brightness.dark ? buildDarkTheme() : buildLightTheme();
+/// The theme in 雾蓝, the palette the guard checks below are written against.
+ThemeData buildThemeFor(Brightness b) =>
+    b == Brightness.dark ? buildDarkTheme(accent: AppAccent.mist) : buildLightTheme(accent: AppAccent.mist);
 
 void main() {
   Future<ui.Image> bake(WidgetTester tester, CustomWallpaper w, WallpaperFrame frame, {double? density}) async =>

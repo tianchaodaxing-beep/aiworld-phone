@@ -1,10 +1,12 @@
 // The companion and the desktop pets are off in this app, and one constant
-// (ProductFeatures.companion / ProductFeatures.pets) decides it: a person who
-// saved the companion as their start-up mode before still opens the work page,
-// and the saved value stays where it is.
+// (ProductFeatures._companionAndPets, read as ProductFeatures.companion and
+// ProductFeatures.pets) decides it: a person who saved the companion as their
+// start-up mode before still opens the work page, and the saved value stays
+// where it is; settings neither lists nor finds the pets page.
 
 import 'package:dsh_app/state/app_mode_state.dart';
 import 'package:dsh_app/state/product_features.dart';
+import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +15,17 @@ void main() {
   test('the companion and the pets are switched off by the one constant', () {
     expect(ProductFeatures.companion, isFalse);
     expect(ProductFeatures.pets, isFalse);
+  });
+
+  test('settings search does not reach the pets page, which stays in the code', () {
+    final pets = [
+      for (final spot in SettingsIndex.spots)
+        if (spot.page == SettingsPageId.pets || spot.opens == SettingsPageId.pets) spot,
+    ];
+    expect(pets, isNotEmpty);
+    for (final spot in pets) {
+      expect(SettingsIndex.isSearchable(spot), isFalse, reason: spot.id);
+    }
   });
 
   test('a saved companion start-up mode opens the work page and keeps its saved value', () async {

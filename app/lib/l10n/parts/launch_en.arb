@@ -29,7 +29,7 @@
   "iconShortcutHint": "Drag or pinch to fit",
   "iconShortcutName": "Name",
   "iconShortcutAdd": "Add to home screen",
-  "iconShortcutNote": "Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens AIWorld Phone. Some home screens put a small badge on its corner.",
+  "iconShortcutNote": "Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens AI世界手机端. Some home screens put a small badge on its corner.",
   "iconShortcutAdded": "Added to your home screen",
   "iconShortcutConfirm": "Confirm in the dialog that appears",
   "iconShortcutNoDialog": "No dialog? Allow AIWorld Phone to create home screen shortcuts in system settings.",

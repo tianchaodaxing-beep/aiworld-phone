@@ -98,7 +98,7 @@ void main() {
         ),
       );
       expect(incompatible.kind, PluginFailureKind.incompatible);
-      expect(incompatible.message, '这个插件要求 DSH >=0.3.0，当前是 0.2.1-rc.2。');
+      expect(incompatible.message, '这个插件要求AI世界引擎 >=0.3.0，当前是 0.2.1-rc.2。');
 
       final blocked = of(installResult(application: 'failed', kind: 'build-blocked', pendingBuilds: ['esbuild']));
       expect(blocked.canApproveBuilds, isTrue);

@@ -13,7 +13,7 @@ Tap **Search settings** at the top and type a name or a common word, in English 
 
 ## Top card
 
-Shows your DeepSeek account or API key and balance; tap it to open your account. The line at the bottom shows this phone's engine; tap it to open the local engine page. If DSH isn't installed on this phone, you're not signed in and you're using a remote host, the card shows that host and opens the remote hosts page.
+Shows your DeepSeek account or API key and balance; tap it to open your account. The line at the bottom shows this phone's engine; tap it to open the local engine page. If the AIWorld engine isn't installed on this phone, you're not signed in and you're using a remote host, the card shows that host and opens the remote hosts page.
 
 ## AI
 
@@ -38,7 +38,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## General
 
-- **Interface**: the **Mode** group at the top sets **Open on launch** (Work or Tavern). Below it, choose whether the app opens to **Native** or **Web**, and DSH Web's options; see [Web mode](05-web.md).
+- **Interface**: the **Mode** group at the top sets **Open on launch** (Work or Tavern). Below it, choose whether the app opens to **Native** or **Web**, and AIWorld Web's options; see [Web mode](05-web.md).
 - **Language**: **System**, **简体中文** or **English**.
 - **Notifications**: turn on **Allow notifications**, then choose **Turn complete**, **Error or stopped**, **Needs approval** and **Questions for you**. Alerts from remote hosts need the app running and the connection online. Sound, banners and the lock screen are set in system settings.
 - **Voice**: the **Reading voice** (for reading replies aloud and voice calls), how voice input recognizes speech (**Automatic**, **DeepSeek**, **System**, **Voice model** or **Another cloud service**), the voice model download, and for voice calls **Call background**, **Interrupt by speaking**, **Spoken answers** and **Speakerphone by default**. On iPhone, voice input currently uses the system recognizer; local model downloads and live PCM captions are not available yet. Voice calls need a working DeepSeek account, API key or another cloud recognizer to recognize recordings and end when the app goes to the background.
@@ -59,7 +59,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 - **Help**: takes "what can this app do" to a new chat, where the AI answers from this guide. Not shown in Web mode.
 - **Diagnostics**: inspect the environment, export a bundle, or enable **Automatic failure analysis** (off by default); see [FAQ](11-faq.md).
-- **About AI世界手机端**:
+- **About AIWorld Phone**:
   - **Version**: the app version, such as 0.9.2 (10251234), with the build number in parentheses. When there's a new version, this row on the Settings page says **Update available**.
   - **Check for updates**: checks online for the latest release and opens the update window if a new version is available. Read **What’s new**, tap **Update now**, and once the download is verified, tap **Install** and confirm in the system prompt. AI世界手机端 closes to install; your chats and settings stay. If the version changes the runtime, only `/root` stays in the Linux environment: software installed with `apt`, and files in `/usr/local`, `/opt` and similar places, need installing again. To pass on a version, tap **Skip this version**. The first time, you'll need to allow AI世界手机端 to install apps. If the installed app has a different signature (usually a test build), it can't be updated in place: uninstall it first, which erases your chats, Linux environment and settings.
   - **Installation route**: after the full update APK is downloaded and verified, keep normal installation (the default), or explicitly choose Shizuku or local ADB. The latter routes accept only this app, with matching current signers and a higher build number, and require native confirmation for this attempt; Phone control and AI Shell need not be enabled. Shizuku permission is separate from approval to install. Local ADB uses an already-paired identity; the existing Android Shell page can guide pairing. All routes remain subject to system and vendor security policies, do not guarantee skipping a scan, do not support root, and never automatically switch routes or retry after failure. Installation may replace the app process. If the outcome is unknown, read the actual installed state first. End the wait only after checking that no system installation is running; clearing this record does not cancel or retry an installation.

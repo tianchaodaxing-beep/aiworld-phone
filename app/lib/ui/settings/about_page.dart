@@ -54,7 +54,8 @@ class AboutPage extends ConsumerWidget {
                 applicationName: AppInfo.name,
                 applicationVersion: version,
                 applicationIcon: const Padding(padding: EdgeInsets.all(12), child: BrandMark(size: 56, tile: true)),
-                applicationLegalese: AppInfo.disclaimer,
+                // The AGPL-3.0 notice and the upstream project travel with the licences too.
+                applicationLegalese: [AppInfo.disclaimer, l10n.hubAboutForkNotice, aboutUpstreamSource].join('\n'),
               ),
             ),
             _sourceLink(context, ref),

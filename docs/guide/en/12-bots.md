@@ -1,3 +1,3 @@
-# DS Bot
+# Bots
 
-The DS Bot page is disabled in this version.
+The bots page is disabled in this version.

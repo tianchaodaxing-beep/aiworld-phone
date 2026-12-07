@@ -98,7 +98,7 @@ class StarPromptDialog extends StatelessWidget {
     _ => (l10n.starPromptBody5, l10n.starPromptPlea5),
   };
 
-  /// The picture: the AI世界 app icon (256 px, drawn 192 dp at most).
+  /// The picture: the AI世界 app icon (256 px, drawn at most 0.6 × 192 dp).
   static const asset = 'assets/aiworld/launcher.png';
 
   /// The picture's side: 30 % of the height the dialog may take, within these.
@@ -252,6 +252,9 @@ class StarPicture extends StatelessWidget {
   /// The bob's length.
   static const entrance = Duration(milliseconds: 560);
 
+  /// The icon's side as a share of [side]; the glow fills the rest.
+  static const iconShare = 0.6;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -268,7 +271,16 @@ class StarPicture extends StatelessWidget {
               gradient: RadialGradient(colors: [glow, glow.withValues(alpha: 0)], stops: const [0.3, 1]),
             ),
           ),
-          Image.asset(StarPromptDialog.asset, fit: BoxFit.contain, excludeFromSemantics: true),
+          // The icon is an opaque tile: drawn smaller than the glow so the glow shows round it.
+          Center(
+            child: Image.asset(
+              StarPromptDialog.asset,
+              width: side * iconShare,
+              height: side * iconShare,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            ),
+          ),
         ],
       ),
     );

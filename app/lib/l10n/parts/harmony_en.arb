@@ -33,7 +33,7 @@
   "harmonyLiveUnavailable": "This version has no progress notification",
   "harmonySchedulesLocal": "Tasks on this phone only fire while the app is running: they won't run on time while the system has it suspended",
   "harmonyPageUnavailable": "This page isn't available in this version",
-  "harmonyNotificationSettingsFailed": "Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → AIWorld Phone.",
+  "harmonyNotificationSettingsFailed": "Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → AI世界手机端.",
   "harmonySearchUnavailable": "This isn't available in this version",
   "harmonyCredentialsSection": "Keys",
   "harmonyCredentialsUnreadable": "Saved keys can’t be read",

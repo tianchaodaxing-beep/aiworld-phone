@@ -4,8 +4,8 @@
 //   safe area, centred, duotone in two tones only.
 // - The palette: every tone from the theme, readable on the card for every accent
 //   and identity hue, in light and dark.
-// - The glass tint: none for the default accent; for the others the default
-//   accent's colour lands on the target's hue.
+// - The glass tint: none for 雾蓝, the accent the glass was painted in; for the
+//   others (the default AI世界 included) 雾蓝 lands on the target's hue.
 // - The style setting: duotone by default, persisted, unknown values fall back.
 // - Golden sheets: the three styles at the app's sizes; every accent; every
 //   identity hue.
@@ -144,13 +144,13 @@ void main() {
   });
 
   group('glass tint', () {
-    test('the art was painted in the default accent: nothing to turn', () {
+    test('the art was painted in 雾蓝: nothing to turn', () {
       for (final b in Brightness.values) {
         expect(GlassTint.filter(tileTheme(b).colorScheme.primary, b), isNull);
       }
     });
 
-    test('other accents: the default accent lands on their hue', () {
+    test('other accents: 雾蓝 lands on their hue', () {
       for (final accent in _accents) {
         for (final b in Brightness.values) {
           final target = tileTheme(b, accent).colorScheme.primary;
@@ -237,7 +237,7 @@ void main() {
       await tester.pump();
       expect(find.byType(Image), findsNWidgets(2));
       expect(tester.getSize(find.byType(FeatureTile).first), const Size.square(48));
-      // Default accent: no colour filter over the glass.
+      // 雾蓝, the accent the glass was painted in (tileApp's theme): no colour filter.
       expect(find.byType(ColorFiltered), findsNothing);
     });
   });

@@ -152,7 +152,7 @@ void main() {
     await tester.tap(find.text('帮我修复'));
     await tester.pump();
     final draft = container.read(repairDraftProvider);
-    expect(draft, startsWith('我的 DSH 正常模式出了问题（启动失败，可疑插件：break-required）'));
+    expect(draft, startsWith('我的AI世界正常模式出了问题（启动失败，可疑插件：break-required）'));
     expect(container.read(repairDraftProvider.notifier).take(), draft);
     expect(container.read(repairDraftProvider), isNull);
 

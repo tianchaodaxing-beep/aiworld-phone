@@ -214,7 +214,7 @@
   "shellConfigReservedKey": "Used by the system or keyboard",
   "shellConfigDuplicateShortcut": "Duplicates {pointer}",
   "shellConfigSlotName": "Invalid slot name format",
-  "shellConfigUnknownSlot": "This slot isn’t in AIWorld yet, kept for later",
+  "shellConfigUnknownSlot": "This slot isn’t in the AIWorld engine yet, kept for later",
   "shellConfigUnseatableSlot": "Plugins aren’t supported here",
   "shellConfigPackageName": "Invalid package name format",
   "shellConfigActionNoun": "action",

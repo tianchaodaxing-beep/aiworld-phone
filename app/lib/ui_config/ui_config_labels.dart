@@ -5,6 +5,8 @@ import '../l10n/l10n.dart';
 import 'ui_config_model.dart';
 
 Map<String, String> get _presetNames => {
+  // The app's own name, the same in both languages (AppAccent.aiworld.label).
+  'aiworld': 'AI世界',
   'mist': appL10n.shellAccentMist,
   'daiqing': appL10n.shellAccentDaiqing,
   'dusk': appL10n.shellAccentDusk,
