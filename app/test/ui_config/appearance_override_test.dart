@@ -94,7 +94,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(settingsProvider).themeMode, ThemeMode.system);
-    expect(find.descendant(of: find.byType(AppearanceEntryTile), matching: find.text('雾蓝 · 深色')), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppearanceEntryTile), matching: find.text('AI世界 · 深色')), findsOneWidget);
   });
 
   testWidgets('mode selection follows the file, including its removal', (tester) async {
