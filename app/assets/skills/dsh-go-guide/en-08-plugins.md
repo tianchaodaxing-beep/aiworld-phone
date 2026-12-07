@@ -16,7 +16,7 @@ The Plugins page shows the selected host’s plugins.
 - **Enable**: use the switch in the Installed list, or in the plugin's details. Some plugins need an engine restart.
 - **Settings**: if a plugin has settings, open them from its details once it's enabled; see Edit plugin settings in the app below. Some plugins also add rows under Plugins on the Settings page.
 - **Uninstall**: in the details, tap **Uninstall** and confirm; you can tap **Undo** on the notice within 4 seconds, and leaving the app uninstalls it at once. The plugin is removed from the host; its data and settings are kept. Sometimes an engine restart is needed to remove it fully.
-- **DSH official** components can be turned on or off but not uninstalled, and the switch applies to every chat on that host.
+- **AIWorld official** components can be turned on or off but not uninstalled, and the switch applies to every chat on that host.
 
 
 ## Edit plugin settings in the app

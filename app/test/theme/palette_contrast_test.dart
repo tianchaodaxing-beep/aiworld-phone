@@ -1,4 +1,4 @@
-// Every palette (the six presets, custom picks across the hue circle, odd
+// Every palette (the seven presets, custom picks across the hue circle, odd
 // picks) keeps the contrast rules of docs/design/polish-guide.md §1.1, in
 // light and dark. Mist stays byte-identical to the original Mist Glass tokens.
 
@@ -27,8 +27,8 @@ final _palettes = <AppAccent>[
 
 void main() {
   test('mist is the original Mist Glass, untouched', () {
-    final light = buildLightTheme();
-    final dark = buildDarkTheme();
+    final light = buildLightTheme(accent: AppAccent.mist);
+    final dark = buildDarkTheme(accent: AppAccent.mist);
     expect(light.colorScheme.primary, const Color(0xFF4B67B4));
     expect(light.colorScheme.surface, DshPalette.mist);
     expect(light.colorScheme.onSurface, DshPalette.ink);
@@ -40,7 +40,7 @@ void main() {
     expect(s.glowSecondary, const Color(0xFFD5CBEB).withValues(alpha: 0.38));
     expect(s.accent, AppAccent.mist);
     expect(identical(NeutralTones.forAccent(AppAccent.mist), NeutralTones.defaults), isTrue);
-    expect(dshHighlightTheme(Brightness.light)['root']!.color, const Color(0xFF1E232E));
+    expect(dshHighlightTheme(Brightness.light, AppAccent.mist)['root']!.color, const Color(0xFF1E232E));
   });
 
   test('the derivation reproduces mist from its seed (one recipe for every hue)', () {
@@ -61,12 +61,24 @@ void main() {
     near(d.bubbleDark, m.bubbleDark, 'bubbleDark');
   });
 
-  test('presets: unique ids and names, mist first', () {
-    expect(AppAccent.presets.first, AppAccent.mist);
-    expect(AppAccent.presets.map((p) => p.id).toSet(), hasLength(6));
-    expect(AppAccent.presets.map((p) => p.label), ['雾蓝', '黛青', '暮紫', '松石', '琥珀', '石墨']);
-    expect(AppAccent.preset('nope'), AppAccent.mist);
+  test('presets: unique ids and names, AI世界 first and the default', () {
+    expect(AppAccent.presets.first, AppAccent.aiworld);
+    expect(AppAccent.defaultAccent, AppAccent.aiworld);
+    expect(AppAccent.presets.map((p) => p.id).toSet(), hasLength(7));
+    expect(AppAccent.presets.map((p) => p.label), ['AI世界', '雾蓝', '黛青', '暮紫', '松石', '琥珀', '石墨']);
+    // Unknown or missing ids fall back to the default; an id saved earlier keeps its own palette.
+    expect(AppAccent.preset('nope'), AppAccent.aiworld);
+    expect(AppAccent.preset(null), AppAccent.aiworld);
+    expect(AppAccent.preset('mist'), AppAccent.mist);
     expect(AppAccent.preset('amber'), AppAccent.amber);
+  });
+
+  test('the default theme is the AI世界 palette', () {
+    final light = buildLightTheme();
+    final dark = buildDarkTheme();
+    expect(light.colorScheme.primary, const Color(0xFF316DA2));
+    expect(dark.colorScheme.primary, const Color(0xFF8AB7E3));
+    expect(light.extension<DshSurfaces>()!.accent, AppAccent.aiworld);
   });
 
   for (final accent in _palettes) {

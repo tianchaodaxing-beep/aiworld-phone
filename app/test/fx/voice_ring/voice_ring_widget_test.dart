@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget ring, {bool reduced = false, Brightness brightness = Brightness.dark}) => MaterialApp(
-  theme: ThemeData(brightness: brightness, colorSchemeSeed: const Color(0xFF4D6BFE)),
+  theme: ThemeData(brightness: brightness, colorSchemeSeed: const Color(0xFF4B67B4)),
   home: Builder(
     builder: (context) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reduced),

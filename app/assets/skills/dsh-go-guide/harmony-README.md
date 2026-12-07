@@ -34,7 +34,7 @@
 - [Settings](en/10-settings.md): what each setting does, checking for updates
 - [Troubleshooting](en/11-faq.md): connection, crashes and automatic failure analysis, the keyboard covering the input, pausing in the background, engine start, headless credentials, system actions, Linux environment, plugins, what the app sends
 - [Tavern](en/13-tavern.md): importing character cards, shelf and chats, stage, group chats, layout and backups
-- [All features](en/14-all-features.md): the index of DSH Web features on the phone, current-chat entries, plugin panels, share profiles
+- [All features](en/14-all-features.md): the index of AIWorld Web features on the phone, current-chat entries, plugin panels, share profiles
 - [Subagents and agent teams](en/15-agents.md): subagent lineage, the three team columns, enabling teams, subagent settings
 - [Terminal](en/16-terminal.md): no interactive terminal on HarmonyOS's own engine; tabs and keys on an SSH host
 - [Workspaces](en/17-workspaces.md): adding and switching folders, renaming, pinning and groups, removing

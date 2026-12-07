@@ -9,3 +9,36 @@ THIRD_PARTY_NOTICES.md for the terms and credits.
 
 The Android and Flutter product icon is derived from the existing AI世界
 application icon. Original upstream artwork is excluded from this product.
+
+## Phase 8: our own look (AGPL-3.0 section 5(a) notice)
+
+This phase makes the app look like AI世界 rather than the upstream product. It
+changes the following; the source files carry the changes in git history on the
+`phase8/own-brand` branch.
+
+- Names and wording: the upstream product name, engine name and slogans in
+  user-visible text (localisation files, Android string resources, strings
+  written in Dart and Kotlin, bundled skill documents and injected web text)
+  are replaced with AI世界手机端 / AIWorld Phone and AI世界 engine. DeepSeek is
+  still named in plain text where the app really talks to that service (login,
+  top-up, API key, voice recognition, model names, the unofficial-app notice).
+- Colours: the default accent is no longer the upstream brand blue. A new
+  "AI世界" accent preset, taken from the app icon (steel blue `#316DA2`, with
+  the coral and sky blue of the icon), is the default for people who never
+  picked a theme. A theme a person already chose is kept as saved.
+- Pictures: the three desktop-widget images, which showed the upstream mascot,
+  are replaced with the AI世界 mark. The new-chat page, the star prompt and the
+  theme preview use the AI世界 mark. The running indicator is a plain spinner
+  in the theme colour.
+- Companion and desktop pets: switched off for everyone through
+  `ProductFeatures.companion` and `ProductFeatures.pets`; the code is kept and
+  nothing a person saved earlier is deleted.
+- About page: the AGPL-3.0 notice, the original author (ccch1mneyyy) and the
+  DeepSeek Harness licence stay, and the upstream repository
+  (https://github.com/ccch1mneyyy/dsh-go) is linked next to the author.
+- Tooling: `tooling/aiworld/brand_scan.py` scans the user-visible text for the
+  retired names and colours.
+
+The upstream name and artwork are not covered by the AGPL-3.0 grant (see
+ASSETS.md); this modified version does not ship them. LICENSE and
+THIRD_PARTY_NOTICES.md are unchanged.

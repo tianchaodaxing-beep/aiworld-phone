@@ -176,7 +176,7 @@ void main() {
       ),
       overrides: [attachmentsFrom(p)],
     );
-    for (final word in ['无法显示', '找不到图片', '未连接 DSH', '轻点重试']) {
+    for (final word in ['无法显示', '找不到图片', '未连接AI世界', '轻点重试']) {
       expect(find.textContaining(word), findsNothing);
     }
     await expectLater(find.byKey(_cardKey), matchesGoldenFile('goldens/card_images_missing_paper.png'));

@@ -106,7 +106,7 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                 if (!relay)
                   _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'SSH')
                 else if (ProductFeatures.relay)
-                  _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'DSH Remote'),
+                  _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'AI世界远程'),
                 _NetworkValue(label: l10n.commonStatus, value: status.summary),
                 _NetworkValue(
                   label: l10n.remoteNetworkCurrentPath,

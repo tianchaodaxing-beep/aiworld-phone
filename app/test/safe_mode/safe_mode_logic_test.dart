@@ -96,7 +96,7 @@ void main() {
   group('failure card', () {
     test('LKG first when it would change something, safe mode next', () {
       final m = FailureCardModel.of(startupFailure(), lkgUseful: true);
-      expect(m.title, 'DSH 启动失败');
+      expect(m.title, 'AI世界启动失败');
       expect(m.primary, FailureAction.restoreLkg);
       expect(m.secondary, [FailureAction.enterSafe, FailureAction.showLog, FailureAction.retry]);
       expect(m.body, contains('break-required'));

@@ -98,7 +98,7 @@ void main() {
       testWidgets('upstream attribution fits 360dp at 1.3x in $locale $brightness', (tester) async {
         await pump(tester, locale: locale, brightness: brightness, scale: 1.3);
         final english = locale == AppLocale.en;
-        final authorTitle = english ? 'Original author of AI世界手机端' : 'AI世界手机端 原作者';
+        final authorTitle = english ? 'Original author of AIWorld Phone' : 'AI世界手机端 原作者';
         expect(find.text(authorTitle), findsOneWidget);
         expect(find.text('ccch1mneyyy'), findsOneWidget);
         expect(find.text('1.0.2 (42)'), findsOneWidget);
@@ -187,5 +187,17 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  testWidgets('the upstream project stays linked under the original author, and opens', (tester) async {
+    await pump(tester);
+    expect(aboutUpstreamSource, 'https://github.com/ccch1mneyyy/dsh-go');
+    final authorSection = find.byWidgetPredicate((widget) => widget is SettingsSection && widget.title == 'AI世界手机端 原作者');
+    final row = find.byKey(const ValueKey('about-upstream'));
+    expect(find.descendant(of: authorSection, matching: row), findsOneWidget);
+    expect(find.text('github.com/ccch1mneyyy/dsh-go'), findsOneWidget);
+    await tap(tester, 'about-upstream');
+    expect(opened.map((uri) => uri.toString()), [aboutUpstreamSource]);
+    expect(store.writes, isEmpty);
   });
 }

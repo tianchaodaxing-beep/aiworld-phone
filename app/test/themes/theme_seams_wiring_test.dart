@@ -363,7 +363,7 @@ void main() {
     // A pack that names none of them highlights with the default map itself.
     final unset = _theme(const ThemePack(id: 'plain', name: 'Plain')).extension<DshThemeStyle>()!.syntax;
     expect(unset, isNull);
-    expect(dshHighlightTheme(Brightness.light, AppAccent.mist, unset), same(dshHighlightTheme(Brightness.light)));
+    expect(dshHighlightTheme(Brightness.light, AppAccent.defaultAccent, unset), same(dshHighlightTheme(Brightness.light)));
   });
 
   testWidgets('reply Markdown: link, heading and bullet styles, only in a reply', (tester) async {

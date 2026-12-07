@@ -262,7 +262,7 @@ void main() {
       }
 
       await pick('支付宝', '每一步都确认');
-      expect(find.text('让 DSH 操作「支付宝」？'), findsOneWidget);
+      expect(find.text('让AI世界操作「支付宝」？'), findsOneWidget);
       expect(find.textContaining('冻结账号'), findsOneWidget);
       // Every time, in the danger colour: the cost lands outside the app.
       final notice = tester.widget<RiskNoticeSheet>(find.byType(RiskNoticeSheet)).notice;

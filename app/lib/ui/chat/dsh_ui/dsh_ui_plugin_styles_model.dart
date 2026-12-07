@@ -49,7 +49,7 @@ abstract final class DshUiPluginPalette {
 /// The app sets it whenever the palette changes; the plugin-view parse cache
 /// starts over when [revision] moves. The default is 雾蓝, the app's default.
 abstract final class DshUiAppAccent {
-  static const fallback = 0x4B67B4;
+  static const fallback = 0x316DA2;
   static int _rgb = fallback;
   static int _revision = 0;
 

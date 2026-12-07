@@ -285,7 +285,7 @@
     <string name="install_failed_title">运行环境安装未完成</string>
     <string name="install_failed_text">点按查看</string>
     <string name="service_channel">本机引擎</string>
-    <string name="service_channel_description">本地 DeepSeek Harness 运行时的运行状态</string>
+    <string name="service_channel_description">AI世界引擎在本机的运行状态</string>
     <string name="service_starting_safe">正在以安全模式启动本机引擎…</string>
     <string name="service_starting">正在启动本机引擎…</string>
     <string name="service_running_safe">本机引擎安全模式运行中（插件未加载）</string>

@@ -52,7 +52,7 @@ async function hostImport(specifier) {
   } catch (error) {
     failures.push(`bare: ${error?.code ?? error?.message ?? error}`)
   }
-  throw new Error(`dsh-app auth: cannot load ${specifier} from the DSH install (${failures.join('; ')})`)
+  throw new Error(`dsh-app auth: cannot load ${specifier} from the engine install (${failures.join('; ')})`)
 }
 
 const { TypertRemoteService, Remote, RemoteError } = await hostImport('@deepseek-ai/dsh-typert-protocol')

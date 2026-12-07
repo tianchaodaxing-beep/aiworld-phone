@@ -208,7 +208,7 @@ void main() {
   testWidgets('the remote page keeps SSH and omits the retired relay footer', (tester) async {
     await pump(tester, isolated: false);
     expect(find.byType(RelayCredit), findsNothing);
-    expect(find.text('登录 DSH Remote'), findsNothing);
+    expect(find.text('登录AI世界远程'), findsNothing);
     expect(find.text('SSH 主机'), findsOneWidget);
     expect(opened, isEmpty);
   });

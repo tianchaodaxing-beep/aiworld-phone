@@ -603,7 +603,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 }
                 val speechOverlay = !safe && SpeechGuest.writeFiles(installer.rootfs)
                 if (!safe && !speechOverlay) {
-                    log("[dsh-app] voice input overlay not written; the voice model keeps DSH's defaults", "system")
+                    log("[dsh-app] voice input overlay not written; the voice model keeps the engine's defaults", "system")
                 }
                 if (pendingPhoneStorage && !storage) log("[dsh-app] phone storage requested but permission not granted", "system")
                 val env = LinkedHashMap<String, String>()
@@ -1010,7 +1010,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         worker.execute {
             try {
                 if (LastKnownGood.pinBooted(booted) { LastKnownGood.save(lkgFile, it, System.currentTimeMillis()) }) {
-                    log("[dsh-app] DSH has been up for 2 minutes; recorded its plugin set as the last good one", "system")
+                    log("[dsh-app] the engine has been up for 2 minutes; recorded its plugin set as the last good one", "system")
                 }
             } catch (e: Exception) {
                 log("[dsh-app] could not record the last good plugin set: ${e.message}", "system")
@@ -1143,7 +1143,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             bootProfile = LastKnownGood.bootedAtReady(bootProfile) { LastKnownGood.read(installer.rootfs) }
         }
         if (!runSafe) healthyAt = System.currentTimeMillis() + SafePolicy.HEALTHY_MS
-        log("[dsh-app] DSH is listening at $baseUrl${if (runSafe) " (safe mode)" else ""}", "system")
+        log("[dsh-app] the engine is listening at $baseUrl${if (runSafe) " (safe mode)" else ""}", "system")
         timeline.ready()?.let { log(it, "system") }
         setPhase(Phase.RUNNING)
         PhoneControl.get(app).onEngineReady()
@@ -1165,7 +1165,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             baseUrl = null
             token = null
             healthyAt = null
-            log("[dsh-app] DSH exited with code $code", "system")
+            log("[dsh-app] the engine exited with code $code", "system")
             if (source.tawc && readyAt == null && !expected && stopGen < runGen) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.

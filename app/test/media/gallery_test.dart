@@ -60,9 +60,9 @@ void main() {
     });
 
     test('nothing worth keeping: a dated name', () {
-      expect(galleryFileName(null, 'image/png', now: now), 'DSH_20261024_153012.png');
-      expect(galleryFileName('图片', 'image/gif', now: now), 'DSH_20261024_153012.gif');
-      expect(galleryFileName('  ', 'image/jpeg', now: now), 'DSH_20261024_153012.jpg');
+      expect(galleryFileName(null, 'image/png', now: now), 'AIWorld_20261024_153012.png');
+      expect(galleryFileName('图片', 'image/gif', now: now), 'AIWorld_20261024_153012.gif');
+      expect(galleryFileName('  ', 'image/jpeg', now: now), 'AIWorld_20261024_153012.jpg');
     });
 
     test('UTF-16 cap never splits a supplementary character', () {

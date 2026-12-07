@@ -68,8 +68,8 @@
   "tavernDeleteFrom": "Delete this and everything after",
   "tavernPrevious": "Previous reply",
   "tavernNext": "Next reply",
-  "tavernErrorNoKey": "Add a DeepSeek API key in Settings first",
-  "tavernKeyMissing": "No DeepSeek API key yet",
+  "tavernErrorNoKey": "Add a model API key in Settings first",
+  "tavernKeyMissing": "No model API key yet",
   "tavernKeyMissingAction": "Add key",
   "tavernErrorBadKey": "The API key was refused; check it in Settings",
   "tavernErrorBusy": "The model is busy; try again in a moment",
@@ -590,7 +590,7 @@
       }
     }
   },
-  "tavernStorybookMadeWith": "Written in the AI世界手机端 tavern",
+  "tavernStorybookMadeWith": "Written in the AIWorld Phone tavern",
   "tavernStorybookContents": "Contents",
   "tavernStorybookChapter": "Chapter {n}",
   "@tavernStorybookChapter": {

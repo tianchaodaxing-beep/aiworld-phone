@@ -35,7 +35,7 @@ class BotsPage extends ConsumerWidget {
     final status = ref.watch(dsBotProvider);
     final team = status.team;
     return AppPage.list(
-      title: 'DS Bot',
+      title: 'Bot 团队',
       subtitle: Text(_summary(status)),
       children: [
         if (status.ready && team != null)

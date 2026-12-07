@@ -187,7 +187,7 @@ void main() {
       await tester.pumpWidget(testApp(_drawer(), overrides: _drawerOverrides()));
       await pumpFrames(tester, 6);
       final drawer = find.byType(SessionsDrawer);
-      expect(find.descendant(of: drawer, matching: find.text('DS Bot')), findsOneWidget);
+      expect(find.descendant(of: drawer, matching: find.text('Bot 团队')), findsOneWidget);
       // s3, s5 are the Bots'; the rest stay listed.
       expect(find.text('解释 proot 的 link2symlink'), findsNothing);
       expect(find.text('写一个解析 tar.xz 的 Kotlin 工具'), findsNothing);

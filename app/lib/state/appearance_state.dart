@@ -27,7 +27,7 @@ enum AccentSource {
 class AppearanceSettings {
   const AppearanceSettings({
     this.source = AccentSource.preset,
-    this.presetId = 'mist',
+    this.presetId = 'aiworld',
     this.customColor = defaultCustom,
     this.themePackId,
     this.loaded = false,

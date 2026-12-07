@@ -33,7 +33,7 @@ import 'surfaces.dart';
 /// 这些常量;暮紫 tertiary 和错误色是语义色,不随配色转。
 abstract final class DshPalette {
   // ══ 浅色:晨雾 ══════════════════════════════════════════
-  /// 页面渐变顶 · 晨雾蓝(与 DSH 官方 deepseek-50 同族)。
+  /// 页面渐变顶 · 晨雾蓝。
   static const mistTop = Color(0xFFEBF1FE);
 
   /// 页面渐变底 · 近白微紫。
@@ -357,7 +357,7 @@ class NeutralTones {
 
   /// 当前主题那套配色的中性色。
   static NeutralTones current(BuildContext context) =>
-      forAccent(Theme.of(context).extension<DshSurfaces>()?.accent ?? AppAccent.mist);
+      forAccent(Theme.of(context).extension<DshSurfaces>()?.accent ?? AppAccent.defaultAccent);
 
   /// 把一个按雾蓝调出来的中性色换到 [accent] 的色调上(零散的灰,比如图表
   /// 里的「其他」)。

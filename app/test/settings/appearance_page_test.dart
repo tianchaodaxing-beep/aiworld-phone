@@ -101,7 +101,7 @@ void main() {
 
   testWidgets('a preset swatch switches the whole app and is stored', (tester) async {
     final container = await _pumpApp(tester);
-    expect(_scheme(tester).primary, AppAccent.mist.seed);
+    expect(_scheme(tester).primary, AppAccent.aiworld.seed);
 
     await tester.tap(find.bySemanticsLabel('配色：琥珀'));
     await tester.pumpAndSettle();
@@ -294,7 +294,7 @@ void main() {
   // ── Goldens ────────────────────────────────────────────────────────────
 
   for (final (name, accent, state) in [
-    ('appearance', AppAccent.mist, const AppearanceSettings(loaded: true)),
+    ('appearance', AppAccent.aiworld, const AppearanceSettings(loaded: true)),
     (
       'appearance_custom',
       AppAccent.derive(Color(AppearanceSettings.defaultCustom)),
@@ -330,7 +330,7 @@ void main() {
     usePhoneSurface(tester);
     tester.view.physicalSize = const Size(390 * 2, 2060 * 2);
     await tester.pumpWidget(
-      _goldenApp(inEnglish(const AppearancePage()), Brightness.light, AppAccent.mist, [
+      _goldenApp(inEnglish(const AppearancePage()), Brightness.light, AppAccent.aiworld, [
         ..._overrides(wallpaper: _wallpaperBlue),
         appearanceProvider.overrideWith(() => _FixedAppearance(const AppearanceSettings(loaded: true))),
         launcherIconChannelProvider.overrideWithValue(const _Launcher()),

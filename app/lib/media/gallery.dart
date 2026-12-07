@@ -61,7 +61,7 @@ String galleryExtension(String mime) => switch (mime) {
 
 /// The name a picture gets in the gallery: [name] (a file name or path as
 /// the conversation shows it) with the extension of [mime], or
-/// `DSH_20261024_153012.png` when there is none worth keeping.
+/// `AIWorld_20261024_153012.png` when there is none worth keeping.
 String galleryFileName(String? name, String mime, {DateTime? now}) {
   var base = (name ?? '').trim();
   final slash = base.lastIndexOf(RegExp(r'[/\\]'));
@@ -77,7 +77,7 @@ String galleryFileName(String? name, String mime, {DateTime? now}) {
     final t = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
     base =
-        'DSH_${t.year}${two(t.month)}${two(t.day)}_'
+        'AIWorld_${t.year}${two(t.month)}${two(t.day)}_'
         '${two(t.hour)}${two(t.minute)}${two(t.second)}';
   }
   if (base.length > 80) {

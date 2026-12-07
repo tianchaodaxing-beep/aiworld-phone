@@ -98,7 +98,7 @@ const M = {
   reserved: '被系统或输入法占用',
   duplicateShortcut: (p) => `和 ${p} 重复`,
   slotName: 'slot 名格式不对',
-  unknownSlot: '当前 DSH 没有这个 slot，先保留',
+  unknownSlot: '当前引擎没有这个 slot，先保留',
   unseatableSlot: '这个位置不放插件',
   packageName: '包名格式不对',
 };

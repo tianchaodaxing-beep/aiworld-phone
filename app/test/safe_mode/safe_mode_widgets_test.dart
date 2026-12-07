@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('failure card: restoring the last good config confirms, restores, starts normally', (tester) async {
     await pump(tester, page(const EngineFailureCard()), failedStatus());
-    expect(find.text('DSH 启动失败'), findsOneWidget);
+    expect(find.text('AI世界启动失败'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '恢复配置'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '进入安全模式'), findsOneWidget);
     expect(find.text('查看日志'), findsOneWidget);
@@ -141,7 +141,7 @@ void main() {
 
   testWidgets('failure card stays hidden while the engine runs', (tester) async {
     await pump(tester, page(const EngineFailureCard()), const RuntimeStatus(phase: RuntimePhase.running));
-    expect(find.text('DSH 启动失败'), findsNothing);
+    expect(find.text('AI世界启动失败'), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
   });
 

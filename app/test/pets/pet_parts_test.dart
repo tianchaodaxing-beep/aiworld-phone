@@ -290,7 +290,7 @@ void main() {
       expect(find.text('Deepy 小鲸鱼'), findsNothing);
       expect(find.text('鲸娘'), findsNothing);
       expect(find.text('不显示'), findsOneWidget);
-      expect(find.textContaining('来自 DSH-TUI'), findsOneWidget);
+      expect(find.textContaining('来自原项目'), findsOneWidget);
       expect(container.read(petPrefsProvider).packId, noPetId);
     });
 

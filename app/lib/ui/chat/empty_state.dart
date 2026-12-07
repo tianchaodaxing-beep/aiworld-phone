@@ -116,7 +116,7 @@ String greetingFor(DateTime now) {
   return appL10n.viewGreetingNight;
 }
 
-/// 新对话的空状态:居中偏上,一尾很淡的鲸尾 + 按时段的问候 + 一句短副标题,
+/// 新对话的空状态:居中偏上,应用图标 + 按时段的问候 + 一句短副标题,
 /// 下面是几档控件(empty_actions.dart):
 ///
 /// - 主操作至多一个,只在这一屏自己有出路时出现(连不上引擎:「重新连接」);
@@ -301,7 +301,7 @@ class ChatEmptyState extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // The pet stands on the composer below: one mascot a screen,
-              // so the still whale tail fades while the pet is drawn. Its
+              // so the still icon fades while the pet is drawn. Its
               // room stays, so nothing moves when the pet comes and goes.
               if (emptySpec.heroStyle != ThemeHeroStyle.hidden)
                 enter(

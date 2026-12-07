@@ -232,7 +232,7 @@ void main() {
     });
 
     test('the theme palette keeps to the theme colour\'s neighbours, calmer than the original', () {
-      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF4D6BFE));
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF4B67B4));
       final p = scheme.primary;
       final hue = toHsl(p.r * 255, p.g * 255, p.b * 255).$1 * 360;
       final palette = VoiceRingPalette.of(scheme);

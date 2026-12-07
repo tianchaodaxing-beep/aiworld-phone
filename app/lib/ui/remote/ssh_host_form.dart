@@ -640,7 +640,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
               ],
             ),
             SettingsSection(
-              title: 'DSH',
+              title: 'AI世界引擎',
               footer: Text.rich(
                 TextSpan(
                   children: [

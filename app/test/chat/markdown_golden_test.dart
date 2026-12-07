@@ -39,7 +39,7 @@ Future<Uint8List> _chartPng() async {
   final canvas = Canvas(recorder);
   canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF6F8FC));
   final bars = [0.42, 0.68, 0.55, 0.86, 0.73];
-  const colors = [Color(0xFF4D6BFE), Color(0xFF6E86FF), Color(0xFF8FA1FF), Color(0xFF4D6BFE), Color(0xFF6E86FF)];
+  const colors = [Color(0xFF316DA2), Color(0xFF5B8FBF), Color(0xFF8AB7E3), Color(0xFF316DA2), Color(0xFF5B8FBF)];
   for (var i = 0; i < bars.length; i++) {
     final h = bars[i] * 300;
     canvas.drawRRect(

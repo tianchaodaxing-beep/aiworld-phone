@@ -61,7 +61,7 @@ Future<Uint8List> _chartPng() async {
   final canvas = Canvas(recorder);
   const size = Size(160, 160);
   canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF4F6FB));
-  final bar = Paint()..color = const Color(0xFF4D6BFE);
+  final bar = Paint()..color = const Color(0xFF316DA2);
   const heights = <double>[40, 64, 52, 90, 118, 102, 136];
   for (final (i, h) in heights.indexed) {
     canvas.drawRect(Rect.fromLTWH(12 + i * 20.0, 150 - h, 14, h), bar);

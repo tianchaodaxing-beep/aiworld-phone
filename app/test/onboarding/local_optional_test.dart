@@ -143,7 +143,7 @@ void main() {
     testWidgets('asks first; 本机 installs, with what it costs', (tester) async {
       var remote = 0;
       final (runtime, _) = await pump(tester, onRemote: () => remote++);
-      expect(find.text('DSH 在哪里运行？'), findsOneWidget);
+      expect(find.text('AI世界在哪里运行？'), findsOneWidget);
       expect(find.text('存储约 750 MB · 内存约 300 MB'), findsOneWidget);
       expect(find.text('推荐'), findsNothing);
       expect(tester.getSemantics(find.byKey(_local)), isSemantics(isSelected: true));
@@ -155,7 +155,7 @@ void main() {
       expect(runtime.calls, ['install']);
       expect(remote, 0);
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('DSH 在哪里运行？'), findsNothing);
+      expect(find.text('AI世界在哪里运行？'), findsNothing);
       expect(find.text('正在准备运行环境'), findsOneWidget);
     });
 
@@ -223,7 +223,7 @@ void main() {
     testWidgets('a build without the runtime only goes on with the remote host', (tester) async {
       var remote = 0;
       final (runtime, _) = await pump(tester, available: false, onRemote: () => remote++);
-      expect(find.text('这台设备暂时不能在本机运行 DSH'), findsOneWidget);
+      expect(find.text('这台设备暂时不能在本机运行AI世界'), findsOneWidget);
       expect(find.text('推荐'), findsNothing);
       expect(
         tester.getSemantics(find.byKey(_local)),
@@ -253,7 +253,7 @@ void main() {
 
     testWidgets('resume, upgrade and reset install at once', (tester) async {
       final (runtime, _) = await pump(tester, choose: false, onRemote: () {});
-      expect(find.text('DSH 在哪里运行？'), findsNothing);
+      expect(find.text('AI世界在哪里运行？'), findsNothing);
       expect(runtime.calls, ['install']);
     });
 
@@ -416,7 +416,7 @@ void main() {
       runtime.emit(missingStatus);
       await _frames(tester);
       expect(find.byType(RuntimeSetupPage), findsOneWidget);
-      expect(find.text('DSH 在哪里运行？'), findsNothing);
+      expect(find.text('AI世界在哪里运行？'), findsNothing);
       expect(runtime.calls, ['install']);
     });
   });
@@ -610,7 +610,7 @@ void main() {
       await tester.tap(find.text('open'));
       await _frames(tester, 6);
       expect(find.text('未安装'), findsOneWidget);
-      await tester.tap(find.text('这台手机上的 DSH'));
+      await tester.tap(find.text('这台手机上的AI世界'));
       await _frames(tester, 8);
       expect(find.byType(HostSheet), findsNothing);
       expect(find.byType(LocalInstallPage), findsOneWidget);
@@ -667,7 +667,7 @@ void main() {
         ),
       );
       await _frames(tester, 6);
-      expect(find.text('这台设备暂时不能在本机运行 DSH'), findsOneWidget);
+      expect(find.text('这台设备暂时不能在本机运行AI世界'), findsOneWidget);
       expect(find.text('安装运行环境'), findsNothing);
       await tester.tap(find.text('改用远程主机'));
       await _frames(tester, 8);
@@ -679,7 +679,7 @@ void main() {
       unawaited(showHostSheet(context, onManage: () {}));
       await _frames(tester, 6);
       expect(find.byType(HostSheet), findsOneWidget);
-      expect(find.text('这台手机上的 DSH'), findsNothing);
+      expect(find.text('这台手机上的AI世界'), findsNothing);
       expect(find.text(sampleSsh.name), findsWidgets);
     });
 

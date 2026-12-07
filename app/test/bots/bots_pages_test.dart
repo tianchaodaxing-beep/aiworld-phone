@@ -337,7 +337,7 @@ void main() {
     final fake = FakeDsBotTransport();
     fake.handlers['hello'] = (_) => throw const DshHttpException(404, 'missing');
     await open(tester, const BotsPage(), transport: fake);
-    expect(find.text('安装 DS Bot'), findsOneWidget);
+    expect(find.text('安装机器人'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '安装'), findsOneWidget);
   });
 

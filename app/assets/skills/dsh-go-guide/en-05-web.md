@@ -1,6 +1,6 @@
 # Web mode
 
-Use the full DSH Web interface inside the app, and switch back to the native interface anytime. Switching keeps the current host and chat, and the app remembers your choice next time.
+Use the full AIWorld Web interface inside the app, and switch back to the native interface anytime. Switching keeps the current host and chat, and the app remembers your choice next time.
 
 ## Switch interfaces
 
@@ -24,20 +24,20 @@ Tap the app logo at the top left of the page (above the sidebar on wide screens,
 <!-- nav: commonSettings,hubSettingsInterface,hubInterfacePhoneLayout -->
 `Settings › Interface › Phone layout`
 
-On by default: adapts DSH Web to phone screens, folding the sidebar into a menu button in the header on narrow screens. Turn it off for DSH Web's original layout. The page reloads when you change it.
+On by default: adapts AIWorld Web to phone screens, folding the sidebar into a menu button in the header on narrow screens. Turn it off for AIWorld Web's original layout. The page reloads when you change it.
 
 ## Open Web once
 
 <!-- nav: commonSettings,hubSettingsInterface,hubInterfaceOpenWeb -->
 `Settings › Interface › Open the web app`
 
-In the native interface, opens the current host's DSH Web without changing your interface; **Web** in All features does the same. In Web mode, it takes you back to the current host's Web page.
+In the native interface, opens the current host's AIWorld Web without changing your interface; **Web** in All features does the same. In Web mode, it takes you back to the current host's Web page.
 
 ## Web display and sending
 
-Further down **Interface** are DSH Web's own options, kept in the current host's engine and read only by DSH Web: under **Web display**, **Show coding view**, how work steps show and when they fold, and performance and usage; under **Web sending**, how messages send while the AI works and how links open. They appear once a host is connected.
+Further down **Interface** are AIWorld Web's own options, kept in the current host's engine and read only by AIWorld Web: under **Web display**, **Show coding view**, how work steps show and when they fold, and performance and usage; under **Web sending**, how messages send while the AI works and how links open. They appear once a host is connected.
 
 ## If it won't open
 
-- **This phone**: if the engine isn't running, tap **Start engine**; if DSH isn't installed on this phone, tap **Install runtime**.
-- **SSH hosts**: DSH Web appears once the host is connected.
+- **This phone**: if the engine isn't running, tap **Start engine**; if the AIWorld engine isn't installed on this phone, tap **Install runtime**.
+- **SSH hosts**: AIWorld Web appears once the host is connected.

@@ -1487,7 +1487,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         // say once, on the screens that have one, that the person allowed filling them.
         if (lifted.secretFields && "secretFields" !in seen && formatted.elements.any { it.password || it.secret }) {
             // l10n:keep agent screen result
-            notes += "secretFields" to "提示：用户已允许 DSH 填写密码和验证码，标着「不可代填」的输入框也可以输入。"
+            notes += "secretFields" to "提示：用户已允许 AI世界手机端 填写密码和验证码，标着「不可代填」的输入框也可以输入。"
             noteKeys = noteKeys + "secretFields"
             formatted = format(notes)
         }

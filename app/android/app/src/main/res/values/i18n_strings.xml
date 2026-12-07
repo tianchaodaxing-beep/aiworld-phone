@@ -292,7 +292,7 @@
     <string name="install_failed_title">Runtime install failed</string>
     <string name="install_failed_text">Tap to see what happened</string>
     <string name="service_channel">Local engine</string>
-    <string name="service_channel_description">Status of the local DeepSeek Harness runtime</string>
+    <string name="service_channel_description">Status of the local AIWorld engine</string>
     <string name="service_starting_safe">Starting the local engine in Safe mode…</string>
     <string name="service_starting">Starting the local engine…</string>
     <string name="service_running_safe">Local engine in Safe mode (plugins off)</string>

@@ -1,8 +1,8 @@
 ---
 # dsh-go:managed — the AI世界手机端 app keeps this skill up to date; delete this line to keep your own edits.
 name: dsh-go-ui
-description: AI世界手机端 手机 App 原生界面的配置（$DSH_HOME/dsh-go/ui.json）：顶栏按钮、输入框上方的快捷胶囊、新对话建议卡、抽屉分组与排序、密度、隐藏元素、主题和强调色、平板快捷键、插件座位。只改 **AI世界手机端 手机原生界面**；用户要改 Harness 网页版 / 桌面端、做 Cordis 插件或网页插件时，用官方技能，不要用本技能。用户要改 App 本身的样子时先加载它，比如「把顶栏的 XX 换成 YY」「输入框上面加个总结按钮」「新对话页放几个常用问题」「抽屉按创建时间排」「把回合脚注藏掉」「换成暗色 / 黛青」「加个 ctrl+k 打开搜索」。Change how the AI世界手机端 phone app's native screens look and behave by editing ui.json; the Harness Web UI / Cordis plugins are the official skills' business.
-whenToUse: The user asks to change the AI世界手机端 app (手机 App / 原生界面) itself. Not for the Harness Web UI, Cordis plugins or engine settings; anything that needs logic or data is a plugin (dsh-go-plugin).
+description: AI世界手机端 手机 App 原生界面的配置（$DSH_HOME/dsh-go/ui.json）：顶栏按钮、输入框上方的快捷胶囊、新对话建议卡、抽屉分组与排序、密度、隐藏元素、主题和强调色、平板快捷键、插件座位。只改 **AI世界手机端 手机原生界面**；用户要改 引擎自带的网页版 / 桌面端、做 Cordis 插件或网页插件时，用官方技能，不要用本技能。用户要改 App 本身的样子时先加载它，比如「把顶栏的 XX 换成 YY」「输入框上面加个总结按钮」「新对话页放几个常用问题」「抽屉按创建时间排」「把回合脚注藏掉」「换成暗色 / 黛青」「加个 ctrl+k 打开搜索」。Change how the AI世界手机端 phone app's native screens look and behave by editing ui.json; the engine's own web UI / Cordis plugins are the official skills' business.
+whenToUse: The user asks to change the AI世界手机端 app (手机 App / 原生界面) itself. Not for the engine's web UI, Cordis plugins or engine settings; anything that needs logic or data is a plugin (dsh-go-plugin).
 ---
 
 # AI世界手机端 界面配置（ui.json）
@@ -17,7 +17,7 @@ AI世界手机端 App 会读 `$DSH_HOME/dsh-go/ui.json`（`DSH_HOME` 默认 `~/.
 
 - **本技能**：改 AI世界手机端 手机 App 的原生界面（ui.json）。
 - **dsh-go-plugin**：给手机 App 加胶囊、菜单、状态条、原生面板、工具卡；要逻辑或数据时用它，不用 ui.json。
-- **官方 `cordis-plugin-development` 等**：Harness Web UI / 桌面端的插件、装饰、槽位、页面和 MCP；目录在工作区，安装走 `plugin_manager → install_bundle`。
+- **官方 `cordis-plugin-development` 等**：引擎网页版 / 桌面端的插件、装饰、槽位、页面和 MCP；目录在工作区，安装走 `plugin_manager → install_bundle`。
 - 用户没点名界面载体时，手机上默认是 AI世界手机端 原生界面；先确定载体再选技能，不看加载顺序。两套配置（ui.json / Cordis bundle）不要混写，也不要拿官方网页插件的做法套到 App 上。
 
 ## 怎么改
@@ -86,7 +86,7 @@ AI世界手机端 App 会读 `$DSH_HOME/dsh-go/ui.json`（`DSH_HOME` 默认 `~/.
 | `drawer.sort` | `activity`（最近活动）或 `created`（创建时间） |
 | `drawer.filter` | 打开抽屉时的筛选：`all`、`running`、`pending`、`unread` |
 | `density` | `compact` 或 `comfortable` |
-| `hide` | 要藏起来的元素：`turnFooter`（回合脚注）、`tokenCount`（token 数）、`reasoningDetails`（思考过程）、`activityStrip`（生成中的活动条）、`whaleTail`（鲸尾动画）、`todoPill`（待办条）、`goalBar`（目标条）、`pluginCapsule`（聊天输入框上方由 App 绘制的「插件」入口） |
+| `hide` | 要藏起来的元素：`turnFooter`（回合脚注）、`tokenCount`（token 数）、`reasoningDetails`（思考过程）、`activityStrip`（生成中的活动条）、`whaleTail`（运行中的动画）、`todoPill`（待办条）、`goalBar`（目标条）、`pluginCapsule`（聊天输入框上方由 App 绘制的「插件」入口） |
 | `theme.mode` | `system`、`light`、`dark` |
 | `theme.accentPreset` | `mist` 雾蓝、`daiqing` 黛青、`dusk` 暮紫、`turquoise` 松石、`amber` 琥珀、`graphite` 石墨 |
 | `theme.accent` | 自定义强调色 `#RRGGBB`（App 会自动调到对比度达标）；和 `accentPreset` 二选一 |

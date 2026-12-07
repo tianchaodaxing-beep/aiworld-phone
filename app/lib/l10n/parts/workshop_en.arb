@@ -40,7 +40,7 @@
   "workshopAbout": "About",
   "workshopNoDescription": "The author didn't write a description.",
   "workshopSource": "Source",
-  "workshopMinApp": "Needs AI世界手机端 {version} or later.",
+  "workshopMinApp": "Needs AIWorld Phone {version} or later.",
   "@workshopMinApp": {
     "placeholders": {
       "version": {

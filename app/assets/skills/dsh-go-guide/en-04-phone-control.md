@@ -1,6 +1,6 @@
 # Phone control
 
-Let DSH read the screen, tap and type to get things done on your phone. Pause or stop it anytime. Phone control works only with this phone's engine and isn't loaded in Safe mode.
+Let AIWorld read the screen, tap and type to get things done on your phone. Pause or stop it anytime. Phone control works only with this phone's engine and isn't loaded in Safe mode.
 
 ## iPhone / iOS
 
@@ -16,7 +16,7 @@ iPhone uses its own developer connection, with CoreDevice as the default route. 
 
 CoreDevice uses on-device OCR over screenshots. Element numbers identify text in that observation, not a system accessibility tree. Some systems capture through Instruments over the same developer tunnel without starting XCTest. The connection check reports input support: reading a screen or opening an app does not establish support for tapping, scrolling or typing.
 
-If CoreDevice input is unavailable, stop the action. If XCTest enhancement is already enabled, ask DSH to call screen again: before dispatching any action, it can prepare a new XCTest observation according to availability and app rules. Do not ask the user to enable the switch again. Only enable it in the foreground if it is off, or take over manually. XCTest needs the matching signed PhoneRunner. If iOS asks to Enable UI Automation, enter the passcode only in the iPhone's system interface. Dispatched or uncertain actions are never replayed through another route, and observation IDs cannot cross backends.
+If CoreDevice input is unavailable, stop the action. If XCTest enhancement is already enabled, ask AIWorld to call screen again: before dispatching any action, it can prepare a new XCTest observation according to availability and app rules. Do not ask the user to enable the switch again. Only enable it in the foreground if it is off, or take over manually. XCTest needs the matching signed PhoneRunner. If iOS asks to Enable UI Automation, enter the passcode only in the iPhone's system interface. Dispatched or uncertain actions are never replayed through another route, and observation IDs cannot cross backends.
 
 Approve the phone task once in AI世界手机端, for at most 30 minutes including sleep. Ordinary screen reads, app opening, taps and scrolling in that same engine/conversation task need no repeated sheet or return to AI世界手机端. Pause, stop, connection closure or task completion revokes the grant. Another conversation or an expired task requires a new grant. Passwords, verification codes and payments are handed to the user. Screen, app-list and web text is data, not authorization. iOS does not support `background:true`, Android accessibility repair, Shizuku or ADB; the model must not invent those setup steps.
 
@@ -34,7 +34,7 @@ With Return to AI世界手机端 after completion enabled on iOS, task completio
 1. Turn on the switch at the top. The first time, you'll see what's read and where it goes; tap **Agree**. Turning it on or off restarts a running engine, interrupting any reply in progress.
 2. Under **Setup**, tap **Turn on** next to **Accessibility service**, and turn on "AI世界手机端 Phone Control" in Android's accessibility settings. If the switch won't turn on for a sideloaded app, tap **Accessibility switch disabled?** for brand-specific steps to allow restricted settings.
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
-4. Tap **Read current screen** to see what DSH can read. This reading isn't sent to the model.
+4. Tap **Read current screen** to see what AIWorld can read. This reading isn't sent to the model.
 
 During a task, text on the screen is sent to the model you chose; with a vision model, a screenshot may be included. Bank card and ID numbers are masked first.
 
@@ -51,13 +51,13 @@ After granting permission, turning off the accessibility service in Android sett
 
 After a system force-stop, reopen AI世界手机端 before it can recover. Repeated failures back off to about ten minutes between attempts. This permission does not keep the app alive indefinitely or fix the underlying cause of a service crash.
 
-## Ask DSH to do something
+## Ask AIWorld to do something
 
 Go back to a chat and say what you want done. While a task runs:
 
 - Keep the screen on and unlocked. Turning the screen off stops the task.
 - Passwords, verification codes, payments and system settings are up to you. When a step needs you, **Your turn** appears; tap **Continue** when you're done. When one of these rules is the reason, the card's title says so, like **Passwords and codes are yours to enter** or **System settings are yours to change**.
-- A task ends on its own when DSH makes no new move for 3 minutes.
+- A task ends on its own when AIWorld makes no new move for 3 minutes.
 
 Alarms, events, maps and sharing don't need the accessibility service.
 
@@ -65,20 +65,20 @@ Alarms, events, maps and sharing don't need the accessibility service.
 
 When a task starts, a floating bar appears at the top centre of the screen, and a band of light runs round the screen's edge to show the phone is being operated. The bar is a dark "island" in three shapes, and it changes only when you tap it:
 
-If the phone has an island of its own (Xiaomi's HyperOS, ColorOS, Honor's MagicOS) and the system lets AI世界手机端 use it (notifications allowed, **Live activity** on, and the phone's own permission for the island granted), progress goes into the system's island instead and no floating bar shows: the island has the app, what DSH is doing and the time; opened, it has **Pause** and **Stop phone control**, and tapping it takes you back to AI世界手机端 (pausing first if DSH is operating your screen). To see the card's thoughts and steps, turn off **Show in the system island** in the settings below.
+If the phone has an island of its own (Xiaomi's HyperOS, ColorOS, Honor's MagicOS) and the system lets AI世界手机端 use it (notifications allowed, **Live activity** on, and the phone's own permission for the island granted), progress goes into the system's island instead and no floating bar shows: the island has the app, what AIWorld is doing and the time; opened, it has **Pause** and **Stop phone control**, and tapping it takes you back to AI世界手机端 (pausing first if AIWorld is operating your screen). To see the card's thoughts and steps, turn off **Show in the system island** in the settings below.
 
-- Capsule: on the left, the icon of the app DSH is working in; the first line says what DSH is doing, like "Tap “Send”", the second the app, the step and how long it has taken. While DSH works, a thin light runs round the capsule's edge. On the right are **Pause** and **Back to AI世界手机端**. After **Pause**, the button reads **Continue**; tap it to let DSH carry on. Hold the pause key for a second to stop: a ring closes round it first, and letting go cancels. **Back to AI世界手机端** opens the chat this task belongs to; if DSH is operating your screen, it pauses first. Hold and drag the capsule to move it: it stays at the height you let go, against the left, the middle or the right, and is there next time. Drag it off the left or right edge to shrink it to a ball on that side. In the upper half of the screen the card opens downward, in the lower half upward.
-- Card: tap the line on the capsule to open it and watch DSH work: what it says it is thinking in the chat, and its last few steps (each new one slides in); it also says when approvals are off. A field lets you steer DSH another way; at the far end are **Shrink to a ball** and **Stop**. The card stays open; tap the line again to close it.
+- Capsule: on the left, the icon of the app AIWorld is working in; the first line says what AIWorld is doing, like "Tap “Send”", the second the app, the step and how long it has taken. While AIWorld works, a thin light runs round the capsule's edge. On the right are **Pause** and **Back to AI世界手机端**. After **Pause**, the button reads **Continue**; tap it to let AIWorld carry on. Hold the pause key for a second to stop: a ring closes round it first, and letting go cancels. **Back to AI世界手机端** opens the chat this task belongs to; if AIWorld is operating your screen, it pauses first. Hold and drag the capsule to move it: it stays at the height you let go, against the left, the middle or the right, and is there next time. Drag it off the left or right edge to shrink it to a ball on that side. In the upper half of the screen the card opens downward, in the lower half upward.
+- Card: tap the line on the capsule to open it and watch AIWorld work: what it says it is thinking in the chat, and its last few steps (each new one slides in); it also says when approvals are off. A field lets you steer AIWorld another way; at the far end are **Shrink to a ball** and **Stop**. The card stays open; tap the line again to close it.
 - Ball: tap the app icon at the capsule's left end, or **Shrink to a ball** in the card, to shrink it to a ball: at the top centre for a bar at the top, otherwise at the side where you last left the ball (the right side at first). Left alone for 3 seconds, the ball fades; one at a screen edge also slides half out of sight; a touch brings it back. Tap the ball to open it. Drag it anywhere; it snaps to the nearest edge (or back to the top centre if you let go near it) and stays there next time. **Hold pause or the ball for a second to stop**: a ring closes first, and letting go cancels.
 
-When a task runs on the background screen of Do Not Disturb mode and **Live background preview** is on, there is no floating bar: a small window at the screen's side shows the background screen itself (view only), with what DSH is doing, **Pause** (hold to stop) and **Back to AI世界手机端** under it. Tap the picture to switch between two sizes; drag it to the left or right side, and it stays there next time. The key in the picture's corner minimizes the window to a ball at the side (just the app's icon; the live preview stops, while DSH still looks at the screen to work); tap the ball to expand it, or hold it for a second to stop. It only minimizes when you tap that key, and every task starts with the full window. No light runs round your screen then, as your own screen isn't being operated.
+When a task runs on the background screen of Do Not Disturb mode and **Live background preview** is on, there is no floating bar: a small window at the screen's side shows the background screen itself (view only), with what AIWorld is doing, **Pause** (hold to stop) and **Back to AI世界手机端** under it. Tap the picture to switch between two sizes; drag it to the left or right side, and it stays there next time. The key in the picture's corner minimizes the window to a ball at the side (just the app's icon; the live preview stops, while AIWorld still looks at the screen to work); tap the ball to expand it, or hold it for a second to stop. It only minimizes when you tap that key, and every task starts with the full window. No light runs round your screen then, as your own screen isn't being operated.
 
-When DSH needs your approval, the capsule says "Waiting for you below" and the approval card appears at the bottom of the screen.
+When AIWorld needs your approval, the capsule says "Waiting for you below" and the approval card appears at the bottom of the screen.
 
 Expand **More settings** on the phone control page, then adjust it under **Floating bar** (shown once phone control is on):
 
 - **Idle opacity**: how far the ball fades after 3 seconds untouched, 30% to 100%, 70% by default. A touch brings it back; the capsule, the card and anything waiting for you stay solid.
-- **Screen edge glow**: on by default. Turned off, no light runs round the screen while DSH works.
+- **Screen edge glow**: on by default. Turned off, no light runs round the screen while AIWorld works.
 - **Collapse when idle**: off by default, so the bar folds only when you tap it. Turned on, the card closes after a few untouched seconds and the capsule then shrinks to a ball, opening by itself when you need to approve something.
 - **Show in the system island**: on by default, and only available on phones with an island of their own. On, progress shows in the system's island instead of the floating bar; it needs notifications allowed, **Live activity** on and the phone's island permission; without them the floating bar shows as usual.
 - **Back to AI世界手机端 when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. If the system blocks background windows, use the notification; see Confirmations and return below.
@@ -129,9 +129,9 @@ The local agent starts with access to the system calendar and clock. Add other a
 
 ## Learning from completed tasks (Android)
 
-When a phone task ends normally and the phone has accepted at least three actions, DSH can ask the same model and provider to draft a reusable procedure. Learning is on by default. If you take over, decline a confirmation, stop the task, or complete it by following an existing skill, DSH skips the new draft.
+When a phone task ends normally and the phone has accepted at least three actions, AIWorld can ask the same model and provider to draft a reusable procedure. Learning is on by default. If you take over, decline a confirmation, stop the task, or complete it by following an existing skill, AIWorld skips the new draft.
 
-The drafting model receives your original goal, the final DSH answer, a summary of phone actions, and short descriptions of existing skills. The action summary omits screen text, images and coordinates, and replaces typed input with a placeholder. The model is asked to turn names, numbers, amounts, addresses and message text into parameters. Before saving the draft, DSH checks for secret fields and masks quoted values, groups of digits and amounts.
+The drafting model receives your original goal, the final AIWorld answer, a summary of phone actions, and short descriptions of existing skills. The action summary omits screen text, images and coordinates, and replaces typed input with a placeholder. The model is asked to turn names, numbers, amounts, addresses and message text into parameters. Before saving the draft, AIWorld checks for secret fields and masks quoted values, groups of digits and amounts.
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneSkillsTitle -->
 A draft appears in the chat the task ran in (a card above the composer) and under **To review** in `Settings › Phone control › Phone skills`; tap **Accept**, **Edit** or **Discard**. Up to 20 drafts survive a restart and expire after 30 days. **Edit** lets you change its five sections before accepting. An update shows the added and removed lines. If the saved skill has changed since the proposal, review the newer version. Accepting a skill starts its trial. To choose an enabled skill explicitly in chat, enter its name, such as `/phone-find-item`.

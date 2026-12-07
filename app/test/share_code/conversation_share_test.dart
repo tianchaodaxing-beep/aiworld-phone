@@ -344,7 +344,7 @@ void main() {
       final png = await tester.runAsync(() async {
         final recorder = ui.PictureRecorder();
         final canvas = ui.Canvas(recorder);
-        canvas.drawRect(const ui.Rect.fromLTWH(0, 0, 3200, 1800), ui.Paint()..color = const ui.Color(0xFF4D6BFE));
+        canvas.drawRect(const ui.Rect.fromLTWH(0, 0, 3200, 1800), ui.Paint()..color = const ui.Color(0xFF316DA2));
         canvas.drawCircle(const ui.Offset(1600, 900), 500, ui.Paint()..color = const ui.Color(0xFFFFFFFF));
         final image = await recorder.endRecording().toImage(3200, 1800);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);

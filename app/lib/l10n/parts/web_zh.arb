@@ -1,5 +1,5 @@
 {
-  "webTitle": "DSH 网页版",
+  "webTitle": "AI世界网页版",
   "webSshAppOnly": "经 SSH 隧道的地址只能在 App 内打开",
   "webRelayUnavailable": "当前连接无法打开网页版，请在主机上打开。",
   "webSshHost": "SSH 主机",

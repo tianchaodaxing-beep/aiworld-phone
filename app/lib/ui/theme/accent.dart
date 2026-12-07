@@ -16,9 +16,9 @@ import 'palette.dart';
 ///
 /// ## 推导规则(OKLCH,所有色相同一把尺子)
 ///
-/// DeepSeek 品牌蓝 `#4D6BFE` 是 OKLCH(0.59, 0.22, 270):饱和度几乎顶格,
-/// 大面积看久了刺眼。默认 [mist] 保留它的色相(267°),彩度压到 0.125,
-/// 明度 0.53,白字 5.39。其余每套只换色相和彩度,明度沿用:
+/// 强调色的彩度压得很低,大面积看久了不刺眼。[mist] 色相 267°,彩度 0.125,
+/// 明度 0.53,白字 5.39;默认的 [aiworld] 色相 248°,彩度 0.105,明度 0.52。
+/// 其余每套只换色相和彩度,明度沿用:
 ///
 /// | 角色 | 明度 L | 彩度(× 强调彩度) |
 /// |---|---|---|
@@ -122,7 +122,34 @@ class AppAccent {
 
   // ══ 预设 ══════════════════════════════════════════════════════════════
 
-  /// 默认:雾蓝。DeepSeek 色相,低彩度。
+  /// 默认:AI世界。取自 AI世界图标的钢蓝(OKLCH 色相 248°,彩度 0.105),
+  /// 光晕配图标里的珊瑚红。浅色主色白字 5.47,深色主色深墨字 7.95。
+  static const aiworld = AppAccent(
+    id: 'aiworld',
+    label: 'AI世界',
+    seed: Color(0xFF316DA2),
+    pressed: Color(0xFF225B8D),
+    container: Color(0xFFDAEAFA),
+    onContainer: Color(0xFF103859),
+    bubble: Color(0xFFD5E6F8),
+    glow: Color(0xFFA0C9F0),
+    seedDark: Color(0xFF8AB7E3),
+    pressedDark: Color(0xFF78A4CF),
+    onSeedDark: Color(0xFF0C1F2F),
+    containerDark: Color(0xFF264058),
+    onContainerDark: Color(0xFFD4E3F1),
+    bubbleDark: Color(0xFF253340),
+    glowDark: Color(0xFF446D93),
+    tintHue: 255,
+    tintChroma: 1,
+    haze: Color(0xFFF0C5C5),
+    hazeDark: Color(0xFF664243),
+  );
+
+  /// 没有选过主题时用的配色。
+  static const defaultAccent = aiworld;
+
+  /// 雾蓝。低彩度的蓝紫,用户以前选过的会继续保留。
   static const mist = AppAccent(
     id: 'mist',
     seed: Color(0xFF4B67B4),
@@ -259,17 +286,17 @@ class AppAccent {
   );
 
   /// 设置页里的顺序。
-  static const presets = [mist, daiqing, dusk, turquoise, amber, graphite];
+  static const presets = [aiworld, mist, daiqing, dusk, turquoise, amber, graphite];
 
   static const customId = 'custom';
   static const wallpaperId = 'wallpaper';
 
-  /// 按 [id] 取预设;未知 / 缺失回退雾蓝(向前兼容旧值)。
+  /// 按 [id] 取预设;未知 / 缺失回退默认配色(旧版存下的 `mist` 仍是雾蓝)。
   static AppAccent preset(String? id) {
     for (final p in presets) {
       if (p.id == id) return p;
     }
-    return mist;
+    return defaultAccent;
   }
 
   /// 由 [ThemePack] 构造配色:支持细粒度主色、气泡色、光晕与中性色相覆盖。

@@ -58,7 +58,7 @@ object SafePolicy {
     fun onFailure(
         state: SafeState, strikes: Int, failure: RunFailure, autoSafe: Boolean,
         probationNotice: String = "正常模式还是起不来，已回到安全模式。", // l10n:keep test default
-        autoNotice: String = "DSH 连续两次启动失败，已用安全模式启动。你的对话都在。", // l10n:keep test default
+        autoNotice: String = "AI世界引擎 连续两次启动失败，已用安全模式启动。你的对话都在。", // l10n:keep test default
     ): Outcome {
         // Safe-mode runs never count against the main profile; uncounted kinds change nothing.
         if (failure.safeMode || !failure.kind.counts) return Outcome(state, strikes, false, null, null)
@@ -191,9 +191,9 @@ object SafeMode {
 
     fun preflight(
         rootfs: File,
-        patchDetail: String = "全局补丁文件：对所有配置（包括安全模式）都生效，可能就是它让 DSH 起不来。", // l10n:keep test default
+        patchDetail: String = "全局补丁文件：对所有配置（包括安全模式）都生效，可能就是它让 AI世界引擎 起不来。", // l10n:keep test default
         envDetail: (List<String>) -> String = { names ->
-            "设置了 ${names.joinToString("、")}，DSH 不允许在 .env 里设置这些变量，会拒绝启动。" // l10n:keep test default
+            "设置了 ${names.joinToString("、")}，AI世界引擎 不允许在 .env 里设置这些变量，会拒绝启动。" // l10n:keep test default
         },
     ): List<Hazard> {
         val out = ArrayList<Hazard>()
@@ -295,7 +295,7 @@ object SafeMode {
         appendLine()
         appendLine(
             // l10n:keep agent repair briefing
-            "用户的正常配置（profile `web`）出了问题。App 用纯净 profile `$PROFILE` 启动了你：只有 DSH 自带组件，" +
+            "用户的正常配置（profile `web`）出了问题。App 用纯净 profile `$PROFILE` 启动了你：只有 AI世界引擎 自带组件，" +
                 // l10n:keep agent repair briefing
                 "没有任何第三方插件，插件管理和热加载都关掉了。原对话、登录和 API Key 保留在原目录，未复制到救援环境；救援助手可能需要重新配置模型。" +
                 // l10n:keep agent repair briefing
@@ -329,7 +329,7 @@ object SafeMode {
             // l10n:keep agent repair briefing
             appendLine("- 失败前后的输出（token 已打码）：`$GUEST_DIR/last-failure.log`")
             // l10n:keep agent repair briefing
-            appendLine("- DSH 启动诊断：" + (f.diagnostics?.let { "`$it`（里面可能有密钥，不要整段贴给用户）" } ?: "无"))
+            appendLine("- AI世界引擎 启动诊断：" + (f.diagnostics?.let { "`$it`（里面可能有密钥，不要整段贴给用户）" } ?: "无"))
         }
         when (b.reason) {
             // l10n:keep agent repair briefing
@@ -368,7 +368,7 @@ object SafeMode {
         // l10n:keep agent repair briefing
         appendLine("- `/root/.dsh/profiles/web/cordis.patch.yml`：web 的设置层（网页版设置页改的东西在这里）。")
         // l10n:keep agent repair briefing
-        appendLine("- `/root/.dsh/profiles/web/.plugin-manager/logs/`：插件安装日志；`/root/.dsh/logs/`：DSH 的启动诊断。")
+        appendLine("- `/root/.dsh/profiles/web/.plugin-manager/logs/`：插件安装日志；`/root/.dsh/logs/`：AI世界引擎 的启动诊断。")
         // l10n:keep agent repair briefing
         appendLine("- 原数据根下的配置受 `/root/.dsh/cordis.patch.yml`、`/root/.dsh/.env` 影响；救援数据根与它们隔离。工作目录的 `/root/.env` 仍需单独检查。")
         if (b.lkgAt == null) {
@@ -443,7 +443,7 @@ object SafeMode {
 
     private fun kindText(f: RunFailure): String = when (f.kind) {
         // l10n:keep agent repair briefing
-        FailureKind.LAUNCH_FAILED -> "本机运行环境未能执行 DSH（还未打印登录地址）"
+        FailureKind.LAUNCH_FAILED -> "本机运行环境未能执行 AI世界引擎（还未打印登录地址）"
         // l10n:keep agent repair briefing
         FailureKind.STARTUP_FAILED -> "启动失败（还没打印登录地址就退出了）"
         // l10n:keep agent repair briefing
@@ -451,7 +451,7 @@ object SafeMode {
         // l10n:keep agent repair briefing
         FailureKind.CRASHED_LATE -> "运行中崩溃（打印登录地址 ${f.upSeconds ?: 0} 秒后退出）"
         // l10n:keep agent repair briefing
-        FailureKind.KILLED -> "被系统结束（没有 DSH 的致命错误信息，可能是内存不足或省电策略）"
+        FailureKind.KILLED -> "被系统结束（没有 AI世界引擎 的致命错误信息，可能是内存不足或省电策略）"
         // l10n:keep agent repair briefing
         FailureKind.NO_SPACE -> "存储空间不足"
     }
@@ -590,7 +590,7 @@ function installedVersion (name) {
   return pkg && typeof pkg.version === 'string' ? pkg.version : null
 }
 
-// Match DSH's installation-first package lookup without requiring a package
+// Match the engine's installation-first package lookup without requiring a package
 // to export package.json. Resolve metadata only; enabling does not boot code.
 function requireInstalledBundle (name) {
   if (!/^(@[^/\\]+\/)?[^/\\]+$/.test(name) || name.split('/').some(function (part) { return part === '.' || part === '..' })) {
@@ -624,7 +624,7 @@ function requireInstalledBundle (name) {
       return
     }
   }
-  throw new Error(name + ' 在 DSH 安装和 web profile 中都无法解析，不能启用')
+  throw new Error(name + ' 在 AI世界引擎 安装和 web profile 中都无法解析，不能启用')
 }
 
 // Publish a complete pid record at <file>.lock; the other writers follow symlinks.
@@ -702,7 +702,7 @@ function list () {
     const thirdParty = Object.prototype.hasOwnProperty.call(deps, name) || name.indexOf(SHIPPED) !== 0
     const version = installedVersion(name) || deps[name] || ''
     const notes = []
-    if (!thirdParty) notes.push('DSH 自带')
+    if (!thirdParty) notes.push('AI世界引擎 自带')
     if (thirdParty && !Object.prototype.hasOwnProperty.call(deps, name)) notes.push('启用了但没安装')
     if (lkg) {
       const was = lkg.bundles.indexOf(name) >= 0
@@ -719,7 +719,7 @@ function list () {
 
 function disable (names) {
   if (!names.length) die('用法：dsh-app-plugins disable <包名>...')
-  for (const name of names) if (CORE.indexOf(name) >= 0) die(name + ' 是 DSH 的核心组件，不能停用')
+  for (const name of names) if (CORE.indexOf(name) >= 0) die(name + ' 是 AI世界引擎 的核心组件，不能停用')
   const notEnabled = []
   const changed = updateBundles(function (bundles) {
     for (const name of names) if (bundles.indexOf(name) < 0) notEnabled.push(name)
@@ -867,7 +867,7 @@ function blame (ids) {
   })
   out('被第三方插件、设置层或全局补丁加入 / 改过的配置行（共 ' + rows.length + ' 行）：')
   for (const row of touched) out('  ' + describe(row))
-  if (!touched.length) out('  （没有，web 的配置行都来自 DSH 自带组件）')
+  if (!touched.length) out('  （没有，web 的配置行都来自 AI世界引擎 自带组件）')
 }
 
 function trial (args) {

@@ -4,7 +4,7 @@
 <resources>
     <string name="companion_widget_label">伙伴小屋</string>
     <string name="companion_widget_description">她在你的桌面上，点一下去看她</string>
-    <string name="companion_widget_name">鲸鱼娘</string>
+    <string name="companion_widget_name">小伙伴</string>
     <string name="companion_widget_waiting">在小屋里等你</string>
     <string name="companion_widget_asleep">睡着了</string>
 </resources>

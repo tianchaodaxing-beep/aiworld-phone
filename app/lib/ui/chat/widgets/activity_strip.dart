@@ -19,13 +19,13 @@ import '../run_info.dart';
 import 'live_clock.dart';
 
 
-/// 生成中,输入条正上方的一颗玻璃胶囊:鲸尾(游速 = 出字速度)+ 此刻在做
+/// 生成中,输入条正上方的一颗玻璃胶囊:转圈指示 + 此刻在做
 /// 什么 + 一句自述或趣味文案 + 本轮用时,有待办时右端是进度。点一下看本轮
 /// 轨迹;长按几秒内换成这一步的用时和估算速度。
 ///
 /// ```
-/// ( 🐋 跑  flutter test test/auth           0:19 │ 进度 3/5 ▰▰▰▱▱ )
-/// ( 🐋 思考中  脑子在冒烟                    0:07 )
+/// ( ◌ 跑  flutter test test/auth           0:19 │ 进度 3/5 ▰▰▰▱▱ )
+/// ( ◌ 思考中  脑子在冒烟                    0:07 )
 /// ```
 ///
 /// 只订阅 [runActivityOf] 的结果(值相等不重建)和 [RunPulse](换档、压缩
@@ -114,7 +114,7 @@ class _ActivityStripSlotState extends ConsumerState<ActivityStripSlot> with Sing
         final strip = _last;
         if (strip == null) return const SizedBox(width: double.infinity);
         // The chat page's pet stands on the strip: one mascot a screen, so
-        // the whale tail steps aside while it does.
+        // the spinner steps aside while it does.
         final perches = PetPerchScope.maybeOf(context);
         return AnimatedBuilder(
           animation: _height,
@@ -160,20 +160,20 @@ class ActivityStrip extends StatefulWidget {
 
   final RunActivity activity;
 
-  /// 鲸尾档位:0 等你,1–4 见 [SpeedGauge](见 [WhaleTail])。
+  /// 出字速度档位:0 等你,1–4 见 [SpeedGauge](见 [WhaleTail])。
   final int speedLevel;
 
   /// 长按时读一次当前估算速度。
   final double Function()? tokensPerSecond;
   final VoidCallback? onTap;
 
-  /// 鲸尾颜色;缺省是 DeepSeek 蓝(深色模式提亮),等你时是警示色。
+  /// 指示器颜色;缺省是当前主题的主色,等你时是警示色。
   final Color? whaleColor;
 
   /// 右端的待办进度;聊天页上方有待办条时关掉,免得说两遍。
   final bool todoProgress;
 
-  /// 左端的鲸尾。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
+  /// 左端的转圈指示。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
   final bool whale;
 
   /// 长按后统计显示多久。
@@ -230,7 +230,7 @@ class _ActivityStripState extends State<ActivityStrip> {
             duration: AppMotion.of(context, AppMotion.standard),
             curve: AppMotion.std,
             builder: (context, t, _) => Padding(
-              // 9 + whale: the tail's own air makes up the difference; without
+              // 9 + spinner: its own air makes up the difference; without
               // it both ends are 14.
               padding: EdgeInsets.fromLTRB(14 - 5 * t, 6, 14, 6),
               child: Row(
@@ -245,7 +245,7 @@ class _ActivityStripState extends State<ActivityStrip> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // 自己一层:鲸尾每帧在动,不连累玻璃里的其余内容重绘。
+                              // 自己一层:指示器每帧在动,不连累玻璃里的其余内容重绘。
                               RepaintBoundary(
                                 child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: whale)),
                               ),

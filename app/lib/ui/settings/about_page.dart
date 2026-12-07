@@ -18,6 +18,9 @@ import '../theme/theme.dart';
 import '../update/update_tiles.dart';
 import 'settings_widgets.dart';
 
+/// The upstream project this app is modified from (AGPL-3.0 asks that it stay linked).
+const aboutUpstreamSource = 'https://github.com/ccch1mneyyy/dsh-go';
+
 /// The installed version as the app shows it: `0.9.6 (10271234)`.
 String installedVersionLabel(WidgetRef ref) {
   // What Android reports as installed (the compiled-in constant until it does).
@@ -62,6 +65,7 @@ class AboutPage extends ConsumerWidget {
           children: [
             const SettingsTile(title: AppInfo.author),
             SettingsTile(title: l10n.hubAboutForkNotice),
+            _upstreamLink(context, ref),
           ],
         ),
         Padding(
@@ -87,6 +91,16 @@ class AboutPage extends ConsumerWidget {
       ],
     );
   }
+
+  Widget _upstreamLink(BuildContext context, WidgetRef ref) => Semantics(
+    link: true,
+    child: SettingsTile(
+      key: const ValueKey('about-upstream'),
+      title: aboutUpstreamSource.replaceFirst('https://', ''),
+      trailing: Icon(AppIcons.openExternal, size: 18, color: DshColors.of(context).textTertiary),
+      onTap: () => unawaited(_openSourceLink(context, ref, Uri.parse(aboutUpstreamSource))),
+    ),
+  );
 
   Widget _sourceLink(BuildContext context, WidgetRef ref) =>
       Semantics(

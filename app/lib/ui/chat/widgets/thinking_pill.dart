@@ -41,15 +41,18 @@ import 'stream_row.dart';
 /// 实时窗口和全文**共用同一个槽**:同一时刻只有一块内容,切换时不会一段
 /// 淡出、一段淡入地叠在一起。
 ///
-/// 图形块是品牌蓝(思考是 DeepSeek 的品牌时刻),其余都是过程行的次级色。
+/// 图形块是品牌蓝(思考是一个醒目的时刻),其余都是过程行的次级色。
 ///
 /// 收起时的行内预览照官方 Web:完成后取全文第一行,都去掉 `**`。展开是
 /// 次级排版的 Markdown。
 ///
 /// 引擎开着「思考过程机器翻译」插件时,展开的全文上方多一颗「翻译」:
 /// 译文就地替换原文,随时「查看原文」切回去(官方 cot-translation 的行为)。
-/// DeepSeek 品牌蓝(与鲸尾同色)。
-const _brandBlue = Color(0xFF4D6BFE);
+/// AI世界钢蓝(取自应用图标,与默认主色同色):浅色底上白纸 5.47:1。
+const _brandBlue = Color(0xFF316DA2);
+
+/// 深色底上的提亮版(同色相),在深色页面上 8.5:1。
+const _brandBlueDark = Color(0xFF8AB7E3);
 
 class ThinkingPill extends StatefulWidget {
   const ThinkingPill({
@@ -132,8 +135,8 @@ class _ThinkingPillState extends State<ThinkingPill> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    // 深色底上品牌蓝提一档亮度,图形才不发闷。
-    final brand = dark ? Color.lerp(_brandBlue, Colors.white, 0.3)! : _brandBlue;
+    // 深色底上用提亮的一档,图形才不发闷。
+    final brand = dark ? _brandBlueDark : _brandBlue;
     final active = widget.active;
     final detail = StreamRow.detail(context);
 

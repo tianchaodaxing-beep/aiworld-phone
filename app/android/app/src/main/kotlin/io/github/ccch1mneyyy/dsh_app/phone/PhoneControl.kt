@@ -539,7 +539,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun onEngineReady() {
         ticker.schedule({
             if (bridge.listening && bridge.authenticatedConnections == 0) {
-                logger("[dsh-app] phone control: DSH did not reach the abstract socket")
+                logger("[dsh-app] phone control: the engine did not reach the abstract socket")
             }
         }, 5, TimeUnit.SECONDS)
     }

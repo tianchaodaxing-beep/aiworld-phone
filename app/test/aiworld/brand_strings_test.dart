@@ -108,6 +108,8 @@ bool _permitted(String path, String value, RegExpMatch hit) {
   }
   // The app's About page links to its corresponding AGPL source.
   if (path == 'lib/state/app_info.dart' && value == _creditLink) return true;
+  // The About page keeps the upstream project linked, as AGPL-3.0 attribution asks.
+  if (path == 'lib/ui/settings/about_page.dart' && value == 'https://github.com/ccch1mneyyy/dsh-go') return true;
   // Old share-code links are decoded locally using this historical landing origin.
   if (path == 'lib/share_code/share_link.dart' && value == 'https://ccch1mneyyy.github.io/dsh-go/share/') return true;
   // This parses historic release filenames without changing the update checks.

@@ -527,7 +527,7 @@ void main() {
     expect(remoteWebErrorText(appL10n, 'RATE_LIMITED'), '人太多了，请稍后重试');
     expect(remoteWebErrorText(appL10n, 'MEMBERSHIP_REQUIRED'), appL10n.remoteWebPairingRequired);
     expect(remoteWebErrorText(appL10n, 'WEB_ENTITLEMENT_REQUIRED'), appL10n.remoteWebTryAgain);
-    expect(remoteWebErrorText(appL10n, 'DSH_WEB_NOT_READY'), '主机网页版尚未就绪。请启动 DSH Web 后重试。');
+    expect(remoteWebErrorText(appL10n, 'DSH_WEB_NOT_READY'), '主机网页版尚未就绪。请启动AI世界网页版后重试。');
   });
 
   test('retained or fallback Host connections are not authority', () {
