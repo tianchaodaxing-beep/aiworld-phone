@@ -251,7 +251,10 @@ void main() {
       expect(zh.pcViewRetrying, _relayDown);
       expect(zh.pcViewUnreachable, _pcDown);
       expect(zh.pcViewNeedsPairing, _pairAgain);
-      expect(en.pcViewRetrying, "Can't reach the relay: the phone may be offline or the relay briefly away; retrying on its own");
+      expect(
+        en.pcViewRetrying,
+        "Can't reach the Hong Kong SSH host: the phone may be offline or the host briefly away; retrying on its own",
+      );
       expect(en.pcViewUnreachable, "The PC is off or AIWorld isn't running there; it reconnects once the PC is back");
       expect(en.pcViewNeedsPairing, 'Pair again: double-click Phone pairing on the PC desktop, then tap Scan');
       for (final text in [zh.pcViewRetrying, zh.pcViewUnreachable]) {

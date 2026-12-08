@@ -34,7 +34,14 @@ import '../../shell/golden_harness.dart';
 import '../support.dart' show FixedActiveHost, FixedHosts;
 
 /// The phone link with a way to say its settings changed, as saving them does.
+/// It counts its starts instead of reading the phone's key store, which has
+/// no platform side in a widget test.
 class _Link extends PhoneLink {
+  int starts = 0;
+
+  @override
+  Future<void> start() async => starts++;
+
   void announce(PhoneLinkConfig next) {
     config = next;
     loaded = true;
@@ -191,7 +198,7 @@ void main() {
       await _frames(tester);
       expect(find.text(_pageText), findsOneWidget);
       expectHosts();
-      expect(link.loaded, isTrue);
+      expect(link.starts, 1);
       await _leave(tester);
     });
 
@@ -200,7 +207,7 @@ void main() {
       await _frames(tester);
       expect(find.text(_guideText), findsOneWidget);
       expectHosts();
-      expect(link.loaded, isTrue);
+      expect(link.starts, 1);
       await _leave(tester);
     });
 
@@ -242,7 +249,7 @@ void main() {
     await tester.ensureVisible(relay);
     await tester.pump();
     await tester.tap(relay);
-    await tester.pump();
+    await _frames(tester);
     expect(find.byType(PhoneLinkSettings), findsOneWidget);
     await _leave(tester);
   });
