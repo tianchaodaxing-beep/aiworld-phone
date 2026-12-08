@@ -3,13 +3,20 @@
 // The WebView only ever loads the phone's own loopback listener; a link to a
 // web page elsewhere goes to the phone's browser, and anything else is refused.
 // The WebView lives only while the listener is open: when the link stops
-// (app away for [_awayTime], reconnect) the view is destroyed, so its scripts
-// never send the session cookie to a port that is no longer ours. A short trip
-// to another app keeps both, so coming back shows the same page at once
-// instead of loading it again (owner, 2026-12-06 22:02:30: 「每次这样子是很麻烦的」).
+// (app away for [_awayTime], reconnect) the view is destroyed and only the
+// status line stays, so its scripts never send the session cookie to a port
+// that is no longer ours. While the link retries with its listener open, the
+// page stays and what it shows can still be read. A short trip to another app
+// keeps both, so coming back shows the same page at once instead of loading
+// it again, and the page is told it is in front ([pcViewWakeScript]) so AIWorld
+// catches up on what changed on the PC meanwhile. Until a load has finished,
+// a placeholder with its step and progress covers the WebView, so a cold start
+// shows no blank page; a failed load stays covered and loads again once the
+// link is back. When AIWorld sends the page to its pairing page, the status
+// line asks for a new scan. Nothing of the page is kept on the phone.
 // Back goes back inside AIWorld first. As the app's home (界面 › 电脑 AI世界)
 // the page leaves the app from AIWorld's first page and offers a key to the
-// phone's own interface. A scanned pairing
+// app's settings. A scanned pairing
 // code goes straight into AIWorld's own pairing page and is not kept, shown or
 // logged here; the scanner's window is kept out of screenshots and the app
 // switcher.
@@ -30,7 +37,7 @@ import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
 import '../../phone/pc_view/pc_view_fit.dart';
 import '../../phone/pc_view/pc_view_link.dart';
-import '../../state/ui_mode_state.dart';
+import '../settings/settings_screen.dart';
 import '../theme/app_icons.dart';
 import '../web/web_view_guard.dart';
 
@@ -69,12 +76,63 @@ class _SavedPort implements PcViewPortMemory {
 /// close; within it, coming back keeps the loaded page.
 const _awayTime = Duration(minutes: 15);
 
+/// The app's settings, from 电脑 AI世界 as the home and from its setup guide.
+class PcSettingsButton extends StatelessWidget {
+  const PcSettingsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('pc-settings'),
+    tooltip: context.l10n.pcViewSettings,
+    icon: const Icon(AppIcons.settings),
+    onPressed: () =>
+        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()))),
+  );
+}
+
+/// What covers the page until it has loaded: the current [step] and, once the
+/// page is loading, its [progress] (0–1).
+class PcViewPlaceholder extends StatelessWidget {
+  const PcViewPlaceholder({super.key, required this.step, this.progress});
+
+  final String step;
+  final double? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      key: const ValueKey('pc-view-placeholder'),
+      color: theme.colorScheme.surface,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 48),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 20),
+              Text(step, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              SizedBox(width: 200, child: LinearProgressIndicator(value: progress)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class PcViewPage extends ConsumerStatefulWidget {
-  const PcViewPage({super.key, this.home = false});
+  const PcViewPage({super.key, this.home = false, this.link});
 
   /// The app's home (界面 › 电脑 AI世界): back leaves the app from AIWorld's
-  /// first page, and a key leads to the phone's own interface.
+  /// first page, and a key leads to the app's settings.
   final bool home;
+
+  /// Stands in for the relay link (tests); the page disposes it.
+  @visibleForTesting
+  final PcViewLink? link;
 
   @override
   ConsumerState<PcViewPage> createState() => _PcViewPageState();
@@ -98,10 +156,32 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   /// Counts retired views; a view set up across a retirement is discarded.
   int _epoch = 0;
 
+  /// The current view finished a load: the placeholder is gone.
+  bool _shown = false;
+
+  /// The current load's progress, 0–100.
+  int _progress = 0;
+
+  /// The last load of the page itself failed: it stays covered, and loads
+  /// again once the link is back.
+  bool _failed = false;
+
+  /// AIWorld showed its pairing page on its own: the session is gone.
+  bool _needsPairing = false;
+
+  /// A scanned code is on its way through AIWorld's pairing page.
+  bool _pairing = false;
+
+  /// The link is being opened and has said nothing yet: the placeholder, not
+  /// 「已关闭」.
+  bool _opening = false;
+
+  PcViewStatus? _lastStatus;
+
   @override
   void initState() {
     super.initState();
-    _link = PcViewLink(ref.read(phoneLinkProvider).connectRelay, portMemory: const _SavedPort());
+    _link = widget.link ?? PcViewLink(ref.read(phoneLinkProvider).connectRelay, portMemory: const _SavedPort());
     _link.addListener(_changed);
     // A page hidden for longer than [_awayTime] holds no listener, no relay
     // login and no running page.
@@ -147,11 +227,22 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       // The timer was frozen with the app: what it would have done, now.
       _leave();
     } else if (kept && _link.open) {
-      // Back within the time: the same page, with the relay login checked now.
-      unawaited(_link.resume());
+      // Back within the time: the same page, with the relay login checked now,
+      // then told it is in front so it catches up with the PC.
+      unawaited(_link.resume().then((_) => _wake()));
       return;
     }
     unawaited(_open());
+  }
+
+  /// AIWorld checks its connection and resubscribes from where it left off
+  /// when its document turns visible; this WebView is never paused or resumed,
+  /// so it may not have noticed the app was away.
+  void _wake() {
+    final controller = _controller;
+    final port = _link.port;
+    if (!mounted || controller == null || !_shown || port == null || _loadedPort != port) return;
+    unawaited(controller.runJavaScript(pcViewWakeScript).catchError((Object _) {}));
   }
 
   /// Back goes back inside AIWorld first; on its first page it leaves (the
@@ -178,16 +269,44 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
 
   void _changed() {
     if (!mounted) return;
+    final status = _link.status;
+    final back = status == PcViewStatus.ready && _lastStatus != PcViewStatus.ready;
+    _lastStatus = status;
     if (!_link.open && _controller != null) {
       _retireView();
-    } else {
-      setState(() {});
+      return;
     }
+    final controller = _controller;
+    if (back && _failed && controller != null) {
+      // The relay or the PC is back: the load that failed meanwhile goes again.
+      _failed = false;
+      _progress = 0;
+      unawaited(controller.reload().catchError((Object _) {}));
+    }
+    setState(() {});
+  }
+
+  /// Where the page is now, from the WebView's events on our listener.
+  void _noteUrl(String url) {
+    final pair = pcViewIsPairPage(url);
+    if (!pair) _pairing = false;
+    final needs = pair && !_pairing;
+    if (needs != _needsPairing) setState(() => _needsPairing = needs);
   }
 
   Future<void> _open() async {
-    await _link.start();
-    if (!mounted || !_link.open) return;
+    _opening = true;
+    try {
+      await _link.start();
+    } finally {
+      _opening = false;
+    }
+    if (!mounted) return;
+    if (!_link.open) {
+      // Closed for a reason: the status line says which.
+      setState(() {});
+      return;
+    }
     await _load(pcViewHomeUri, onlyIfNew: true);
   }
 
@@ -201,6 +320,11 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       if (!mounted || controller == null || port == null) return;
       if (onlyIfNew && _loadedPort == port) return;
       _loadedPort = port;
+      setState(() {
+        _shown = false;
+        _progress = 0;
+        _failed = false;
+      });
       await controller.loadRequest(page(port));
     } on Object {
       if (mounted) unawaited(_link.stop());
@@ -226,7 +350,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   Future<WebViewController?> _createController() async {
     final epoch = _epoch;
     final controller = WebViewController();
+    final background = Theme.of(context).colorScheme.surface;
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    // Not the WebView's white while AIWorld draws its first frame.
+    await controller.setBackgroundColor(background);
     await controller.setNavigationDelegate(
       NavigationDelegate(
         onNavigationRequest: (request) {
@@ -247,13 +374,39 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           // Events of a retired view (its blank page included) are ignored.
           if (!identical(controller, _controller)) return;
           final port = _link.port;
-          if (port == null || !pcViewAllows(url, port)) unawaited(_rebuildView());
+          if (port == null || !pcViewAllows(url, port)) {
+            unawaited(_rebuildView());
+            return;
+          }
+          _noteUrl(url);
+        },
+        onProgress: (progress) {
+          if (identical(controller, _controller) && !_shown && mounted) setState(() => _progress = progress);
+        },
+        onUrlChange: (change) {
+          // AIWorld moves between its pages without loading a document.
+          final url = change.url;
+          final port = _link.port;
+          if (!identical(controller, _controller) || url == null || port == null || !pcViewAllows(url, port)) return;
+          _noteUrl(url);
+        },
+        onWebResourceError: (error) {
+          // The page itself did not load (the relay or the PC went away
+          // mid-load): keep it covered until the link is back.
+          if (!identical(controller, _controller) || error.isForMainFrame != true || !mounted) return;
+          setState(() {
+            _failed = true;
+            _shown = false;
+          });
         },
         onPageFinished: (url) {
           // Fits AI世界 to the phone screen; only on our own listener's pages.
           if (!identical(controller, _controller)) return;
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) return;
+          _noteUrl(url);
+          // A failed load ends with the WebView's own error page: still covered.
+          if (!_failed && !_shown && mounted) setState(() => _shown = true);
           unawaited(
             // Nothing is logged here, so no page address reaches a log; if the script
             // does not run, the page simply keeps its desktop layout.
@@ -293,6 +446,11 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     _creating = null;
     _epoch++;
     _loadedPort = null;
+    _shown = false;
+    _progress = 0;
+    _failed = false;
+    _needsPairing = false;
+    _pairing = false;
     _guard.dispose();
     if (blank && controller != null) {
       unawaited(controller.loadHtmlString('<!doctype html><title></title>').catchError((Object _) {}));
@@ -326,6 +484,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     }
     await _link.start();
     if (!mounted || !_link.open) return;
+    _pairing = true;
+    if (_needsPairing) setState(() => _needsPairing = false);
     await _load((port) => pcViewPairUri(port, token));
   }
 
@@ -335,6 +495,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final status = _link.status;
     final controller = _controller;
     final working = status == PcViewStatus.ready || status == PcViewStatus.connecting;
+    final starting = _opening && status == PcViewStatus.off;
+    // Covered until a load finished, also while the link retries before the
+    // first one: a page that was shown stays readable while it retries.
+    final covered = controller == null ? starting || _link.open || working : !_shown;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -343,14 +507,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: !widget.home,
-          leading: widget.home
-              ? IconButton(
-                  tooltip: l10n.pcViewToPhone,
-                  icon: const Icon(AppIcons.swap),
-                  onPressed: () => unawaited(ref.read(uiModeProvider.notifier).set(UiMode.native)),
-                )
-              : null,
-          title: Text(l10n.pcViewTitle),
+          leading: widget.home ? const PcSettingsButton() : null,
+          title: Text(widget.home ? l10n.stateUiPc : l10n.pcViewTitle),
           actions: [
             IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
             IconButton(
@@ -362,30 +520,54 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         ),
         body: Column(
           children: [
-            if (status != PcViewStatus.ready)
-              Material(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: ListTile(
-                  dense: true,
-                  title: Text(pcViewLabel(l10n, status)),
-                  trailing: working
-                      ? null
-                      : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
-                ),
+            if (status != PcViewStatus.ready && !starting)
+              _StatusLine(
+                key: const ValueKey('pc-view-status'),
+                text: pcViewLabel(l10n, status),
+                action: working
+                    ? null
+                    : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
+              )
+            else if (_needsPairing)
+              _StatusLine(
+                key: const ValueKey('pc-view-needs-pairing'),
+                text: l10n.pcViewNeedsPairing,
+                action: TextButton(onPressed: () => unawaited(_scan()), child: Text(l10n.pcViewScan)),
               ),
             Expanded(
-              child: controller != null
-                  // Touches on the page are what keeps the link from idling out.
-                  ? Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller))
-                  : working
-                  ? const Center(child: CircularProgressIndicator())
-                  : const SizedBox.shrink(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (controller != null)
+                    // Touches on the page are what keeps the link from idling out.
+                    Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller)),
+                  if (covered)
+                    PcViewPlaceholder(
+                      step: status == PcViewStatus.ready ? l10n.pcViewStepPage : l10n.pcViewStepRelay,
+                      progress: controller == null || _progress == 0 ? null : _progress / 100,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Why the page is not plain AIWorld right now, with what to do about it.
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({super.key, required this.text, this.action});
+
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: ListTile(dense: true, title: Text(text), trailing: action),
+  );
 }
 
 /// Camera only: returns the first QR text and closes. Its window stays out of

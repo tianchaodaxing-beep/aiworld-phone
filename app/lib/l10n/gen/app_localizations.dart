@@ -20208,6 +20208,12 @@ abstract class L10n {
   /// **'打开就是电脑上的 AI世界：看对话、发指令，经香港中转'**
   String get hubInterfacePcHint;
 
+  /// No description provided for @hubInterfacePhoneBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机本机界面（备用）'**
+  String get hubInterfacePhoneBackup;
+
   /// No description provided for @hubInterfaceOpenWeb.
   ///
   /// In zh, this message translates to:
@@ -23535,13 +23541,13 @@ abstract class L10n {
   /// No description provided for @pcViewUnreachable.
   ///
   /// In zh, this message translates to:
-  /// **'电脑没连上中转机：电脑可能关机或睡眠，香港中转机每天 05:03 到 06:00 也会关机'**
+  /// **'电脑那边没开或 AI世界 没在运行，开机后会自动接上'**
   String get pcViewUnreachable;
 
   /// No description provided for @pcViewRetrying.
   ///
   /// In zh, this message translates to:
-  /// **'连接断了，正在重连'**
+  /// **'连不上中转，可能是手机没网或中转暂时不在线，会自动重试'**
   String get pcViewRetrying;
 
   /// No description provided for @pcViewIdle.
@@ -23574,12 +23580,6 @@ abstract class L10n {
   /// **'在电脑桌面双击「手机配对」，对准弹出的二维码'**
   String get pcViewScanHint;
 
-  /// No description provided for @pcViewToPhone.
-  ///
-  /// In zh, this message translates to:
-  /// **'切到手机界面'**
-  String get pcViewToPhone;
-
   /// No description provided for @pcViewBadCode.
   ///
   /// In zh, this message translates to:
@@ -23591,6 +23591,84 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'相机打不开，请在系统设置里允许本 App 使用相机'**
   String get pcViewCameraFailed;
+
+  /// No description provided for @pcViewNeedsPairing.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要重新配对：在电脑桌面双击「手机配对」，再点扫码'**
+  String get pcViewNeedsPairing;
+
+  /// No description provided for @pcViewStepRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接中转'**
+  String get pcViewStepRelay;
+
+  /// No description provided for @pcViewStepPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开电脑 AI世界'**
+  String get pcViewStepPage;
+
+  /// No description provided for @pcViewSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 设置'**
+  String get pcViewSettings;
+
+  /// No description provided for @pcViewSharedText.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享的文字已复制：在电脑 AI世界的输入框里长按粘贴'**
+  String get pcViewSharedText;
+
+  /// No description provided for @pcViewSharedFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑 AI世界收不了从别的 App 分享来的文件'**
+  String get pcViewSharedFiles;
+
+  /// No description provided for @pcGuideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先连上电脑 AI世界'**
+  String get pcGuideTitle;
+
+  /// No description provided for @pcGuideIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 App 打开就是电脑上的 AI世界，对话和电脑上是同一份。连上要做两步：'**
+  String get pcGuideIntro;
+
+  /// No description provided for @pcGuideRelayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一步：填好中转'**
+  String get pcGuideRelayTitle;
+
+  /// No description provided for @pcGuideRelayBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 设置 › 手机操控 › 连接 AI世界 里填中转的主机、用户名和主机指纹。那一页下面有这台手机的公钥，要请电脑那边的管理员把它登记到中转上。'**
+  String get pcGuideRelayBody;
+
+  /// No description provided for @pcGuidePairTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'第二步：扫码配对'**
+  String get pcGuidePairTitle;
+
+  /// No description provided for @pcGuidePairBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转填好后这里会换成电脑 AI世界。在电脑桌面双击「手机配对」，再点右上角的扫码，对准弹出的二维码。'**
+  String get pcGuidePairBody;
+
+  /// No description provided for @pcGuideOpenRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'去填中转'**
+  String get pcGuideOpenRelay;
 
   /// No description provided for @performanceTitle.
   ///

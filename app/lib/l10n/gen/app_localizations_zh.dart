@@ -10912,6 +10912,9 @@ class L10nZh extends L10n {
   String get hubInterfacePcHint => '打开就是电脑上的 AI世界：看对话、发指令，经香港中转';
 
   @override
+  String get hubInterfacePhoneBackup => '手机本机界面（备用）';
+
+  @override
   String get hubInterfaceOpenWeb => '打开网页版';
 
   @override
@@ -12668,11 +12671,10 @@ class L10nZh extends L10n {
   String get pcViewReady => '已连上电脑';
 
   @override
-  String get pcViewUnreachable =>
-      '电脑没连上中转机：电脑可能关机或睡眠，香港中转机每天 05:03 到 06:00 也会关机';
+  String get pcViewUnreachable => '电脑那边没开或 AI世界 没在运行，开机后会自动接上';
 
   @override
-  String get pcViewRetrying => '连接断了，正在重连';
+  String get pcViewRetrying => '连不上中转，可能是手机没网或中转暂时不在线，会自动重试';
 
   @override
   String get pcViewIdle => '10 分钟没用，已断开';
@@ -12690,13 +12692,51 @@ class L10nZh extends L10n {
   String get pcViewScanHint => '在电脑桌面双击「手机配对」，对准弹出的二维码';
 
   @override
-  String get pcViewToPhone => '切到手机界面';
-
-  @override
   String get pcViewBadCode => '这不是 AI世界的配对二维码';
 
   @override
   String get pcViewCameraFailed => '相机打不开，请在系统设置里允许本 App 使用相机';
+
+  @override
+  String get pcViewNeedsPairing => '需要重新配对：在电脑桌面双击「手机配对」，再点扫码';
+
+  @override
+  String get pcViewStepRelay => '正在连接中转';
+
+  @override
+  String get pcViewStepPage => '正在打开电脑 AI世界';
+
+  @override
+  String get pcViewSettings => 'App 设置';
+
+  @override
+  String get pcViewSharedText => '分享的文字已复制：在电脑 AI世界的输入框里长按粘贴';
+
+  @override
+  String get pcViewSharedFiles => '电脑 AI世界收不了从别的 App 分享来的文件';
+
+  @override
+  String get pcGuideTitle => '先连上电脑 AI世界';
+
+  @override
+  String get pcGuideIntro => '这个 App 打开就是电脑上的 AI世界，对话和电脑上是同一份。连上要做两步：';
+
+  @override
+  String get pcGuideRelayTitle => '第一步：填好中转';
+
+  @override
+  String get pcGuideRelayBody =>
+      '在 设置 › 手机操控 › 连接 AI世界 里填中转的主机、用户名和主机指纹。那一页下面有这台手机的公钥，要请电脑那边的管理员把它登记到中转上。';
+
+  @override
+  String get pcGuidePairTitle => '第二步：扫码配对';
+
+  @override
+  String get pcGuidePairBody =>
+      '中转填好后这里会换成电脑 AI世界。在电脑桌面双击「手机配对」，再点右上角的扫码，对准弹出的二维码。';
+
+  @override
+  String get pcGuideOpenRelay => '去填中转';
 
   @override
   String get performanceTitle => '性能';

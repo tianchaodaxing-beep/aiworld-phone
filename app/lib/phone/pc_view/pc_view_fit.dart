@@ -1,5 +1,4 @@
-// Fits the PC's AI世界 page to a phone screen inside the 电脑对话 WebView (owner,
-// 2026-12-07: 「通过，接着优化的手机的AI世界UI」).
+// Fits the PC's AI世界 page to a phone screen inside the 电脑对话 WebView.
 //
 // It runs only in this app's WebView after each page load, so the PC's own
 // AI世界 is not changed. Every layout rule is limited to narrow touch screens.
@@ -79,3 +78,10 @@ const pcViewFitScript = r'''
 })();
 ''';
 // l10n:keep-end
+
+/// What [PcViewPage] runs when the app comes back to the front with the page
+/// kept: AI世界 checks its connection and catches up on what changed on the PC
+/// when the document turns visible (its `visibilitychange` wakeup), and nothing
+/// pauses or resumes this WebView, so the page may never hear the app was away.
+/// It sends nothing anywhere.
+const pcViewWakeScript = "document.dispatchEvent(new Event('visibilitychange'));";

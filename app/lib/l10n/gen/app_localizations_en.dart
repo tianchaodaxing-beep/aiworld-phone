@@ -11557,6 +11557,10 @@ class L10nEn extends L10n {
       'Opens the PC\'s own AIWorld to read its conversations and send commands, via the Hong Kong SSH host';
 
   @override
+  String get hubInterfacePhoneBackup =>
+      'This phone\'s own interface (fallback)';
+
+  @override
   String get hubInterfaceOpenWeb => 'Open the web app';
 
   @override
@@ -13379,10 +13383,11 @@ class L10nEn extends L10n {
 
   @override
   String get pcViewUnreachable =>
-      'The PC cannot be reached through Hong Kong: it may be off or asleep, and the Hong Kong SSH host is off from 05:03 to 06:00 every day';
+      'The PC is off or AIWorld isn\'t running there; it reconnects once the PC is back';
 
   @override
-  String get pcViewRetrying => 'Connection lost, reconnecting';
+  String get pcViewRetrying =>
+      'Can\'t reach the relay: the phone may be offline or the relay briefly away; retrying on its own';
 
   @override
   String get pcViewIdle => 'Disconnected after 10 idle minutes';
@@ -13403,14 +13408,56 @@ class L10nEn extends L10n {
   String get pcViewScanHint => 'Double-click Phone pairing on the PC desktop, then point at the QR code it shows';
 
   @override
-  String get pcViewToPhone => 'Switch to the phone interface';
-
-  @override
   String get pcViewBadCode => 'This is not an AIWorld pairing code';
 
   @override
   String get pcViewCameraFailed =>
       'The camera is unavailable; allow camera access for this app in system settings';
+
+  @override
+  String get pcViewNeedsPairing =>
+      'Pair again: double-click Phone pairing on the PC desktop, then tap Scan';
+
+  @override
+  String get pcViewStepRelay => 'Connecting to the relay';
+
+  @override
+  String get pcViewStepPage => 'Opening the PC\'s AIWorld';
+
+  @override
+  String get pcViewSettings => 'App settings';
+
+  @override
+  String get pcViewSharedText =>
+      'Shared text copied: long-press the PC AIWorld\'s message box to paste it';
+
+  @override
+  String get pcViewSharedFiles =>
+      'The PC\'s AIWorld can\'t take files shared from other apps';
+
+  @override
+  String get pcGuideTitle => 'Connect to the PC\'s AIWorld first';
+
+  @override
+  String get pcGuideIntro =>
+      'This app opens the AIWorld on your PC, with the same conversations as the PC. Two steps connect it:';
+
+  @override
+  String get pcGuideRelayTitle => 'Step 1: fill in the relay';
+
+  @override
+  String get pcGuideRelayBody =>
+      'Under Settings › Phone control › Connect to AIWorld, fill in the relay\'s host, user and host fingerprint. That page shows this phone\'s public key: ask whoever runs the PC to register it on the relay.';
+
+  @override
+  String get pcGuidePairTitle => 'Step 2: scan to pair';
+
+  @override
+  String get pcGuidePairBody =>
+      'Once the relay is filled in, this page becomes the PC\'s AIWorld. Double-click Phone pairing on the PC desktop, then tap Scan at the top right and point at the QR code.';
+
+  @override
+  String get pcGuideOpenRelay => 'Fill in the relay';
 
   @override
   String get performanceTitle => 'Performance';

@@ -116,6 +116,9 @@ class FakeWebViewController extends PlatformWebViewController {
   /// The page finished loading.
   void finish() => delegate!.onPageFinished?.call(loads.last.toString());
 
+  /// The page moved to [url] on its own (a client-side route change).
+  void route(String url) => delegate!.onUrlChange?.call(UrlChange(url: url));
+
   /// The page failed to load.
   void fail() => delegate!.onWebResourceError?.call(
     const WebResourceError(errorCode: -2, description: 'net::ERR_CONNECTION_REFUSED', isForMainFrame: true),
@@ -129,6 +132,7 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
   PageEventCallback? onPageFinished;
   ProgressCallback? onProgress;
   WebResourceErrorCallback? onWebResourceError;
+  UrlChangeCallback? onUrlChange;
 
   @override
   Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async {}
@@ -147,7 +151,7 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
       this.onWebResourceError = onWebResourceError;
 
   @override
-  Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async {}
+  Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async => this.onUrlChange = onUrlChange;
 
   @override
   Future<void> setOnHttpAuthRequest(HttpAuthRequestCallback onHttpAuthRequest) async {}

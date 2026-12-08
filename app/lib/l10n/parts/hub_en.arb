@@ -137,6 +137,7 @@
   "hubInterfaceHome": "Home",
   "hubInterfaceWebHint": "AIWorld's own web app",
   "hubInterfacePcHint": "Opens the PC's own AIWorld to read its conversations and send commands, via the Hong Kong SSH host",
+  "hubInterfacePhoneBackup": "This phone's own interface (fallback)",
   "hubInterfaceOpenWeb": "Open the web app",
   "hubInterfacePhoneLayout": "Phone layout",
   "hubTableTint": "Table tint",
