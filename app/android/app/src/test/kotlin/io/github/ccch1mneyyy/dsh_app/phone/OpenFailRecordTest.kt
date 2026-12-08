@@ -15,7 +15,7 @@ class OpenFailRecordTest {
             "com.android.calculator2", "com.jingdong.app.mall", false, true, "start-ok")
         assertEquals(
             "open-fail front=com.jingdong.app.mall overlay=no a11y=yes system=start-ok target=com.android.calculator2 " +
-                "via=unknown relay=unused resend=none",
+                "via=unknown trampoline=unused resend=none",
             line)
     }
 
@@ -23,7 +23,7 @@ class OpenFailRecordTest {
         val line = OpenFailRecord.line("com.android.calculator2", null, null, false, "start-ok-review")
         assertEquals(
             "open-fail front=unknown overlay=unknown a11y=no system=start-ok-review target=com.android.calculator2 " +
-                "via=unknown relay=unused resend=none",
+                "via=unknown trampoline=unused resend=none",
             line)
     }
 
@@ -32,7 +32,7 @@ class OpenFailRecordTest {
         val line = OpenFailRecord.line("com.android.calculator2", page, true, true, page)
         assertEquals(
             "open-fail front=unknown overlay=yes a11y=yes system=unknown target=com.android.calculator2 " +
-                "via=unknown relay=unused resend=none",
+                "via=unknown trampoline=unused resend=none",
             line)
         assertFalse(line!!.contains("13800138000"))
         assertFalse(line.contains("123456"))
@@ -43,7 +43,7 @@ class OpenFailRecordTest {
     @Test fun aNumberOrCodeIsNotTakenForAPackage() {
         val line = OpenFailRecord.line("13800138000", "123456", false, true, "13800138000")
         assertEquals(
-            "open-fail front=unknown overlay=no a11y=yes system=unknown target=unknown via=unknown relay=unused resend=none",
+            "open-fail front=unknown overlay=no a11y=yes system=unknown target=unknown via=unknown trampoline=unused resend=none",
             line)
     }
 
@@ -53,7 +53,7 @@ class OpenFailRecordTest {
             via = LaunchVia.WINDOW, relayRan = true, resend = LaunchVia.APP)
         assertEquals(
             "open-fail front=com.tencent.mm overlay=yes a11y=yes system=start-ok target=com.hihonor.calculator " +
-                "via=window relay=ran resend=app",
+                "via=window trampoline=ran resend=app",
             line)
     }
 
@@ -62,14 +62,14 @@ class OpenFailRecordTest {
             via = LaunchVia.APP)
         assertEquals(
             "open-fail front=com.tencent.mm overlay=no a11y=yes system=start-ok target=com.hihonor.calculator " +
-                "via=app relay=unused resend=none",
+                "via=app trampoline=unused resend=none",
             line)
     }
 
     @Test fun aRelayThatNeverCameIsWrittenUnrun() {
         val line = OpenFailRecord.line("com.hihonor.calculator", "com.tencent.mm", true, true, "start-ok",
             via = LaunchVia.WINDOW, relayRan = false, resend = LaunchVia.APP)
-        assertEquals(true, line!!.endsWith(" via=window relay=unrun resend=app"))
+        assertEquals(true, line!!.endsWith(" via=window trampoline=unrun resend=app"))
     }
 
     @Test fun aReSendThatLandedIsWrittenAsResentWithTheFirstFront() {
@@ -77,7 +77,7 @@ class OpenFailRecordTest {
             via = LaunchVia.WINDOW, relayRan = false, resend = LaunchVia.APP)
         assertEquals(
             "open-resent front=com.tencent.mm overlay=yes a11y=yes system=start-ok target=com.hihonor.calculator " +
-                "via=window relay=unrun resend=app",
+                "via=window trampoline=unrun resend=app",
             line)
     }
 
@@ -87,7 +87,7 @@ class OpenFailRecordTest {
             via = null, relayRan = null, resend = LaunchVia.WINDOW)
         assertEquals(
             "open-resent front=unknown overlay=unknown a11y=no system=unknown target=unknown " +
-                "via=unknown relay=unused resend=window",
+                "via=unknown trampoline=unused resend=window",
             line)
     }
 }

@@ -7,9 +7,9 @@ package io.github.ccch1mneyyy.dsh_app.phone
  * anything that is not a package-shaped token are dropped, so an account or a
  * page's contents cannot land in the record.
  *
- * `via` is the way the first start went out ([LaunchVia]); `relay` says whether the relay of a
- * window start ran (`ran`), never came (`unrun`), or was not used (`unused`); `resend` is the way
- * of the one re-send, or `none`.
+ * `via` is the way the first start went out ([LaunchVia]); `trampoline` says whether the
+ * OpenRelayActivity of a window start ran (`ran`), never came (`unrun`), or was not used
+ * (`unused`); `resend` is the way of the one re-send, or `none`.
  */
 internal object OpenFailRecord {
     fun line(
@@ -56,14 +56,14 @@ internal object OpenFailRecord {
         resend: LaunchVia?,
     ): String {
         val system = systemReturn.trim().takeIf { it in systemTokens } ?: "unknown"
-        val relay = when (relayRan) {
+        val trampoline = when (relayRan) {
             true -> "ran"
             false -> "unrun"
             null -> "unused"
         }
         return "$kind front=${front ?: "unknown"} overlay=${flag(overlayOnScreen)} " +
             "a11y=${if (a11yConnected) "yes" else "no"} system=$system target=${target ?: "unknown"} " +
-            "via=${via?.token ?: "unknown"} relay=$relay resend=${resend?.token ?: "none"}"
+            "via=${via?.token ?: "unknown"} trampoline=$trampoline resend=${resend?.token ?: "none"}"
     }
 
     private fun flag(value: Boolean?): String = when (value) {

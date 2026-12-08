@@ -100,8 +100,9 @@ the `phase10/open-from-window` branch.
   by the other way, through the same stop and app-rule checks; never for system
   intents, and never after a start that asked for a manual check.
 - Record (`app/android/.../phone/OpenFailRecord.kt`): the open-fail line also
-  writes the way of the first start, whether the relay ran, and the way of the
-  re-send; an `open-resent` line says when the re-send brought the app forward.
+  writes the way of the first start (`via`), whether the relay activity ran
+  (`trampoline`) and the way of the re-send (`resend`); an `open-resent` line
+  says when the re-send brought the app forward.
   Both keep package names and fixed tokens only.
 
 No server code, credential handling, package name, signing, update address or

@@ -1013,7 +1013,7 @@ class PhoneCorePromptOwnerTest {
         assertEquals(2, main.reads)
         assertTrue(result.text.contains("未确认原处理应用"))
         assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=yes a11y=yes " +
-            "system=start-ok target=example.app via=window relay=ran resend=app"))
+            "system=start-ok target=example.app via=window trampoline=ran resend=app"))
     }
 
     @Test fun aMissedAppStartGoesOnceThroughTheWindowWhenOneIsShown() {
@@ -1025,7 +1025,7 @@ class PhoneCorePromptOwnerTest {
         assertEquals(listOf(LaunchVia.APP), relaunches)
         assertEquals(2, launches)
         // The relay field is the window start's, here the re-send's.
-        assertTrue(result.text, result.text.contains("via=app relay=ran resend=window"))
+        assertTrue(result.text, result.text.contains("via=app trampoline=ran resend=window"))
     }
 
     @Test fun withoutAWindowAMissedAppStartIsNotSentAgain() {
@@ -1038,7 +1038,7 @@ class PhoneCorePromptOwnerTest {
         assertEquals(1, launches)
         assertEquals(1, main.reads)
         assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=no a11y=yes " +
-            "system=start-ok target=example.app via=app relay=unused resend=none"))
+            "system=start-ok target=example.app via=app trampoline=unused resend=none"))
     }
 
     @Test fun aReSendThatBringsTheTargetForwardSaysSoAndNeedsNoCheckNote() {
@@ -1056,7 +1056,7 @@ class PhoneCorePromptOwnerTest {
         assertFalse(result.text.contains("open-fail"))
         assertTrue(result.text.contains("CALCULATOR_SCREEN"))
         assertTrue(result.text, result.text.contains("open-resent front=another.app overlay=yes a11y=yes " +
-            "system=start-ok target=example.app via=window relay=unrun resend=app"))
+            "system=start-ok target=example.app via=window trampoline=unrun resend=app"))
     }
 
     @Test fun aReSendIsMadeAtMostOnceEvenWhenItMissesToo() {
