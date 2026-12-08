@@ -67,15 +67,17 @@ class _ModeHomeState extends ConsumerState<ModeHome> {
       UiMode.pc => KeyedSubtree(key: const ValueKey(UiMode.pc), child: widget.pc ?? const PcHome()),
       UiMode.native => KeyedSubtree(key: const ValueKey(UiMode.native), child: widget.native ?? const HomeShell()),
     };
-    // A launch into 伙伴 or 酒馆 opens that page over the home first.
-    return ModeLaunch(
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.page),
-        switchInCurve: AppMotion.enter,
-        switchOutCurve: AppMotion.exit,
-        child: home,
-      ),
+    final switcher = AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.page),
+      switchInCurve: AppMotion.enter,
+      switchOutCurve: AppMotion.exit,
+      child: home,
     );
+    // 电脑 AI世界 is what a launch opens, at once: no startup mode is waited
+    // for or opened over it.
+    if (mode.mode == UiMode.pc) return switcher;
+    // A launch into 伙伴 or 酒馆 opens that page over the home first.
+    return ModeLaunch(child: switcher);
   }
 }
 

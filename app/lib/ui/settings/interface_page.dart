@@ -82,23 +82,26 @@ class InterfacePage extends ConsumerWidget {
     return AppPage.list(
       title: l10n.hubSettingsInterface,
       children: [
-        SettingsSection(
-          title: l10n.modeSheetTitle,
-          children: [
-            SettingsSegmentTile<AppMode>(
-              key: const ValueKey('interface-startup-mode'),
-              title: l10n.modeStartup,
-              // The same modes as the mode sheet: a mode that is switched off
-              // has no pill of its own (its fallback label would repeat 工作).
-              segments: [
-                for (final m in AppMode.values)
-                  if (m != AppMode.companion || ProductFeatures.companion) PillSegment(m, appModeShortLabel(l10n, m)),
-              ],
-              selected: startup,
-              onChanged: (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
-            ),
-          ],
-        ),
+        // Where 电脑 AI世界 is the home, a launch opens it and no startup mode
+        // (mode_home.dart), so the choice is not offered.
+        if (!pcFirst)
+          SettingsSection(
+            title: l10n.modeSheetTitle,
+            children: [
+              SettingsSegmentTile<AppMode>(
+                key: const ValueKey('interface-startup-mode'),
+                title: l10n.modeStartup,
+                // The same modes as the mode sheet: a mode that is switched off
+                // has no pill of its own (its fallback label would repeat 工作).
+                segments: [
+                  for (final m in AppMode.values)
+                    if (m != AppMode.companion || ProductFeatures.companion) PillSegment(m, appModeShortLabel(l10n, m)),
+                ],
+                selected: startup,
+                onChanged: (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
+              ),
+            ],
+          ),
         SettingsSection(
           title: l10n.hubInterfaceHome,
           spot: Spots.uiMode,

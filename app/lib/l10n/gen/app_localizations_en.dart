@@ -13387,7 +13387,7 @@ class L10nEn extends L10n {
 
   @override
   String get pcViewRetrying =>
-      'Can\'t reach the relay: the phone may be offline or the relay briefly away; retrying on its own';
+      'Can\'t reach the Hong Kong SSH host: the phone may be offline or the host briefly away; retrying on its own';
 
   @override
   String get pcViewIdle => 'Disconnected after 10 idle minutes';
@@ -13419,7 +13419,7 @@ class L10nEn extends L10n {
       'Pair again: double-click Phone pairing on the PC desktop, then tap Scan';
 
   @override
-  String get pcViewStepRelay => 'Connecting to the relay';
+  String get pcViewStepRelay => 'Connecting to the Hong Kong SSH host';
 
   @override
   String get pcViewStepPage => 'Opening the PC\'s AIWorld';
@@ -13443,21 +13443,21 @@ class L10nEn extends L10n {
       'This app opens the AIWorld on your PC, with the same conversations as the PC. Two steps connect it:';
 
   @override
-  String get pcGuideRelayTitle => 'Step 1: fill in the relay';
+  String get pcGuideRelayTitle => 'Step 1: fill in the Hong Kong SSH host';
 
   @override
   String get pcGuideRelayBody =>
-      'Under Settings › Phone control › Connect to AIWorld, fill in the relay\'s host, user and host fingerprint. That page shows this phone\'s public key: ask whoever runs the PC to register it on the relay.';
+      'Under Settings › Phone control › Connect to AIWorld via Hong Kong SSH, fill in the host\'s address, user and host fingerprint. That page shows this phone\'s public key: ask whoever runs the PC to register it on the host.';
 
   @override
   String get pcGuidePairTitle => 'Step 2: scan to pair';
 
   @override
   String get pcGuidePairBody =>
-      'Once the relay is filled in, this page becomes the PC\'s AIWorld. Double-click Phone pairing on the PC desktop, then tap Scan at the top right and point at the QR code.';
+      'Once the Hong Kong SSH host is filled in, this page becomes the PC\'s AIWorld. Double-click Phone pairing on the PC desktop, then tap Scan at the top right and point at the QR code.';
 
   @override
-  String get pcGuideOpenRelay => 'Fill in the relay';
+  String get pcGuideOpenRelay => 'Fill in the Hong Kong SSH host';
 
   @override
   String get performanceTitle => 'Performance';
