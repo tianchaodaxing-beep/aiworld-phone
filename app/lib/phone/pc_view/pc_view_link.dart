@@ -4,25 +4,36 @@
 // loopback listener on this phone that pipes each connection to the relay's
 // 127.0.0.1:22411. The PC keeps a reverse tunnel from there to its AIWorld
 // server (127.0.0.1:3773), so neither the PC nor the phone opens a port to any
-// network. The owner chose this route on 2026-12-06.
+// network.
 //
 // The listener first asks for the port it had last time ([PcViewPortMemory]),
 // and takes a random loopback port when that one is busy or unknown. The page's
 // origin includes the port, so keeping it lets the WebView reuse its cache and
 // what the page stored (a dismissed notice, for one); with a new port each time
 // the page loaded everything again and showed the same notices on every
-// reconnect (owner, 2026-12-06: 「特别卡顿且UI不兼容」). Another app that takes
+// reconnect. Another app that takes
 // the remembered port first gets nothing: the bind fails, a random port is used,
 // and the WebView only ever loads the port this listener holds. Any app on the
 // phone can still reach the open port; the AIWorld server asks every request
 // for the session cookie that only this app's WebView holds, and turns away
 // requests from any other origin. The listener lives while the page is open:
 // it does not close for lack of touches unless [PcViewLink.idleTime] is set,
-// because the owner read the 10-minute close as a lost pairing and asked for a
-// link that stays up (2026-12-06 22:02:30). The page drops its WebView whenever
+// because a close after 10 idle minutes read as a lost pairing. The page drops
+// its WebView whenever
 // the listener closes, so nothing keeps sending the cookie to a port that is no
 // longer ours. [PcViewLink.resume] checks the relay login at once when the app
 // comes back to the front, rather than after the next ping or backoff.
+//
+// A drop has one of three causes the phone can tell apart, each with its own
+// way back: the relay cannot be reached (no network, or the relay is away):
+// [PcViewStatus.retrying], the login is tried again with a backoff; the relay
+// answers but the PC does not (nothing listens on the relay port because the
+// PC is off, or the PC side closes a fresh connection at once without a byte
+// because AIWorld is not running there): [PcViewStatus.unreachable], the PC is
+// asked again with the same backoff, so a page whose load failed comes back
+// once the PC does; AIWorld
+// sends the page to its pairing page (the session expired or was revoked):
+// the page sees [pcViewIsPairPage] and asks for a new scan.
 //
 // Nothing here reads, logs or keeps a pairing token: the page hands the token
 // straight to the WebView, and AIWorld's own pairing page trades it for a
@@ -95,6 +106,10 @@ Uri pcViewPairUri(int port, String token) => Uri(
 /// The page's start, on the phone's listener.
 Uri pcViewHomeUri(int port) => Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/');
 
+/// AIWorld's pairing page, where it sends a page whose session expired or was
+/// revoked (its routes redirect there when the session check fails).
+bool pcViewIsPairPage(String url) => Uri.tryParse(url)?.path == '/pair';
+
 /// Only the phone's own listener: no other host, port, scheme or user info.
 bool pcViewAllows(String url, int port) {
   final uri = Uri.tryParse(url);
@@ -130,6 +145,7 @@ class PcViewLink extends ChangeNotifier {
     this.relayPort = pcViewRelayPort,
     this.idleTime,
     this.pingEvery = const Duration(seconds: 20),
+    this.answerWait = const Duration(seconds: 4),
     this.portMemory,
   });
 
@@ -139,6 +155,11 @@ class PcViewLink extends ChangeNotifier {
   /// Closes the listener after this long without a touch; null: never.
   final Duration? idleTime;
   final Duration pingEvery;
+
+  /// How soon the PC side closes a fresh connection, without a byte, when
+  /// AIWorld is not running there; a connection that stays open this long
+  /// reached it. A healthy server keeps an unused connection far longer.
+  final Duration answerWait;
 
   PcViewStatus status = PcViewStatus.off;
 
@@ -159,6 +180,10 @@ class PcViewLink extends ChangeNotifier {
   Timer? _idle;
   Timer? _retry;
   Timer? _ping;
+
+  /// The next check of the PC's tunnel while it is unreachable.
+  Timer? _probe;
+  int _probeAttempt = 0;
   final _pipes = <_Pipe>{};
 
   bool get open => _server != null;
@@ -314,6 +339,8 @@ class PcViewLink extends ChangeNotifier {
   void _lost(int generation) {
     if (generation != _generation || _disposed || _server == null) return;
     _ping?.cancel();
+    _probe?.cancel();
+    _probeAttempt = 0;
     _ssh?.close();
     _ssh = null;
     final delay = Duration(seconds: min(60, 1 << min(_attempt++, 6)));
@@ -347,7 +374,7 @@ class PcViewLink extends ChangeNotifier {
     } on TunnelRefused {
       // The relay is up but nothing listens there: the PC's tunnel is down.
       socket.destroy();
-      if (generation == _generation) _setStatus(PcViewStatus.unreachable);
+      if (generation == _generation && identical(_ssh, ssh)) _unreachable(ssh, generation);
       return;
     } on Object {
       socket.destroy();
@@ -359,11 +386,77 @@ class PcViewLink extends ChangeNotifier {
       socket.destroy();
       return;
     }
-    if (status == PcViewStatus.unreachable) _setStatus(PcViewStatus.ready);
-    final pipe = _Pipe(socket, channel);
+    final pipe = _Pipe(
+      socket,
+      channel,
+      answerWait,
+      onAnswer: () {
+        if (generation == _generation && identical(_ssh, ssh)) _reached();
+      },
+    );
     _pipes.add(pipe);
     await pipe.done;
     _pipes.remove(pipe);
+    if (pipe.silent && generation == _generation && identical(_ssh, ssh)) _unreachable(ssh, generation);
+  }
+
+  /// The relay answers but the PC does not. A page whose load failed asks for
+  /// nothing more, so the link asks the PC itself, with the same backoff as a
+  /// lost login, until it is back.
+  void _unreachable(SshTransport ssh, int generation) {
+    _setStatus(PcViewStatus.unreachable);
+    if (_probe?.isActive ?? false) return;
+    final delay = Duration(seconds: min(60, 1 << min(_probeAttempt++, 6)));
+    _probe = Timer(delay, () => unawaited(_checkTunnel(ssh, generation)));
+  }
+
+  Future<void> _checkTunnel(SshTransport ssh, int generation) async {
+    if (generation != _generation || !identical(_ssh, ssh)) return;
+    final bool answered;
+    try {
+      final channel = await ssh.openTunnel('127.0.0.1', relayPort).timeout(const Duration(seconds: 10));
+      // Nothing is sent: AIWorld not running shows as a close within [answerWait].
+      answered = await _staysOpen(channel, answerWait);
+      channel.destroy();
+    } on TunnelRefused {
+      if (generation == _generation && identical(_ssh, ssh)) _unreachable(ssh, generation);
+      return;
+    } on Object {
+      if (identical(_ssh, ssh)) _lost(generation);
+      return;
+    }
+    if (generation != _generation || !identical(_ssh, ssh)) return;
+    if (answered) {
+      _reached();
+    } else {
+      _unreachable(ssh, generation);
+    }
+  }
+
+  /// Whether the PC side keeps [channel] open for [wait] or sends something.
+  static Future<bool> _staysOpen(TunnelChannel channel, Duration wait) async {
+    final ended = Completer<bool>();
+    void end(bool open) {
+      if (!ended.isCompleted) ended.complete(open);
+    }
+
+    final listening = channel.stream.listen(
+      (_) => end(true),
+      onError: (Object _) => end(false),
+      onDone: () => end(false),
+    );
+    try {
+      return await ended.future.timeout(wait, onTimeout: () => true);
+    } finally {
+      unawaited(listening.cancel().catchError((Object _) {}));
+    }
+  }
+
+  /// The PC answered.
+  void _reached() {
+    _probe?.cancel();
+    _probeAttempt = 0;
+    if (status == PcViewStatus.unreachable) _setStatus(PcViewStatus.ready);
   }
 
   /// Closes the listener, every open pipe and the relay login. Everything but
@@ -377,6 +470,8 @@ class PcViewLink extends ChangeNotifier {
     _idle?.cancel();
     _retry?.cancel();
     _ping?.cancel();
+    _probe?.cancel();
+    _probeAttempt = 0;
     for (final pipe in [..._pipes]) {
       pipe.close();
     }
@@ -419,9 +514,26 @@ class PcViewLink extends ChangeNotifier {
 /// Bytes both ways between a phone socket and a relay channel, with flow
 /// control from addStream. Either side ending or failing ends both.
 class _Pipe {
-  _Pipe(this._socket, this._channel) {
-    final up = _channel.sink.addStream(_socket).then((_) => _channel.sink.close());
-    final down = _socket.addStream(_channel.stream).then((_) => _socket.close());
+  _Pipe(this._socket, this._channel, Duration answerWait, {required void Function() onAnswer}) {
+    final opened = Stopwatch()..start();
+    var phoneDone = false;
+    final up = _channel.sink.addStream(_socket).then((_) {
+      phoneDone = true;
+      return _channel.sink.close();
+    });
+    final answers = _channel.stream.map((data) {
+      if (!_answered) {
+        _answered = true;
+        onAnswer();
+      }
+      return data;
+    });
+    final down = _socket.addStream(answers).then((_) {
+      // The PC side hung up on a fresh connection the phone still held,
+      // without a byte: nothing answers there.
+      silent = !_answered && !phoneDone && opened.elapsed < answerWait;
+      return _socket.close();
+    });
     done = Future.wait([up, down], eagerError: true).then<void>((_) {}, onError: (Object _) {}).whenComplete(close);
   }
 
@@ -429,6 +541,10 @@ class _Pipe {
   final TunnelChannel _channel;
   late final Future<void> done;
   bool _closed = false;
+  bool _answered = false;
+
+  /// The PC side closed this connection at once without answering.
+  bool silent = false;
 
   void close() {
     if (_closed) return;

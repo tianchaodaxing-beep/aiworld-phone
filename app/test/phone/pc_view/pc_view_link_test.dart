@@ -40,10 +40,41 @@ class _Echo implements TunnelChannel {
   }
 }
 
+/// The PC side of a tunnel that closes without a byte: at once when AIWorld
+/// is not running on the PC, or [after] a while.
+class _Hangup implements TunnelChannel {
+  _Hangup([Duration after = Duration.zero]) {
+    _in.stream.listen((_) {});
+    Timer(after, () {
+      if (!_out.isClosed) unawaited(_out.close());
+    });
+  }
+
+  final _in = StreamController<List<int>>();
+  final _out = StreamController<Uint8List>();
+
+  @override
+  Stream<Uint8List> get stream => _out.stream;
+
+  @override
+  StreamSink<List<int>> get sink => _in.sink;
+
+  @override
+  void destroy() {
+    unawaited(_in.close());
+    if (!_out.isClosed) unawaited(_out.close());
+  }
+}
+
 class _Relay implements SshTransport {
   _Relay({this.refuse = false});
 
-  final bool refuse;
+  /// Nothing listens on the relay port: the PC tunnel is down.
+  bool refuse;
+
+  /// The PC side closes every connection without a byte, at once ([Duration.zero])
+  /// or after the given time; null: it answers.
+  Duration? hangUp;
   final _done = Completer<void>();
   final tunnels = <(String, int)>[];
   bool closed = false;
@@ -55,6 +86,8 @@ class _Relay implements SshTransport {
   Future<TunnelChannel> openTunnel(String host, int port) async {
     tunnels.add((host, port));
     if (refuse) throw const TunnelRefused();
+    final hangUp = this.hangUp;
+    if (hangUp != null) return _Hangup(hangUp);
     return _Echo();
   }
 
@@ -182,6 +215,17 @@ void main() {
     });
   });
 
+  group('pcViewIsPairPage', () {
+    test('only the pairing page of AIWorld', () {
+      expect(pcViewIsPairPage('http://127.0.0.1:40123/pair'), isTrue);
+      expect(pcViewIsPairPage('http://127.0.0.1:40123/pair?next=%2F'), isTrue);
+      expect(pcViewIsPairPage('http://127.0.0.1:40123/'), isFalse);
+      expect(pcViewIsPairPage('http://127.0.0.1:40123/pairing'), isFalse);
+      expect(pcViewIsPairPage('http://127.0.0.1:40123/thread/pair'), isFalse);
+      expect(pcViewIsPairPage('not a url %'), isFalse);
+    });
+  });
+
   group('pcViewAllows', () {
     test('only the phone listener', () {
       expect(pcViewAllows('http://127.0.0.1:3773/', 3773), isTrue);
@@ -233,6 +277,75 @@ void main() {
       await socket.drain<void>().timeout(const Duration(seconds: 5));
       socket.destroy();
       expect(link.status, PcViewStatus.unreachable);
+    });
+
+    test('checks an unreachable PC again on its own and reads ready once it answers', () async {
+      final relay = _Relay(refuse: true);
+      final link = PcViewLink(() async => relay, answerWait: const Duration(milliseconds: 200));
+      addTearDown(link.dispose);
+      await link.start();
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, link.port!);
+      await socket.drain<void>().timeout(const Duration(seconds: 5));
+      socket.destroy();
+      expect(link.status, PcViewStatus.unreachable);
+      final asked = relay.tunnels.length;
+      // Still down at the next check: it stays unreachable and keeps checking.
+      await _until(() => relay.tunnels.length > asked);
+      expect(link.status, PcViewStatus.unreachable);
+      // The PC comes back: no page load needed for the status to clear.
+      relay.refuse = false;
+      await _until(() => link.status == PcViewStatus.ready);
+      expect(relay.closed, isFalse);
+      expect(relay.tunnels.every((t) => t == ('127.0.0.1', pcViewRelayPort)), isTrue);
+    });
+
+    test('a PC side that hangs up without a byte (AIWorld not running) reads unreachable until it answers', () async {
+      final relay = _Relay()..hangUp = Duration.zero;
+      final link = PcViewLink(() async => relay, answerWait: const Duration(milliseconds: 500));
+      addTearDown(link.dispose);
+      await link.start();
+      expect(link.status, PcViewStatus.ready);
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, link.port!);
+      socket.add(utf8.encode('GET / HTTP/1.1\r\n\r\n'));
+      // The page's request ends with nothing: the WebView's load fails.
+      expect(await socket.fold<int>(0, (n, bytes) => n + bytes.length).timeout(const Duration(seconds: 5)), 0);
+      socket.destroy();
+      await _until(() => link.status == PcViewStatus.unreachable);
+      // Still down at the next check: a fresh channel closes at once again.
+      final asked = relay.tunnels.length;
+      await _until(() => relay.tunnels.length > asked);
+      expect(link.status, PcViewStatus.unreachable);
+      // AIWorld runs again: a fresh channel stays open, with nothing sent.
+      relay.hangUp = null;
+      await _until(() => link.status == PcViewStatus.ready);
+    });
+
+    test('a connection the PC side closes late without a byte is not taken for a PC that is down', () async {
+      final relay = _Relay()..hangUp = const Duration(milliseconds: 600);
+      final link = PcViewLink(() async => relay, answerWait: const Duration(milliseconds: 200));
+      addTearDown(link.dispose);
+      await link.start();
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, link.port!);
+      await socket.drain<void>().timeout(const Duration(seconds: 5));
+      socket.destroy();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(link.status, PcViewStatus.ready);
+    });
+
+    test('stop ends the checks on an unreachable PC', () async {
+      final relay = _Relay(refuse: true);
+      final link = PcViewLink(() async => relay);
+      addTearDown(link.dispose);
+      await link.start();
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, link.port!);
+      await socket.drain<void>().timeout(const Duration(seconds: 5));
+      socket.destroy();
+      expect(link.status, PcViewStatus.unreachable);
+      await link.stop();
+      final asked = relay.tunnels.length;
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(relay.tunnels.length, asked);
+      expect(link.status, PcViewStatus.off);
     });
 
     test('closes the listener after the idle time', () async {
