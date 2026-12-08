@@ -17,6 +17,7 @@ import '../../l10n/l10n.dart';
 import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/app_mode_state.dart';
 import '../../state/engine_settings_state.dart';
+import '../../state/product_features.dart';
 import '../../state/quick_panel_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/table_tint_state.dart';
@@ -87,7 +88,12 @@ class InterfacePage extends ConsumerWidget {
             SettingsSegmentTile<AppMode>(
               key: const ValueKey('interface-startup-mode'),
               title: l10n.modeStartup,
-              segments: [for (final m in AppMode.values) PillSegment(m, appModeShortLabel(l10n, m))],
+              // The same modes as the mode sheet: a mode that is switched off
+              // has no pill of its own (its fallback label would repeat 工作).
+              segments: [
+                for (final m in AppMode.values)
+                  if (m != AppMode.companion || ProductFeatures.companion) PillSegment(m, appModeShortLabel(l10n, m)),
+              ],
               selected: startup,
               onChanged: (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
             ),
