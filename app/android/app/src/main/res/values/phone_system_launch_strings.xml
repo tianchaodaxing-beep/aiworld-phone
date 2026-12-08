@@ -7,6 +7,7 @@
     <string name="phone_system_review_timeout">Manual review timed out. The actual result of the original action is still unknown; check it yourself before any further request.</string>
     <string name="phone_system_review_continued">You tapped Continue. Use the current screen to check the state; the original request was not sent again.</string>
     <string name="phone_system_handler_unconfirmed">The later screen read did not confirm the planned handler in the foreground; the action will not be repeated.</string>
+    <string name="phone_system_handler_unconfirmed_resent">Sent once more; the later screen read still did not confirm the planned handler in the foreground. It will not be sent again.</string>
     <string name="phone_system_attempt_stopped">%1$s (attempted; stopped afterward)</string>
     <string name="phone_system_choose_handler">Choose an app</string>
     <string name="phone_system_unknown_app">Unknown app</string>

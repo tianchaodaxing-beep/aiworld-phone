@@ -289,21 +289,17 @@ class SystemActions(private val app: Context) : SystemApi {
         // Core checks the current prepared target before dispatch. Stop can still revoke this start.
         if (!dispatch.commitStart()) throw InterruptedException(PhoneTasks.STOPPED_MESSAGE)
         val rejected = AppStrings.get(app, R.string.phone_system_start_rejected, native.noticeWhat)
-        var relayRan: Boolean? = null
-        try {
-            if (via == LaunchVia.WINDOW && window != null) {
-                when (relay(window, native.intent)) {
-                    OpenRelayDesk.Outcome.RAN -> relayRan = true
-                    OpenRelayDesk.Outcome.UNRUN -> relayRan = false
-                    OpenRelayDesk.Outcome.REJECTED -> return SysResult(false, rejected, native.target, via = via, relayRan = true)
-                }
-            } else {
-                app.startActivity(native.intent)
-            }
-        } catch (_: RuntimeException) {
-            return SysResult(false, rejected, native.target, via = via, relayRan = relayRan)
-        }
-        val sent = if (via == LaunchVia.WINDOW && window != null) LaunchVia.WINDOW else LaunchVia.APP
+        val relayCall: (() -> OpenRelayDesk.Outcome)? =
+            if (via == LaunchVia.WINDOW && window != null) ({ relay(window, native.intent) }) else null
+        val started = OpenStart.run(
+            via = via,
+            relay = relayCall,
+            fromApp = { app.startActivity(native.intent) },
+            stopped = { Thread.currentThread().isInterrupted },
+        )
+        val relayRan = started.relayRan
+        if (!started.ok) return SysResult(false, rejected, native.target, via = started.via, relayRan = relayRan)
+        val sent = started.via
         val attempted = AppStrings.get(app, R.string.phone_system_start_attempted, native.noticeWhat)
         val exempt = AppVisibility.visible || PhoneRegistry.mainDriver != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
         if (exempt) return SysResult(true, attempted, native.target, via = sent, relayRan = relayRan)

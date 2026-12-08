@@ -718,8 +718,11 @@ class PhoneCore(
         // The 1200 ms settle above is the 1–2 s check. Only a read that shows another app in front
         // is a confirmed miss; the reviewed start already promised not to send again.
         val firstFront = screen?.packageName
+        // A first start whose relay never came was already made again from the app (relayRan false):
+        // both ways are spent. A system page in front (a launch prompt, a permission page) is left
+        // alone, so a second start never stacks a second prompt.
         val confirmedMiss = r.ok && !r.requiresReview && expected != null && firstFront != null &&
-            firstFront != expected.packageName
+            firstFront != expected.packageName && r.relayRan != false && !SafetyRules.isSystemPackage(firstFront)
         val firstVia = r.via
         var resent: SysResult? = null
         var finalScreen = screen
@@ -747,14 +750,18 @@ class PhoneCore(
             }
         }
         val missedFront = r.ok && expected != null && finalScreen?.packageName != expected.packageName
-        val observation = if (missedFront)
-            ui.get("phone_system_handler_unconfirmed", "后续读屏未确认原处理应用位于前台；不会重复启动。") // l10n:keep test default
-        else ""
+        val observation = when {
+            !missedFront -> ""
+            resent != null ->
+                ui.get("phone_system_handler_unconfirmed_resent", "已补发一次，读屏仍未确认原处理应用位于前台；不会再发。") // l10n:keep test default
+            else -> ui.get("phone_system_handler_unconfirmed", "后续读屏未确认原处理应用位于前台；不会重复启动。") // l10n:keep test default
+        }
         val overlay = if (missedFront || resent != null) env.ownOverlayOnScreen() else null
         val a11y = env.a11yState() == A11yState.CONNECTED
         val system = if (r.requiresReview) "start-ok-review" else "start-ok"
-        // The relay field speaks for the one window start of this open, first or re-send.
-        val relayRan = if (firstVia == LaunchVia.WINDOW) r.relayRan else resent?.relayRan
+        // The relay field speaks for the one window start of this open, first or re-send; a first
+        // start whose relay never came keeps its unrun.
+        val relayRan = r.relayRan ?: resent?.relayRan
         // The line is packages and tokens only.
         val recordLine = when {
             missedFront -> OpenFailRecord.line(

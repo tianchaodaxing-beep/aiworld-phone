@@ -40,6 +40,48 @@ internal object OpenRoute {
 }
 
 /**
+ * How one start went out. [via] is the way that made the start; [relayRan] is null when no relay was
+ * used, false when a relay was asked for and never came.
+ */
+internal data class StartOutcome(val ok: Boolean, val via: LaunchVia, val relayRan: Boolean?)
+
+/** One start of an open or a system intent, the given way. */
+internal object OpenStart {
+    /**
+     * A window start hands the Intent to the relay ([relay]). When the relay never came, its ticket
+     * is already given up and it will start nothing later, so the start is made from the
+     * application Context at once ([fromApp]): an open or an intent is never dropped without a
+     * start. A stop during the wait ([stopped]) sends nothing more. A start that throws is not ok.
+     */
+    fun run(
+        via: LaunchVia,
+        relay: (() -> OpenRelayDesk.Outcome)?,
+        fromApp: () -> Unit,
+        stopped: () -> Boolean,
+    ): StartOutcome {
+        if (via != LaunchVia.WINDOW || relay == null) return startFromApp(fromApp, relayRan = null)
+        val outcome = try {
+            relay()
+        } catch (_: RuntimeException) {
+            return StartOutcome(false, LaunchVia.WINDOW, null)
+        }
+        return when (outcome) {
+            OpenRelayDesk.Outcome.RAN -> StartOutcome(true, LaunchVia.WINDOW, true)
+            OpenRelayDesk.Outcome.REJECTED -> StartOutcome(false, LaunchVia.WINDOW, true)
+            OpenRelayDesk.Outcome.UNRUN ->
+                if (stopped()) StartOutcome(true, LaunchVia.WINDOW, false) else startFromApp(fromApp, relayRan = false)
+        }
+    }
+
+    private fun startFromApp(start: () -> Unit, relayRan: Boolean?): StartOutcome = try {
+        start()
+        StartOutcome(true, LaunchVia.APP, relayRan)
+    } catch (_: RuntimeException) {
+        StartOutcome(false, LaunchVia.APP, relayRan)
+    }
+}
+
+/**
  * Hands one start to the relay activity inside this process.
  *
  * The start never travels in an Intent extra (Android 16 guards Intents carried in extras), and a

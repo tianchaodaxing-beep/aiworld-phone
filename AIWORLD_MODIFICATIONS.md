@@ -94,11 +94,15 @@ the `phase10/open-from-window` branch.
   is on screen and the app itself is not, a start goes out from that window's
   Context through a relay activity that is not exported and uses
   `Theme.NoDisplay` (no window of its own), and the relay makes the start from
-  in front. Otherwise the start is made as before.
+  in front. When the relay does not come within 1 s it starts nothing later,
+  and the start is made from the application Context at once, so no open or
+  system intent is dropped. Otherwise the start is made as before.
 - Re-send (`app/android/.../phone/PhoneCore.kt`): when the screen read 1.2 s
   after an app open shows another app in front, the same open is sent once more
   by the other way, through the same stop and app-rule checks; never for system
-  intents, and never after a start that asked for a manual check.
+  intents, never after a start that asked for a manual check, never when the
+  first start already fell back from the relay to the application Context, and
+  never when a system page (a launch or permission prompt) is in front.
 - Record (`app/android/.../phone/OpenFailRecord.kt`): the open-fail line also
   writes the way of the first start (`via`), whether the relay activity ran
   (`trampoline`) and the way of the re-send (`resend`); an `open-resent` line

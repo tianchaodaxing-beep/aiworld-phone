@@ -89,6 +89,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "phone_reading_background" -> R.string.phone_reading_background
             "phone_reading_screen" -> R.string.phone_reading_screen
             "phone_system_handler_unconfirmed" -> R.string.phone_system_handler_unconfirmed
+            "phone_system_handler_unconfirmed_resent" -> R.string.phone_system_handler_unconfirmed_resent
             "phone_system_attempt_stopped" -> R.string.phone_system_attempt_stopped
             "phone_system_review_notice" -> R.string.phone_system_review_notice
             "phone_system_review_unavailable" -> R.string.phone_system_review_unavailable

@@ -1011,7 +1011,8 @@ class PhoneCorePromptOwnerTest {
         assertEquals(listOf(LaunchVia.WINDOW), relaunches)
         assertEquals(2, launches)
         assertEquals(2, main.reads)
-        assertTrue(result.text.contains("未确认原处理应用"))
+        assertTrue(result.text.contains("已补发一次，读屏仍未确认原处理应用"))
+        assertFalse(result.text, result.text.contains("不会重复启动"))
         assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=yes a11y=yes " +
             "system=start-ok target=example.app via=window trampoline=ran resend=app"))
     }
@@ -1045,7 +1046,7 @@ class PhoneCorePromptOwnerTest {
         main.observedPackage = "another.app"
         overlayShown = true
         launchVia = LaunchVia.WINDOW
-        launchRelayRan = false
+        launchRelayRan = true
         resendVia = { LaunchVia.APP }
         afterResend = { main.observedPackage = "example.app"; main.observedText = "CALCULATOR_SCREEN" }
         val result = openApp()
@@ -1056,7 +1057,37 @@ class PhoneCorePromptOwnerTest {
         assertFalse(result.text.contains("open-fail"))
         assertTrue(result.text.contains("CALCULATOR_SCREEN"))
         assertTrue(result.text, result.text.contains("open-resent front=another.app overlay=yes a11y=yes " +
-            "system=start-ok target=example.app via=window trampoline=unrun resend=app"))
+            "system=start-ok target=example.app via=window trampoline=ran resend=app"))
+    }
+
+    @Test fun aRelayThatNeverCameWasStartedFromTheAppAndIsNotSentAgain() {
+        // The platform already made the start from the app when the relay never came: both ways spent.
+        main.observedPackage = "another.app"
+        overlayShown = true
+        launchVia = LaunchVia.APP
+        launchRelayRan = false
+        resendVia = { LaunchVia.WINDOW }
+        val result = openApp()
+        assertFalse(result.text, result.isError)
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertEquals(1, main.reads)
+        assertTrue(result.text.contains("不会重复启动"))
+        assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=yes a11y=yes " +
+            "system=start-ok target=example.app via=app trampoline=unrun resend=none"))
+    }
+
+    @Test fun aSystemPageInFrontIsNotSentAgain() {
+        main.observedPackage = "com.hihonor.systemmanager"
+        overlayShown = true
+        launchVia = LaunchVia.WINDOW
+        launchRelayRan = true
+        resendVia = { LaunchVia.APP }
+        val result = openApp()
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertTrue(result.text, result.text.contains("open-fail front=com.hihonor.systemmanager overlay=yes a11y=yes " +
+            "system=start-ok target=example.app via=window trampoline=ran resend=none"))
     }
 
     @Test fun aReSendIsMadeAtMostOnceEvenWhenItMissesToo() {
