@@ -35,6 +35,7 @@ const _pairAgain = '需要重新配对：在电脑桌面双击「手机配对」
 final _placeholder = find.byKey(const ValueKey('pc-view-placeholder'));
 final _statusLine = find.byKey(const ValueKey('pc-view-status'));
 final _pairLine = find.byKey(const ValueKey('pc-view-needs-pairing'));
+final _slowLine = find.byKey(const ValueKey('pc-view-slow'));
 final _webView = find.byKey(fakeWebViewKey);
 
 Future<void> _frames(WidgetTester tester) async {
@@ -184,6 +185,38 @@ void main() {
       controller.finish();
       await _frames(tester);
       expect(_placeholder, findsNothing);
+      expect(web.controllers, hasLength(1));
+    });
+
+    testWidgets('a page that never arrives says the PC is not answering and loads again on its own', (tester) async {
+      // The link is up, but nothing comes back through it (a PC that lost
+      // power can leave its old relay port accepting for a while).
+      await pump(tester);
+      await _frames(tester);
+      final controller = web.controller;
+      expect(_slowLine, findsNothing);
+      await tester.pump(const Duration(seconds: 19));
+      expect(_slowLine, findsNothing);
+      expect(controller.reloads, 0);
+
+      await tester.pump(const Duration(seconds: 1));
+      await _frames(tester);
+      expect(find.descendant(of: _slowLine, matching: find.text(_pcDown)), findsOneWidget);
+      expect(find.descendant(of: _slowLine, matching: find.widgetWithText(TextButton, '重新连接')), findsOneWidget);
+      expect(find.textContaining('配对'), findsNothing);
+      expect(controller.reloads, 1);
+      expect(_placeholder, findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 20));
+      expect(controller.reloads, 2);
+
+      // The page arrives: the line goes and no more loads are sent.
+      controller.finish();
+      await _frames(tester);
+      expect(_slowLine, findsNothing);
+      expect(_placeholder, findsNothing);
+      await tester.pump(const Duration(seconds: 60));
+      expect(controller.reloads, 2);
       expect(web.controllers, hasLength(1));
     });
 

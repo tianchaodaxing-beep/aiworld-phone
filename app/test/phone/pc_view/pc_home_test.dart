@@ -6,7 +6,6 @@
 // sends lands where it can.
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/phone/link/phone_link.dart';

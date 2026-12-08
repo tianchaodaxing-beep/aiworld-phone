@@ -76,6 +76,12 @@ class _SavedPort implements PcViewPortMemory {
 /// close; within it, coming back keeps the loaded page.
 const _awayTime = Duration(minutes: 15);
 
+/// How long a load may go without finishing before the page says the PC is
+/// not answering. A PC that lost power can leave its old port on the relay
+/// accepting connections for a while with nothing behind it, so the link looks
+/// up while the page never arrives.
+const _slowTime = Duration(seconds: 20);
+
 /// The app's settings, from 电脑 AI世界 as the home and from its setup guide.
 class PcSettingsButton extends StatelessWidget {
   const PcSettingsButton({super.key});
@@ -149,6 +155,13 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   int? _loadedPort;
   Timer? _away;
 
+  /// Runs while a load has not finished; see [_slowTime].
+  Timer? _slowTimer;
+
+  /// A load went past [_slowTime]: the status line says the PC is not
+  /// answering, and the load goes again every [_slowTime] until it finishes.
+  bool _slow = false;
+
   /// When the app went to the background: Android may freeze a hidden app
   /// and its timers with it, so coming back also checks the clock.
   DateTime? _hiddenAt;
@@ -195,6 +208,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   @override
   void dispose() {
     _away?.cancel();
+    _slowTimer?.cancel();
     _lifecycle.dispose();
     _link.removeListener(_changed);
     _link.dispose();
@@ -324,7 +338,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         _shown = false;
         _progress = 0;
         _failed = false;
+        _slow = false;
       });
+      _armSlow();
       await controller.loadRequest(page(port));
     } on Object {
       if (mounted) unawaited(_link.stop());
@@ -406,7 +422,13 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           if (port == null || !pcViewAllows(url, port)) return;
           _noteUrl(url);
           // A failed load ends with the WebView's own error page: still covered.
-          if (!_failed && !_shown && mounted) setState(() => _shown = true);
+          if (!_failed && !_shown && mounted) {
+            _slowTimer?.cancel();
+            setState(() {
+              _shown = true;
+              _slow = false;
+            });
+          }
           unawaited(
             // Nothing is logged here, so no page address reaches a log; if the script
             // does not run, the page simply keeps its desktop layout.
@@ -449,6 +471,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     _shown = false;
     _progress = 0;
     _failed = false;
+    _slowTimer?.cancel();
+    _slowTimer = null;
+    _slow = false;
     _needsPairing = false;
     _pairing = false;
     _guard.dispose();
@@ -457,6 +482,27 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     }
     WebViewGuard.release(controller);
     if (rebuild && mounted) setState(() {});
+  }
+
+  void _armSlow() {
+    _slowTimer?.cancel();
+    _slowTimer = Timer(_slowTime, _onSlow);
+  }
+
+  /// The load is still not done: say so and try it again. Not while the app is
+  /// in the background, so a hidden page sends nothing new; it checks again
+  /// on the next tick.
+  void _onSlow() {
+    final controller = _controller;
+    if (!mounted || _shown || controller == null) return;
+    if (!_slow) setState(() => _slow = true);
+    final state = WidgetsBinding.instance.lifecycleState;
+    final hidden = state == AppLifecycleState.hidden || state == AppLifecycleState.paused;
+    if (!hidden && _link.status == PcViewStatus.ready) {
+      _progress = 0;
+      unawaited(controller.reload().catchError((Object _) {}));
+    }
+    _armSlow();
   }
 
   /// The renderer died or the page left the listener: a fresh view, same link.
@@ -527,6 +573,12 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
                 action: working
                     ? null
                     : TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
+              )
+            else if (_slow && !_shown && !_needsPairing)
+              _StatusLine(
+                key: const ValueKey('pc-view-slow'),
+                text: l10n.pcViewUnreachable,
+                action: TextButton(onPressed: () => unawaited(_reconnect()), child: Text(l10n.pcViewReconnect)),
               )
             else if (_needsPairing)
               _StatusLine(

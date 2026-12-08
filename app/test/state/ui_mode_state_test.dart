@@ -55,7 +55,7 @@ void main() {
       test('stored ${stored ?? 'nothing (a new install)'}: the first frame is already 电脑 AI世界', () async {
         SharedPreferences.setMockInitialValues({
           UiModeController.relaySettingsKey: relay,
-          if (stored != null) UiModeController.key: stored,
+          UiModeController.key: ?stored,
         });
         final c = _android();
         addTearDown(c.dispose);
