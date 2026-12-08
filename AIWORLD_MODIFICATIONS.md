@@ -82,3 +82,28 @@ source files carry the changes in git history on the `phase9/pc-home` branch.
 
 No server code, credential handling, package name, signing, update address or
 key, relay address or phone-control safe list changed in this phase.
+
+## Phase 10: opening an app while another app is in front (AGPL-3.0 section 5(a) notice)
+
+This phase (2026-12-09) makes the phone link's opens reach the front while
+another app is in front. The source files carry the changes in git history on
+the `phase10/open-from-window` branch.
+
+- Start (`app/android/.../phone/SystemActions.kt`, `OpenRoute.kt`,
+  `OpenRelayActivity.kt`): while one of the accessibility service's small windows
+  is on screen and the app itself is not, a start goes out from that window's
+  Context through a relay activity that is not exported and uses
+  `Theme.NoDisplay` (no window of its own), and the relay makes the start from
+  in front. Otherwise the start is made as before.
+- Re-send (`app/android/.../phone/PhoneCore.kt`): when the screen read 1.2 s
+  after an app open shows another app in front, the same open is sent once more
+  by the other way, through the same stop and app-rule checks; never for system
+  intents, and never after a start that asked for a manual check.
+- Record (`app/android/.../phone/OpenFailRecord.kt`): the open-fail line also
+  writes the way of the first start, whether the relay ran, and the way of the
+  re-send; an `open-resent` line says when the re-send brought the app forward.
+  Both keep package names and fixed tokens only.
+
+No server code, credential handling, package name, signing, update address or
+key, relay address, standing grant, pairing token or phone-control safe list
+changed in this phase.

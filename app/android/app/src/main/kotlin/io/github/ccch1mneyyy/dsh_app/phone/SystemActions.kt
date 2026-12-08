@@ -24,6 +24,7 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
+import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -268,24 +269,69 @@ class SystemActions(private val app: Context) : SystemApi {
     }
 
     override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult {
-        val native = plan as NativeLaunch
+        val appInFront = AppVisibility.visible
+        val window = if (appInFront) null else shownWindow()
+        return start(plan as NativeLaunch, dispatch, OpenRoute.first(appInFront, window != null), window)
+    }
+
+    override fun relaunch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch, previous: LaunchVia): SysResult? {
+        val appInFront = AppVisibility.visible
+        val window = if (appInFront) null else shownWindow()
+        val via = OpenRoute.resend(previous, appInFront, window != null) ?: return null
+        return start(plan as NativeLaunch, dispatch, via, window)
+    }
+
+    /** A small window of the accessibility service on screen now; never waited for on the main thread. */
+    private fun shownWindow(): Context? =
+        if (Looper.myLooper() == Looper.getMainLooper()) null else PhoneA11yService.shownWindowContext()
+
+    private fun start(native: NativeLaunch, dispatch: PhoneTasks.SystemDispatch, via: LaunchVia, window: Context?): SysResult {
         // Core checks the current prepared target before dispatch. Stop can still revoke this start.
         if (!dispatch.commitStart()) throw InterruptedException(PhoneTasks.STOPPED_MESSAGE)
+        val rejected = AppStrings.get(app, R.string.phone_system_start_rejected, native.noticeWhat)
+        var relayRan: Boolean? = null
         try {
-            app.startActivity(native.intent)
+            if (via == LaunchVia.WINDOW && window != null) {
+                when (relay(window, native.intent)) {
+                    OpenRelayDesk.Outcome.RAN -> relayRan = true
+                    OpenRelayDesk.Outcome.UNRUN -> relayRan = false
+                    OpenRelayDesk.Outcome.REJECTED -> return SysResult(false, rejected, native.target, via = via, relayRan = true)
+                }
+            } else {
+                app.startActivity(native.intent)
+            }
         } catch (_: RuntimeException) {
-            return SysResult(false, AppStrings.get(app, R.string.phone_system_start_rejected, native.noticeWhat), native.target)
+            return SysResult(false, rejected, native.target, via = via, relayRan = relayRan)
         }
+        val sent = if (via == LaunchVia.WINDOW && window != null) LaunchVia.WINDOW else LaunchVia.APP
         val attempted = AppStrings.get(app, R.string.phone_system_start_attempted, native.noticeWhat)
         val exempt = AppVisibility.visible || PhoneRegistry.mainDriver != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-        if (exempt) return SysResult(true, attempted, native.target)
+        if (exempt) return SysResult(true, attempted, native.target, via = sent, relayRan = relayRan)
         // A separate commitment: a stop during startActivity must not start a new review.
         // The Core uses its existing task-owned handoff; this never replays the original Intent.
         if (!dispatch.commitNotice()) {
             Thread.currentThread().interrupt()
-            return SysResult(true, attempted, native.target)
+            return SysResult(true, attempted, native.target, via = sent, relayRan = relayRan)
         }
-        return SysResult(true, attempted, native.target, requiresReview = true)
+        return SysResult(true, attempted, native.target, requiresReview = true, via = sent, relayRan = relayRan)
+    }
+
+    /**
+     * Starts [intent] through OpenRelayActivity, which [window]'s Context brings up: Android allows
+     * that start from the background because the window is on screen, and the relay then starts the
+     * target from in front. Waits up to [RELAY_WAIT_MS] for the relay; a relay that has not come by
+     * then is given up and starts nothing later.
+     */
+    private fun relay(window: Context, intent: Intent): OpenRelayDesk.Outcome {
+        val desk = OpenRelayActivity.desk
+        val ticket = desk.hold(Intent(intent))
+        try {
+            window.startActivity(OpenRelayActivity.intent(window, ticket))
+        } catch (e: RuntimeException) {
+            desk.giveUp(ticket)
+            throw e
+        }
+        return desk.await(ticket, RELAY_WAIT_MS)
     }
 
     override fun notify(title: String, text: String): SysResult {
@@ -388,5 +434,8 @@ class SystemActions(private val app: Context) : SystemApi {
     companion object {
         private const val TAG = "dsh-phone-sys"
         const val CHANNEL_NOTIFY = "dsh-phone-notify"
+
+        /** How long a start waits for OpenRelayActivity to come up and make it. */
+        private const val RELAY_WAIT_MS = 1_000L
     }
 }

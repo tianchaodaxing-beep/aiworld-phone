@@ -34,7 +34,11 @@ interface SystemLaunch {
 /** target is present only once a platform start was attempted, including a throwing start. */
 class SysResult(val ok: Boolean, val message: String, val target: SystemTarget? = null,
     /** A returned platform start still needs the person to check its actual effect. */
-    val requiresReview: Boolean = false) {
+    val requiresReview: Boolean = false,
+    /** The way the start went out, when the platform says. */
+    val via: LaunchVia? = null,
+    /** For [LaunchVia.WINDOW]: whether the relay ran and made the start. */
+    val relayRan: Boolean? = null) {
     val appLabel: String? get() = (target as? SystemTarget.Known)?.app?.label
 }
 
@@ -46,6 +50,13 @@ interface SystemApi {
     fun prepareUrl(url: String): Either<String, SystemLaunch>
     fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Either<String, SystemLaunch>
     fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult
+
+    /**
+     * The one re-send of an open whose first start (by [previous]) left another app in front: the
+     * same start by the other way, through a fresh [dispatch]. Null when there is no other way to
+     * try; then nothing is sent.
+     */
+    fun relaunch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch, previous: LaunchVia): SysResult? = null
     fun notify(title: String, text: String): SysResult
     fun clipboardSet(text: String): SysResult
     fun clipboardGet(): SysResult

@@ -44,6 +44,14 @@ class PhoneCorePromptOwnerTest {
     private var preparedPackage: String? = null
     private var preparedPlan: SystemLaunch? = null
     private var startedPlan: SystemLaunch? = null
+    /** The way the fake's first start reports, and whether its relay ran. */
+    private var launchVia: LaunchVia? = null
+    private var launchRelayRan: Boolean? = null
+    /** The fake platform's other way after a miss; null: none, so nothing is sent again. */
+    private var resendVia: (LaunchVia) -> LaunchVia? = { null }
+    private val relaunches = mutableListOf<LaunchVia>()
+    private var afterResend: () -> Unit = {}
+    private var overlayShown: Boolean? = null
     private fun fixturePolicy(
         denyPackages: List<String> = emptyList(),
         confirmEveryWritePackages: List<String> = emptyList(),
@@ -84,6 +92,7 @@ class PhoneCorePromptOwnerTest {
         override fun notifyFix(kind: String) {}
         override fun beforeHandoff(screen: PhoneScreen, owner: PhoneTasks.Owner): String? { beforeHandoff(owner); return null }
         override fun sleep(ms: Long) { settle() }
+        override fun ownOverlayOnScreen(): Boolean? = overlayShown
         override fun system() = object : SystemApi {
             override fun apps(): List<AppEntry> { lookup(); return installedApps }
             override fun isInstalled(pkg: String) = true
@@ -108,7 +117,18 @@ class PhoneCorePromptOwnerTest {
                 afterStart()
                 val result = if (fake.kind == "app") launchResult else SysResult(true, "attempted")
                 val needsReview = reviewRequired && result.ok && dispatch.commitNotice()
-                return SysResult(result.ok, result.message, plan.target, requiresReview = needsReview)
+                return SysResult(result.ok, result.message, plan.target, requiresReview = needsReview,
+                    via = launchVia, relayRan = launchRelayRan)
+            }
+            override fun relaunch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch, previous: LaunchVia): SysResult? {
+                val via = resendVia(previous) ?: return null
+                commit(dispatch)
+                relaunches += previous
+                val fake = plan as TestSystemLaunch
+                when (fake.kind) { "app" -> launches++; "url" -> urls++; "intent" -> intents++ }
+                afterResend()
+                return SysResult(true, "relaunched", plan.target, via = via,
+                    relayRan = if (via == LaunchVia.WINDOW) true else null)
             }
             override fun notify(title: String, text: String) = error("unexpected notification")
             override fun clipboardSet(text: String) = error("unexpected clipboard")
@@ -965,6 +985,131 @@ class PhoneCorePromptOwnerTest {
         assertFalse(result.isError)
         assertFalse(result.text.contains("open-fail"))
         assertEquals(1, main.reads)
+    }
+
+    @Test fun aWindowStartThatLandsSendsNothingAgainAndWritesNoLine() {
+        launchVia = LaunchVia.WINDOW
+        launchRelayRan = true
+        resendVia = { LaunchVia.APP }
+        val result = openApp()
+        assertFalse(result.text, result.isError)
+        assertFalse(result.text.contains("open-fail"))
+        assertFalse(result.text.contains("open-resent"))
+        assertEquals(1, launches)
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, main.reads)
+    }
+
+    @Test fun aMissedWindowStartIsSentOnceMoreFromTheAppAndRecordsBothWays() {
+        main.observedPackage = "another.app"
+        overlayShown = true
+        launchVia = LaunchVia.WINDOW
+        launchRelayRan = true
+        resendVia = { if (it == LaunchVia.WINDOW) LaunchVia.APP else LaunchVia.WINDOW }
+        val result = openApp()
+        assertFalse(result.text, result.isError)
+        assertEquals(listOf(LaunchVia.WINDOW), relaunches)
+        assertEquals(2, launches)
+        assertEquals(2, main.reads)
+        assertTrue(result.text.contains("未确认原处理应用"))
+        assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=yes a11y=yes " +
+            "system=start-ok target=example.app via=window relay=ran resend=app"))
+    }
+
+    @Test fun aMissedAppStartGoesOnceThroughTheWindowWhenOneIsShown() {
+        main.observedPackage = "another.app"
+        overlayShown = true
+        launchVia = LaunchVia.APP
+        resendVia = { if (it == LaunchVia.APP) LaunchVia.WINDOW else null }
+        val result = openApp()
+        assertEquals(listOf(LaunchVia.APP), relaunches)
+        assertEquals(2, launches)
+        // The relay field is the window start's, here the re-send's.
+        assertTrue(result.text, result.text.contains("via=app relay=ran resend=window"))
+    }
+
+    @Test fun withoutAWindowAMissedAppStartIsNotSentAgain() {
+        main.observedPackage = "another.app"
+        overlayShown = false
+        launchVia = LaunchVia.APP
+        val result = openApp()
+        assertFalse(result.text, result.isError)
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertEquals(1, main.reads)
+        assertTrue(result.text, result.text.contains("open-fail front=another.app overlay=no a11y=yes " +
+            "system=start-ok target=example.app via=app relay=unused resend=none"))
+    }
+
+    @Test fun aReSendThatBringsTheTargetForwardSaysSoAndNeedsNoCheckNote() {
+        main.observedPackage = "another.app"
+        overlayShown = true
+        launchVia = LaunchVia.WINDOW
+        launchRelayRan = false
+        resendVia = { LaunchVia.APP }
+        afterResend = { main.observedPackage = "example.app"; main.observedText = "CALCULATOR_SCREEN" }
+        val result = openApp()
+        assertFalse(result.text, result.isError)
+        assertEquals(2, launches)
+        assertEquals(2, main.reads)
+        assertFalse(result.text.contains("未确认原处理应用"))
+        assertFalse(result.text.contains("open-fail"))
+        assertTrue(result.text.contains("CALCULATOR_SCREEN"))
+        assertTrue(result.text, result.text.contains("open-resent front=another.app overlay=yes a11y=yes " +
+            "system=start-ok target=example.app via=window relay=unrun resend=app"))
+    }
+
+    @Test fun aReSendIsMadeAtMostOnceEvenWhenItMissesToo() {
+        main.observedPackage = "another.app"
+        launchVia = LaunchVia.WINDOW
+        resendVia = { LaunchVia.APP }
+        openApp()
+        assertEquals(1, relaunches.size)
+        assertEquals(2, launches)
+    }
+
+    @Test fun anUnreadFrontIsNoConfirmedMissAndIsNotSentAgain() {
+        main.observedPackage = null
+        launchVia = LaunchVia.WINDOW
+        resendVia = { LaunchVia.APP }
+        val result = openApp()
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertTrue(result.text, result.text.contains("open-fail front=unknown"))
+        assertTrue(result.text.contains("via=window"))
+    }
+
+    @Test fun aReviewedStartIsNeverSentAgain() {
+        reviewRequired = true
+        main.observedPackage = "another.app"
+        launchVia = LaunchVia.APP
+        resendVia = { LaunchVia.WINDOW }
+        val result = openApp()
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertTrue(result.text, result.text.contains("system=start-ok-review"))
+        assertTrue(result.text.contains("resend=none"))
+    }
+
+    @Test fun systemIntentsAreNeverSentAgain() {
+        main.observedPackage = "another.app"
+        launchVia = LaunchVia.WINDOW
+        resendVia = { LaunchVia.APP }
+        timerIntent()
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, intents)
+    }
+
+    @Test fun theReSendChecksTheAppRulesAgainAndSendsNothingWhenTheyRefuse() {
+        main.observedPackage = "another.app"
+        launchVia = LaunchVia.WINDOW
+        resendVia = { LaunchVia.APP }
+        afterStart = { policies = fixturePolicy(denyPackages = listOf("example.app")) }
+        val result = openApp()
+        assertTrue(relaunches.isEmpty())
+        assertEquals(1, launches)
+        assertEquals(1, main.reads)
+        assertTrue(result.text, result.text.contains("resend=none"))
     }
 
 

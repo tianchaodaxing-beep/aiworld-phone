@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 // Local changes: registers into PhoneRegistry; stops the task on screen off, interrupt and
-// unbind through ControlListener; debug-only probe.
+// unbind through ControlListener; debug-only probe; hands out a shown small window's Context.
 
 package io.github.ccch1mneyyy.dsh_app.phone.a11y
 
@@ -224,6 +224,9 @@ class PhoneA11yService : AccessibilityService() {
             val service = instance ?: return false
             return service.ownOverlayOnScreen()
         }
+
+        /** The Context of a small window of this service that is on screen now, or null. */
+        fun shownWindowContext(): Context? = instance?.overlay?.shownWindowContext()
 
         fun component(context: Context) = ComponentName(context.packageName, PhoneA11yService::class.java.name)
 

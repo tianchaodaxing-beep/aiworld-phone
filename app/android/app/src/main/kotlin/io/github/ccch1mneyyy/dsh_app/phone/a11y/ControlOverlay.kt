@@ -4,7 +4,8 @@
 // Local changes: a status control at the top in three forms (ball, capsule, card) on one
 // morphing surface, or the phone's own island instead; a beam round the screen's edge while it
 // shows; separate confirm and handoff cards; buttons that refuse injected or obscured touches;
-// pass-through and hide hooks for the Actuator and screenshots; blocking UserGate calls.
+// pass-through and hide hooks for the Actuator and screenshots; blocking UserGate calls; the
+// Context of a shown window for opens.
 
 package io.github.ccch1mneyyy.dsh_app.phone.a11y
 
@@ -1934,11 +1935,20 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
      */
     internal fun smallWindowOnScreen(): Boolean? = onMain(250) { readSmallWindow() }
 
-    private fun readSmallWindow(): Boolean {
+    /**
+     * The Context of one of this control's windows that is on screen now (as [smallWindowOnScreen]
+     * counts them), or null when none is, or the main thread does not answer in time. An open
+     * starts its relay from it (OpenRelayActivity).
+     */
+    internal fun shownWindowContext(): Context? = onMain(250) { shownRoot()?.context }
+
+    private fun readSmallWindow(): Boolean = shownRoot() != null
+
+    private fun shownRoot(): View? {
         fun shown(view: View?) = view != null && view.isAttachedToWindow && view.visibility == View.VISIBLE
-        if (shown(awake)) return true
-        if (shown(beam.root)) return true
-        return windows().any { (root, _) -> shown(root) }
+        awake?.let { if (shown(it)) return it }
+        if (shown(beam.root)) return beam.root
+        return windows().firstOrNull { (root, _) -> shown(root) }?.first
     }
 
     /** Main-thread identity check, including invisible roots during a display capture. */

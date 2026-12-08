@@ -615,7 +615,9 @@ class PhoneCore(
                     skillTrace.finish(ticket, it.ok, false, false)
                 }
             } catch (e: Throwable) { skillTrace.fail(ticket); throw e }
-            return afterSystem(owner, scope, result, summary)
+            return afterSystem(owner, scope, result, summary) { previous ->
+                resendSystem(plan, owner, call.requestedApp, previous)
+            }
         }
         val driver = env.driver(PhoneScreen.BACKGROUND, owner)
             ?: return Out(env.backgroundUnavailable(), error = true, app = app.label, summary = ui.get("phone_log_open_background", "后台屏打开 %1\$s", app.packageName), decision = "unavailable") // l10n:keep test default
@@ -662,7 +664,8 @@ class PhoneCore(
     }
 
     /** The handler is a dispatch fact. Only the following read describes the actual foreground UI. */
-    private fun afterSystem(owner: PhoneTasks.Owner, scope: SerialWorker.Scope, r: SysResult, summary: String): Out {
+    private fun afterSystem(owner: PhoneTasks.Owner, scope: SerialWorker.Scope, r: SysResult, summary: String,
+                            resend: ((LaunchVia) -> SysResult?)? = null): Out {
         if (!current(owner)) return stoppedAfterSystem(r, summary)
         if (r.ok && !tasks.setAppIfCurrent(owner, r.appLabel)) return stoppedAfterSystem(r, summary)
         var reviewNote = ""
@@ -712,21 +715,74 @@ class PhoneCore(
         }
         if (!current(owner)) return stoppedAfterSystem(r, summary)
         val expected = (r.target as? SystemTarget.Known)?.app
-        val missedFront = r.ok && expected != null && screen?.packageName != expected.packageName
+        // The 1200 ms settle above is the 1–2 s check. Only a read that shows another app in front
+        // is a confirmed miss; the reviewed start already promised not to send again.
+        val firstFront = screen?.packageName
+        val confirmedMiss = r.ok && !r.requiresReview && expected != null && firstFront != null &&
+            firstFront != expected.packageName
+        val firstVia = r.via
+        var resent: SysResult? = null
+        var finalScreen = screen
+        if (confirmedMiss && resend != null && firstVia != null) {
+            if (!current(owner)) return stoppedAfterSystem(r, summary)
+            resent = try {
+                resend(firstVia)
+            } catch (_: InterruptedException) {
+                // A stop before the re-send's commit: nothing was sent again.
+                Thread.currentThread().interrupt()
+                return stoppedAfterSystem(r, summary)
+            }
+            if (resent != null) {
+                if (!current(owner)) return stoppedAfterSystem(r, summary)
+                if (resent.ok) {
+                    finalScreen = try {
+                        say(owner, ui.get("phone_reading_screen", "AI世界手机端 正在看屏幕")) // l10n:keep test default
+                        mainScreenAfter(owner, SETTLE_AFTER_LAUNCH_MS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return stoppedAfterSystem(r, summary)
+                    }
+                    if (!current(owner)) return stoppedAfterSystem(r, summary)
+                }
+            }
+        }
+        val missedFront = r.ok && expected != null && finalScreen?.packageName != expected.packageName
         val observation = if (missedFront)
             ui.get("phone_system_handler_unconfirmed", "后续读屏未确认原处理应用位于前台；不会重复启动。") // l10n:keep test default
         else ""
-        // The 1200 ms settle above is the 1–2 s check. The line is packages and tokens only.
-        val failLine = if (missedFront) OpenFailRecord.line(
-            targetPackage = expected?.packageName,
-            frontPackage = screen?.packageName,
-            overlayOnScreen = env.ownOverlayOnScreen(),
-            a11yConnected = env.a11yState() == A11yState.CONNECTED,
-            systemReturn = if (r.requiresReview) "start-ok-review" else "start-ok",
-        ) else null
-        val note = observation + if (failLine == null) "" else "\n$failLine"
+        val overlay = if (missedFront || resent != null) env.ownOverlayOnScreen() else null
+        val a11y = env.a11yState() == A11yState.CONNECTED
+        val system = if (r.requiresReview) "start-ok-review" else "start-ok"
+        // The relay field speaks for the one window start of this open, first or re-send.
+        val relayRan = if (firstVia == LaunchVia.WINDOW) r.relayRan else resent?.relayRan
+        // The line is packages and tokens only.
+        val recordLine = when {
+            missedFront -> OpenFailRecord.line(
+                targetPackage = expected?.packageName,
+                frontPackage = finalScreen?.packageName,
+                overlayOnScreen = overlay,
+                a11yConnected = a11y,
+                systemReturn = system,
+                via = firstVia,
+                relayRan = relayRan,
+                resend = resent?.via,
+            )
+            resent?.via != null -> OpenFailRecord.resentLine(
+                targetPackage = expected?.packageName,
+                frontPackage = firstFront,
+                overlayOnScreen = overlay,
+                a11yConnected = a11y,
+                systemReturn = system,
+                via = firstVia,
+                relayRan = relayRan,
+                resend = checkNotNull(resent?.via),
+            )
+            else -> null
+        }
+        val resendNote = resent?.takeIf { !it.ok }?.message
+        val note = listOfNotNull(observation.ifEmpty { null }, resendNote, recordLine).joinToString("\n")
         return Out(r.message + reviewNote + if (note.isEmpty()) "" else "\n$note", error = !r.ok,
-            screen = screen, app = screen?.appLabel ?: r.appLabel, summary = summary, decision = if (r.ok) "ok" else "failed")
+            screen = finalScreen, app = finalScreen?.appLabel ?: r.appLabel, summary = summary, decision = if (r.ok) "ok" else "failed")
     }
 
     /** A later stop does not retract the platform call or replace its attempted target. */
@@ -795,7 +851,19 @@ class PhoneCore(
     }
 
     /** Consent may wait; recheck the fixed request's app rules at start admission. */
-    private fun launchSystem(plan: SystemLaunch, owner: PhoneTasks.Owner, subject: AppEntry? = null): SysResult {
+    private fun launchSystem(plan: SystemLaunch, owner: PhoneTasks.Owner, subject: AppEntry? = null): SysResult =
+        checkNotNull(sendSystem(plan, owner, subject) { system, dispatch -> system.launch(plan, dispatch) })
+
+    /**
+     * The one re-send of an open whose first start (by [previous]) missed: the same plan, through
+     * a fresh dispatch that checks the stop and the app rules again. Null when the platform has no
+     * other way to try; then nothing was sent.
+     */
+    private fun resendSystem(plan: SystemLaunch, owner: PhoneTasks.Owner, subject: AppEntry?, previous: LaunchVia): SysResult? =
+        sendSystem(plan, owner, subject) { system, dispatch -> system.relaunch(plan, dispatch, previous) }
+
+    private fun sendSystem(plan: SystemLaunch, owner: PhoneTasks.Owner, subject: AppEntry?,
+                           send: (SystemApi, PhoneTasks.SystemDispatch) -> SysResult?): SysResult? {
         val handler = (plan.target as? SystemTarget.Known)?.app
         val denied = AtomicReference<SafetyGate.Verdict.Refuse?>(null)
         val dispatch = tasks.systemDispatch(owner) {
@@ -807,7 +875,7 @@ class PhoneCore(
             denied.get() == null
         }
         return try {
-            env.system().launch(plan, dispatch)
+            send(env.system(), dispatch)
         } catch (e: InterruptedException) {
             // Only this call's explicit policy refusal means no start was committed. Owner
             // cancellation keeps its original exception; an already committed start is not recalled.

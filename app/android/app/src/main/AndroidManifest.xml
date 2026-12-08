@@ -218,6 +218,17 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- Opens an app for the phone link from in front while another app is in front
+             (phone/OpenRelayActivity.kt). Started only from the app's small window on screen;
+             no window of its own. Not exported. -->
+        <activity
+            android:name=".phone.OpenRelayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
 
 
         <!-- The privileged gate starts only this inert receiver. Ordinary apps cannot launch it. -->
