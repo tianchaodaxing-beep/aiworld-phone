@@ -1031,3 +1031,30 @@ Windows 全量复测仍有 984 个截图用例，以下 12 张的差异率较一
 | `test/share_code/share_code_golden_test.dart` | `goldens/share_plugin_qr_light.png` | 8.47% | 7.86% |
 | `test/share_code/share_code_golden_test.dart` | `goldens/share_profile_file_dark.png` | 1.71% | 9.33% |
 | `test/share_code/share_code_golden_test.dart` | `goldens/share_profile_file_light.png` | 1.67% | 9.31% |
+
+## 新截图（还没有基线）
+
+电脑 AI世界 作为首页的外框、三种断开提示、没配好中转时的引导页，以及 设置 › 界面 的折叠项。这些用例第一次画图，还没有基线文件；渲染脚本会第一次把它们画出来。
+
+| 测试文件 | 用例 | 截图基线 |
+|---|---|---|
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_starting (dark) | `goldens/pc_home_starting_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_starting (light) | `goldens/pc_home_starting_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_loading (dark) | `goldens/pc_home_loading_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_loading (light) | `goldens/pc_home_loading_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_frame (dark) | `goldens/pc_home_frame_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_frame (light) | `goldens/pc_home_frame_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_relay_down (dark) | `goldens/pc_home_relay_down_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_relay_down (light) | `goldens/pc_home_relay_down_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_pc_down (dark) | `goldens/pc_home_pc_down_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_pc_down (light) | `goldens/pc_home_pc_down_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_needs_pairing (dark) | `goldens/pc_home_needs_pairing_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_needs_pairing (light) | `goldens/pc_home_needs_pairing_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_closed (dark) | `goldens/pc_home_closed_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_home_closed (light) | `goldens/pc_home_closed_light.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_setup_guide (dark) | `goldens/pc_setup_guide_dark.png` |
+| `test/phone/pc_view/pc_view_golden_test.dart` | pc_setup_guide (light) | `goldens/pc_setup_guide_light.png` |
+| `test/settings/interface_home_fold_test.dart` | interface_android (dark) | `goldens/interface_android_dark.png` |
+| `test/settings/interface_home_fold_test.dart` | interface_android (light) | `goldens/interface_android_light.png` |
+| `test/settings/interface_home_fold_test.dart` | interface_android_fold_open (dark) | `goldens/interface_android_fold_open_dark.png` |
+| `test/settings/interface_home_fold_test.dart` | interface_android_fold_open (light) | `goldens/interface_android_fold_open_light.png` |
