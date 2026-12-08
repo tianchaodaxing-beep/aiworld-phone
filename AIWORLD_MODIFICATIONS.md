@@ -53,3 +53,32 @@ product. The source files carry the changes in git history on the
 The upstream name and artwork are not covered by the AGPL-3.0 grant (see
 ASSETS.md); this modified version does not ship them. LICENSE and
 THIRD_PARTY_NOTICES.md are unchanged.
+
+## Phase 9: the PC's AIWorld as the home (AGPL-3.0 section 5(a) notice)
+
+This phase (2026-12-08) makes the app open straight into the PC's AIWorld. The
+source files carry the changes in git history on the `phase9/pc-home` branch.
+
+- Home: on Android every launch opens 电脑 AI世界, whatever home was stored
+  (`app/lib/state/ui_mode_state.dart`). A phone without complete relay settings
+  gets a two-step setup guide in its place (`app/lib/ui/phone/pc_setup_guide.dart`)
+  and switches to the PC page as soon as the settings are saved. The switch back
+  to the phone interface is gone from the page; 设置 › 界面 keeps the native and
+  web homes in a closed fold as a fallback that lasts until the app is closed.
+  The background pieces (update check, phone link, app links, share sheet,
+  notification taps) keep running under it. Shared text goes to the clipboard
+  with a note; shared files are declined with a note.
+- Start and reconnect (`app/lib/ui/phone/pc_view_page.dart`,
+  `app/lib/phone/pc_view/pc_view_link.dart`): a placeholder with its step and
+  progress covers the page until it has loaded. The relay out of reach, the PC
+  side down and AIWorld's redirect to its pairing page each have their own
+  message; the first two retry on their own (the PC side is checked again with
+  a growing interval), and only the third asks for a new scan. A page that was
+  shown stays while the link retries and is destroyed once the link closes. A
+  return within 15 minutes keeps the page and tells it it is visible again, so
+  AIWorld resubscribes from where it left off.
+- Tooling: `tooling/aiworld/render_goldens.py` also draws goldens listed under
+  a "新截图" heading that have no baseline yet.
+
+No server code, credential handling, package name, signing, update address or
+key, relay address or phone-control safe list changed in this phase.
