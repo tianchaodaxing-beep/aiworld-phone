@@ -36,18 +36,32 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     val grant = StandingGrant(
         System::currentTimeMillis, SystemClock::elapsedRealtime, bootCount,
         readState = {
-            preferences.getLong("expires", 0).takeIf { it > 0 }?.let { expiry ->
-                StandingGrant.Saved(expiry, preferences.getLong("elapsedExpiry", Long.MAX_VALUE),
-                    preferences.getLong("clockFloor", 0), preferences.getInt("expiryBoot", -1),
-                    preferences.getBoolean("paused", false))
-            }
+            readStandingGrantState(
+                hasRevoked = preferences.contains("revoked"),
+                revoked = preferences.getBoolean("revoked", false),
+                hasExpires = preferences.contains("expires"),
+                expires = preferences.getLong("expires", 0),
+                elapsedExpiry = preferences.getLong("elapsedExpiry", Long.MAX_VALUE),
+                clockFloor = preferences.getLong("clockFloor", 0),
+                boot = preferences.getInt("expiryBoot", -1),
+                paused = preferences.getBoolean("paused", false),
+            )
         },
-        saveState = { state -> preferences.edit().putLong("expires", state?.expiresAt ?: 0)
-            .putLong("clockFloor", state?.clockFloor ?: 0).putLong("elapsedExpiry", state?.elapsedExpiry ?: 0)
-            .putInt("expiryBoot", state?.boot ?: -1).putBoolean("paused", state?.paused == true).commit() },
+        saveState = { state ->
+            val active = state?.takeUnless { it.revoked }
+            preferences.edit()
+                .putBoolean("revoked", state == null || state.revoked)
+                .putLong("expires", active?.expiresAt ?: 0)
+                .putLong("clockFloor", active?.clockFloor ?: 0)
+                .putLong("elapsedExpiry", active?.elapsedExpiry ?: 0)
+                .putInt("expiryBoot", active?.boot ?: -1)
+                .putBoolean("paused", active?.paused == true)
+                .commit()
+        },
         readAudit = { preferences.getString("audit", "").orEmpty() },
         saveAudit = { preferences.edit().putString("audit", it).commit() },
         onChanged = { main.post { refresh() } },
+        canNotify = ::canNotify,
     )
     private val expiryIntent = action(EXPIRY, 1)
     private var pausedTaskId: Long? = null
@@ -213,7 +227,11 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         if (grant.setPaused(false)) pausedTaskId = null
     }
 
-    fun available(): Boolean = grant.visibleLease(::canNotify) != null
+    fun activeLease(): StandingGrant.Lease? = grant.visibleLease(::canNotify)
+
+    fun available(): Boolean = activeLease() != null
+
+    fun noExpiry(): Boolean = activeLease()?.expiresAt == Long.MAX_VALUE
 
     fun refresh() {
         grant.publishStatus(canNotify(), ::updateNotification) { changed?.invoke(it) }
@@ -227,6 +245,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
             return
         }
 
+        ensureChannel()
         val paused = grant.isPaused()
         val builder = Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
@@ -239,6 +258,12 @@ internal class StandingGrantDevice private constructor(private val app: Context)
             val resume = Notification.Action.Builder(null, s(R.string.standing_grant_resume), action(RESUME, 2))
             if (Build.VERSION.SDK_INT >= 31) resume.setAuthenticationRequired(true)
             builder.setContentText(s(R.string.standing_grant_paused)).addAction(resume.build())
+        } else if (active.expiresAt == Long.MAX_VALUE) {
+            builder.setContentText(s(R.string.standing_grant_default_summary))
+        } else {
+            val formatted = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                .format(Date(active.expiresAt))
+            builder.setContentText(AppStrings.get(app, R.string.standing_grant_timed_summary, formatted))
         }
         if (active.expiresAt != Long.MAX_VALUE) {
             val remaining = (active.elapsedExpiry - SystemClock.elapsedRealtime()).coerceAtLeast(1)
@@ -248,8 +273,11 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         notifications.notify(NOTIFICATION_ID, builder.build())
     }
 
-    fun canNotify(): Boolean = notifications.areNotificationsEnabled() &&
-        notifications.getNotificationChannel(CHANNEL)?.let { it.importance != NotificationManager.IMPORTANCE_NONE } == true
+    fun canNotify(): Boolean {
+        if (notifications.getNotificationChannel(CHANNEL) == null) ensureChannel()
+        return notifications.areNotificationsEnabled() &&
+            notifications.getNotificationChannel(CHANNEL)?.let { it.importance != NotificationManager.IMPORTANCE_NONE } == true
+    }
 
     private fun ensureChannel() = notifications.createNotificationChannel(
         NotificationChannel(CHANNEL, s(R.string.standing_grant_title), NotificationManager.IMPORTANCE_LOW),

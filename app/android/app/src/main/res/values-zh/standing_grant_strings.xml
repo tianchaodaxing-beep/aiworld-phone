@@ -1,15 +1,17 @@
 <resources>
     <string name="standing_grant_title">AI世界长期授权</string>
     <string name="standing_grant_active">AI世界长期授权中</string>
+    <string name="standing_grant_default_summary">默认全部应用允许，不过期</string>
+    <string name="standing_grant_timed_summary">到期自动关闭：%1$s</string>
     <string name="standing_grant_paused">手机链路已暂停</string>
     <string name="standing_grant_resume">恢复手机链路</string>
     <string name="standing_grant_badge">长期授权</string>
     <string name="standing_grant_enable">开启授权</string>
-    <string name="standing_grant_revoke">关闭授权</string>
+    <string name="standing_grant_revoke">撤销授权</string>
     <string name="standing_grant_no_expiry">不自动关</string>
     <string name="standing_grant_days">%1$d 天后自动关</string>
     <string name="standing_grant_needs_notifications">请允许 AI世界手机端的通知和长期授权通知类别，再开启授权。</string>
-    <string name="standing_grant_description">香港链路通过配对后，AI世界可免确认启动任务和执行普通操作。确认不碰名单前，只开放系统日历和时钟。确认后，名单外的已安装应用可以使用。设为每步确认的应用、敏感或无法识别的控件仍须确认或直接拒绝。链路无法执行 Shell，安装由你在 Android 界面确认。</string>
+    <string name="standing_grant_description">香港链路通过配对后，AI世界默认可免确认启动任务并操作名单外的全部已安装应用。内置不碰名单和个人不碰名单始终拦截；设为每步确认的应用、密码/验证码、敏感词和无法识别的控件仍须确认或直接拒绝。链路无法执行 Shell，安装由你在 Android 界面确认。</string>
     <string name="standing_grant_audit">长期授权记录</string>
     <string name="standing_grant_audit_empty">还没有免确认放行记录</string>
     <string name="phone_link_deny_list">不碰名单</string>

@@ -10,13 +10,80 @@ class StandingGrantTest {
     private var boot = 1
     private var state: StandingGrant.Saved? = null
     private var audit = ""
-    private fun store(onChanged: () -> Unit = {}) =
+    private fun store(onChanged: () -> Unit = {}, canNotify: () -> Boolean = { true }) =
         StandingGrant({ now }, { uptime }, boot, { state }, { state = it; true },
-            { audit }, { audit = it; true }, onChanged)
+            { audit }, { audit = it; true }, onChanged, canNotify)
+
+    @Test fun freshInstallDefaultsToNonExpiringStandingGrant() {
+        val fresh = store()
+        val lease = checkNotNull(fresh.current())
+        assertEquals(Long.MAX_VALUE, lease.expiresAt)
+        assertFalse(fresh.isPaused())
+    }
+
+    @Test fun ownerRevocationPersistsAcrossRestartAndStopsAutoEnableUntilReconfirmed() {
+        val original = store()
+        assertEquals(Long.MAX_VALUE, original.current()?.expiresAt)
+        assertTrue(original.revoke())
+        assertNull(original.current())
+        assertEquals(StandingGrant.REVOKED, state)
+        boot++
+        uptime = 0
+        val restarted = store()
+        assertNull(restarted.current())
+        assertTrue(restarted.confirmLocally(0))
+        assertEquals(Long.MAX_VALUE, store().current()?.expiresAt)
+    }
+
+    @Test fun disabledNotificationsHideGrantWithoutPersistingRevocation() {
+        var notificationsEnabled = false
+        var notice = false
+        var setting = false
+        val fresh = store(canNotify = { notificationsEnabled })
+        fresh.publishStatus(notificationsEnabled, { notice = it != null }, { setting = it })
+        assertNull(fresh.current())
+        assertFalse(notice)
+        assertFalse(setting)
+        assertNull(state)
+
+        // Enabling notifications restores the default non-expiring grant without needing manual re-enable.
+        notificationsEnabled = true
+        fresh.publishStatus(notificationsEnabled, { notice = it != null }, { setting = it })
+        assertEquals(Long.MAX_VALUE, fresh.current()?.expiresAt)
+        assertTrue(notice)
+        assertTrue(setting)
+    }
+
+    @Test fun upgradeReadHelperPreservesSavedGrantsPausedStateAndLegacyRevocations() {
+        // Fresh install or older install that never touched standing grant -> null (defaults to Long.MAX_VALUE).
+        assertNull(readStandingGrantState(
+            hasRevoked = false, revoked = false, hasExpires = false, expires = 0L,
+            elapsedExpiry = 0L, clockFloor = 0L, boot = -1, paused = false,
+        ))
+        // Legacy v1.4.6 revocation (wrote expires=0 without revoked key) -> stays revoked.
+        assertEquals(StandingGrant.REVOKED, readStandingGrantState(
+            hasRevoked = false, revoked = false, hasExpires = true, expires = 0L,
+            elapsedExpiry = 0L, clockFloor = 0L, boot = -1, paused = false,
+        ))
+        // Legacy v1.4.6 active timed grant -> preserved with exact deadline and pause flag.
+        val legacyTimed = readStandingGrantState(
+            hasRevoked = false, revoked = false, hasExpires = true, expires = now + StandingGrant.DAY_MS * 7,
+            elapsedExpiry = uptime + StandingGrant.DAY_MS * 7, clockFloor = now, boot = boot, paused = true,
+        )
+        assertEquals(
+            StandingGrant.Saved(now + StandingGrant.DAY_MS * 7, uptime + StandingGrant.DAY_MS * 7, now, boot, paused = true, revoked = false),
+            legacyTimed,
+        )
+        // Phase 11 explicit revocation -> stays revoked even if expires were somehow non-zero.
+        assertEquals(StandingGrant.REVOKED, readStandingGrantState(
+            hasRevoked = true, revoked = true, hasExpires = true, expires = Long.MAX_VALUE,
+            elapsedExpiry = Long.MAX_VALUE, clockFloor = 0L, boot = boot, paused = false,
+        ))
+    }
 
     @Test fun noAutomaticExpirySurvivesClockRollbackAndRestartUntilRevoked() {
         val original = store()
-        assertTrue(original.confirmLocally(0))
+        assertEquals(Long.MAX_VALUE, original.current()?.expiresAt)
         now += 5_000
         assertNotNull(original.current())
         now -= 2_000
@@ -32,6 +99,7 @@ class StandingGrantTest {
 
     @Test fun sameBootRollbackNeitherRevokesEarlyNorRevivesAnExpiredGrant() {
         val original = store()
+        assertTrue(original.revoke())
         assertTrue(original.confirmLocally(1))
         uptime += StandingGrant.DAY_MS - 1
         now += StandingGrant.DAY_MS * 2 // Even a forward correction cannot end this boot early.
@@ -41,7 +109,7 @@ class StandingGrantTest {
         assertNotNull(recreated.current())
         uptime++
         assertNull(recreated.current())
-        assertNull(state)
+        assertEquals(StandingGrant.REVOKED, state)
         now -= StandingGrant.DAY_MS
         assertNull(recreated.current())
         assertNull(store().current())
@@ -49,6 +117,7 @@ class StandingGrantTest {
 
     @Test fun crossBootRollbackKeepsRecordedProgressAndRebasesOnce() {
         val original = store()
+        assertTrue(original.revoke())
         assertTrue(original.confirmLocally(1))
         uptime += StandingGrant.DAY_MS - 60_000L
         assertNotNull(original.current())
@@ -62,11 +131,13 @@ class StandingGrantTest {
         assertNotNull(store().current())
         uptime++
         assertNull(store().current())
-        assertNull(state)
+        assertEquals(StandingGrant.REVOKED, state)
     }
 
     @Test fun crossBootWallClockExpiresGrantAndRollbackCannotRestoreIt() {
-        assertTrue(store().confirmLocally(1))
+        val original = store()
+        assertTrue(original.revoke())
+        assertTrue(original.confirmLocally(1))
         boot++
         uptime = 0L
         now += StandingGrant.DAY_MS
@@ -76,11 +147,12 @@ class StandingGrantTest {
     }
 
     @Test fun revocationsClearBothNotificationAndSettingThroughTheStatusCallback() {
-        for (reason in listOf("expiry", "stop", "switch", "notification dismissed", "notifications disabled")) {
+        for (reason in listOf("expiry", "stop", "switch", "notification dismissed")) {
+            state = StandingGrant.REVOKED
             var changes = 0
             var notice = false
             var setting = false
-            val grant = store { changes++ }
+            val grant = store({ changes++ })
             fun render(canNotify: Boolean = true) = grant.publishStatus(canNotify, { notice = it != null }, { setting = it })
             assertTrue(grant.confirmLocally(1))
             render()
@@ -93,20 +165,19 @@ class StandingGrantTest {
                     uptime += StandingGrant.DAY_MS
                     assertNull(grant.current())
                 }
-                "notifications disabled" -> render(canNotify = false)
                 else -> assertTrue(grant.revoke()) // Stop, switch and dismissal use this same transition.
             }
             assertEquals(reason, 2, changes)
             render()
             assertFalse(reason, notice)
             assertFalse(reason, setting)
-            assertNull(state)
+            assertEquals(StandingGrant.REVOKED, state)
         }
     }
 
     @Test fun pausePersistsAcrossRecreationAndResumeKeepsTheStandingGrant() {
         val grant = store()
-        assertTrue(grant.confirmLocally(0))
+        assertNotNull(grant.current())
         assertTrue(grant.setPaused(true))
         val recreated = store()
         val lease = checkNotNull(recreated.current())
@@ -116,8 +187,11 @@ class StandingGrantTest {
         assertTrue(recreated.valid(lease))
     }
 
-    @Test fun defaultsOffAndLocalConfirmationCanOnlySetSupportedDurations() {
+    @Test fun defaultsOnAndLocalConfirmationCanOnlySetSupportedDurationsAfterRevoke() {
         val grant = store()
+        assertEquals(Long.MAX_VALUE, grant.current()?.expiresAt)
+        assertFalse(grant.confirmLocally(30))
+        assertTrue(grant.revoke())
         assertNull(grant.current())
         assertFalse(grant.confirmLocally(2))
         assertNull(grant.current())
@@ -130,6 +204,7 @@ class StandingGrantTest {
 
     @Test fun theAbsoluteExpirySurvivesRecreationAndTurnsOffAtTheDeadline() {
         for (days in listOf(1, 7, 30)) {
+            state = StandingGrant.REVOKED
             val grant = store()
             assertTrue(grant.confirmLocally(days))
             uptime += days * StandingGrant.DAY_MS - 1
@@ -256,7 +331,6 @@ class StandingGrantTest {
 
     @Test fun revokedLeasesCannotBeReusedAndAuditRetainsOnlyMaskedLatestRows() {
         val grant = store()
-        assertTrue(grant.confirmLocally(0))
         val previous = checkNotNull(grant.current())
         assertTrue(grant.revoke())
         assertTrue(grant.confirmLocally(0))

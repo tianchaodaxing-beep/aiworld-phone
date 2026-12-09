@@ -5,10 +5,54 @@ import org.junit.Test
 
 class SafetyGateTest {
 
+    @Test fun freshPoliciesDefaultToWideLinkScopeWithEmptyPersonalDenyAndBuiltInBlocksStillEnforced() {
+        val ordinary = "example.normal"
+        val home = "example.launcher"
+        val fresh = PhonePolicies(builtInPackages = listOf("example.calendar"))
+        assertTrue(fresh.linkScopeConfirmed)
+        assertTrue(fresh.denyPackages.isEmpty())
+        // Local engine authorization is unchanged: only built-in / explicitly allowed packages.
+        assertFalse(fresh.allows(ordinary))
+        assertTrue(fresh.allows("example.calendar"))
+        // Hong Kong link allows any installed package outside personal, built-in and launcher blocks.
+        val link = fresh.forPhoneLink(setOf(home))
+        assertTrue(link.allows(ordinary))
+        assertTrue(link.allows("example.calendar"))
+        assertFalse(link.allows(home))
+        assertFalse(link.allows(null))
+        assertFalse(link.allows("not a package"))
+        for (pkg in SafetyRules.FIXED_DENY_PACKAGES) assertFalse(pkg, link.allows(pkg))
+    }
+
+    @Test fun readStoredPhonePoliciesUpgradesLegacyDefaultWhileKeepingDenyListAndPhase11Closures() {
+        val defaults = PhonePolicies(builtInPackages = listOf("example.calendar"))
+        val fresh = readStoredPhonePolicies(null, defaults)
+        assertTrue(fresh.linkScopeConfirmed)
+        assertTrue(fresh.denyPackages.isEmpty())
+
+        // v1.4.6 saved policies without linkScopeVersion: upgrade to wide scope while preserving personal deny list.
+        val legacy = Json.write(mapOf(
+            "denyPackages" to listOf("example.store"),
+            "linkScopeConfirmed" to false,
+        ))
+        val upgraded = readStoredPhonePolicies(legacy, defaults)
+        assertTrue(upgraded.linkScopeConfirmed)
+        assertEquals(listOf("example.store"), upgraded.denyPackages)
+
+        // Phase 11 persisted closure (after a stale Flutter write dropped a blocked app) stays closed.
+        val closedV2 = Json.write(mapOf(
+            "denyPackages" to emptyList<String>(),
+            "linkScopeConfirmed" to false,
+            "linkScopeVersion" to PhoneControl.LINK_SCOPE_VERSION,
+        ))
+        val restored = readStoredPhonePolicies(closedV2, defaults)
+        assertFalse(restored.linkScopeConfirmed)
+    }
+
     @Test fun linkScopeRequiresNativeConfirmationOfTheListShown() {
         val ordinary = "example.normal"
         val privateApp = "example.private"
-        val base = PhonePolicies(denyPackages = listOf(privateApp), builtInPackages = listOf("example.calendar"))
+        val base = PhonePolicies(denyPackages = listOf(privateApp), builtInPackages = listOf("example.calendar"), linkScopeConfirmed = false)
         val spoofed = PhonePolicies.fromMap(mapOf("linkScopeConfirmed" to true), base)
         assertFalse(spoofed.forPhoneLink(emptySet()).allows(ordinary))
         assertNull(base.withLinkScopeConfirmation(listOf("example.stale")))
@@ -31,9 +75,9 @@ class SafetyGateTest {
     @Test fun anEmptyPersonalListOpensEverythingButTheBuiltInBlocksInOneConfirmation() {
         val ordinary = "example.normal"
         val home = "example.launcher"
-        val fresh = PhonePolicies(builtInPackages = listOf("example.calendar"))
-        assertFalse(fresh.forPhoneLink(setOf(home)).allows(ordinary))
-        val opened = checkNotNull(fresh.withLinkScopeConfirmation(emptyList()))
+        val closed = PhonePolicies(builtInPackages = listOf("example.calendar"), linkScopeConfirmed = false)
+        assertFalse(closed.forPhoneLink(setOf(home)).allows(ordinary))
+        val opened = checkNotNull(closed.withLinkScopeConfirmation(emptyList()))
         assertTrue(opened.linkScopeConfirmed)
         val link = opened.forPhoneLink(setOf(home))
         assertTrue(link.allows(ordinary))

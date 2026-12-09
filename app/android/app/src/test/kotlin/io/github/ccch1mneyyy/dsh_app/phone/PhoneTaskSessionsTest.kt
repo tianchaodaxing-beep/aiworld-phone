@@ -173,6 +173,7 @@ class PhoneTaskSessionsTest {
     private fun PhoneLinkSession.Reply.toolError(): Boolean = toolResult()["isError"] as Boolean
 
     @Test fun ambiguousPhoneLinkOpenDoesNotDiscloseAppsBeforeTaskConsent() {
+        standing.revoke()
         val link = link()
         appEntries = listOf(
             AppEntry("Sample Calendar", PhoneAppIdentity("first.app", 10124)),
@@ -192,6 +193,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkCalendarRejectsDeniedAppsAndProviderBeforeQuery() {
+        standing.revoke()
         val link = link()
         confirm = { Decision.ALLOW_ONCE }
         val args = mapOf("start_date" to "2030-01-02", "end_date" to "2030-01-03")
@@ -222,6 +224,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkRequiresNativeTaskConsentAndNeverAcceptsAStandingGrant() {
+        standing.revoke()
         val link = link()
         var prompts = 0
         confirm = {
@@ -240,6 +243,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkConsentDoesNotOverrideTheNativeDenyList() {
+        standing.revoke()
         denyPackages = listOf("blocked.app")
         val link = link()
         appEntries = appEntries + AppEntry("Blocked", PhoneAppIdentity("blocked.app", 10124))
@@ -252,6 +256,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkExpiresEvenWhenTheClientContinuesCalling() {
+        standing.revoke()
         val link = link()
         confirm = { Decision.ALLOW_ONCE }
         assertFalse(link.tool(PhoneToolCatalog.APPS).toolError())
@@ -263,6 +268,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkDisconnectInvalidatesAnInFlightConsentWithoutReplay() {
+        standing.revoke()
         val entered = CountDownLatch(1)
         val answer = CountDownLatch(1)
         val snapshots = AtomicLong()
@@ -294,6 +300,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun phoneLinkNeverCreatesABackgroundDisplayThatWouldNeedTeardown() {
+        standing.revoke()
         val link = link()
         confirm = { error("Background requests must fail before approval") }
         assertTrue(link.tool(PhoneToolCatalog.SCREEN, mapOf("background" to true)).toolError())
@@ -313,7 +320,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun standingGrantAllowsAnOrdinaryTapAndAuditsTheApp() {
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         confirm = { error("Ordinary authenticated writes do not prompt") }
         val link = link()
         assertFalse(link.tool(PhoneToolCatalog.TAP, mapOf("screen" to "s1", "id" to 1)).toolError())
@@ -326,7 +333,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun standingGrantPreservesSensitiveTapConfirmation() {
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         targetLabel = "Pay"
         var prompts = 0
         confirm = { prompts++; Decision.DENY }
@@ -341,7 +348,7 @@ class PhoneTaskSessionsTest {
         foreground = "outside.app"
         linkScopeConfirmed = true
         denyPackages = listOf("example.store")
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         confirm = { error("Task renewal itself does not prompt") }
         val link = link()
         val initial = link.tool(PhoneToolCatalog.SCREEN)
@@ -357,7 +364,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun revokeStopsThePendingPhysicalActionAndTheNextCallAsksAgain() {
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         val link = link()
         beforePhysical = { assertTrue(standing.revoke()) }
         val original = link.tool(PhoneToolCatalog.TAP, mapOf("screen" to "s1", "id" to 1))
@@ -373,6 +380,8 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun wireToolsIntentsAndDeepLinksCannotEnableStandingGrantOrChangeAppScope() {
+        standing.revoke()
+        linkScopeConfirmed = false
         val link = link()
         val forbidden = listOf("standingConfirm", "standingGrant", "standingRevoke", "getPolicies",
             "setPolicies", "editLinkDenyList", "confirmLinkAppScope", PhoneToolCatalog.ANDROID_SHELL)
@@ -399,7 +408,7 @@ class PhoneTaskSessionsTest {
         foreground = "outside.app"
         linkScopeConfirmed = true
         denyPackages = listOf("example.store")
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         confirm = { error("ordinary write prompted") }
         val link = link()
         assertFalse(link.tool(PhoneToolCatalog.TAP, mapOf("screen" to "s1", "id" to 1)).toolError())
@@ -408,6 +417,7 @@ class PhoneTaskSessionsTest {
     }
 
     @Test fun expandedAppScopeWithStandingGrantOffAsksBeforeFirstWrite() {
+        standing.revoke()
         foreground = "outside.app"
         linkScopeConfirmed = true
         denyPackages = listOf("example.store")
@@ -428,7 +438,11 @@ class PhoneTaskSessionsTest {
         val protected = SafetyRules.FIXED_DENY_PACKAGES + denyPackages +
             listOf(SafetyRules.OWN_PACKAGE, "example.launcher", "com.android.settings")
         for (enabled in listOf(false, true)) {
-            if (enabled) assertTrue(standing.confirmLocally(0))
+            if (enabled) {
+                if (standing.current() == null) assertTrue(standing.confirmLocally(0))
+            } else {
+                standing.revoke()
+            }
             var prompts = 0
             confirm = { prompts++; Decision.ALLOW_ONCE }
             val link = link()
@@ -453,7 +467,7 @@ class PhoneTaskSessionsTest {
         foreground = "outside.app"
         linkScopeConfirmed = true
         denyPackages = listOf("example.store")
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         var prompts = 0
         confirm = { prompts++; Decision.DENY }
         val link = link()
@@ -489,7 +503,7 @@ class PhoneTaskSessionsTest {
 
     @Test fun pausedOrStoppedLinkTaskDoesNotRenewAtTheDeadline() {
         for (paused in listOf(true, false)) {
-            assertTrue(standing.confirmLocally(0))
+            if (standing.current() == null) assertTrue(standing.confirmLocally(0))
             val link = link()
             val first = link.tool(PhoneToolCatalog.SCREEN)
             assertFalse(first.toolError())
@@ -515,7 +529,7 @@ class PhoneTaskSessionsTest {
     @Test fun pausedStandingGrantBlocksReplacementTasksUntilTheOwnerResumes() {
         var prompts = 0
         confirm = { prompts++; Decision.DENY }
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         val originalLease = checkNotNull(standing.current())
         val link = link()
         val first = link.tool(PhoneToolCatalog.SCREEN)
@@ -550,7 +564,7 @@ class PhoneTaskSessionsTest {
     @Test fun floatingBarPauseBlocksTheReconnectedTaskWithoutAPrompt() {
         var prompts = 0
         confirm = { prompts++; Decision.DENY }
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         val originalLease = checkNotNull(standing.current())
         val link = link()
         val first = link.tool(PhoneToolCatalog.SCREEN)
@@ -576,7 +590,7 @@ class PhoneTaskSessionsTest {
 
     @Test fun floatingBarResumeAfterAnInAppPauseKeepsTheNextTaskAutomatic() {
         confirm = { error("A resumed standing grant renews without a prompt") }
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         val link = link()
         val first = link.tool(PhoneToolCatalog.SCREEN)
         assertFalse(first.toolError())
@@ -611,7 +625,7 @@ class PhoneTaskSessionsTest {
     }
 
     private fun stoppedStandingLink(): PhoneLinkSession {
-        assertTrue(standing.confirmLocally(0))
+        assertNotNull(standing.current())
         val link = link()
         val first = link.tool(PhoneToolCatalog.SCREEN)
         assertFalse(first.toolError())

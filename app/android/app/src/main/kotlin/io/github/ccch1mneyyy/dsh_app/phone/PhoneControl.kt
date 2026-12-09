@@ -421,16 +421,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     override fun policies(): PhonePolicies = policiesCache
 
     /** Construction only, before any registry/worker can read the published cache. */
-    private fun readPolicies(): PhonePolicies {
-        val defaults = PhonePolicies(builtInPackages = systemCalendarAndClock())
-        val stored = prefs.getString(K_POLICIES, null)
-        return try {
-            val map = stored?.let { Json.parse(it) as? Map<*, *> }
-            PhonePolicies.fromMap(map, defaults.copy(linkScopeConfirmed = map?.get(K_LINK_SCOPE_CONFIRMED) == true))
-        } catch (_: Exception) {
-            defaults
-        }
-    }
+    private fun readPolicies(): PhonePolicies =
+        readStoredPhonePolicies(prefs.getString(K_POLICIES, null), PhonePolicies(builtInPackages = systemCalendarAndClock()))
 
     fun setPolicies(map: Map<*, *>?): Boolean {
         if (map?.containsKey(LOCAL_OCR_POLICY_FIELD) == true) return false
@@ -450,7 +442,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private fun updatePolicy(transform: (PhonePolicies) -> PhonePolicies?): Boolean = synchronized(policyWriter) {
         val next = sessions.updatePolicies(transform, { policiesCache }, { policiesCache = it })
             ?: return@synchronized false
-        val stored = next.toMap() + (K_LINK_SCOPE_CONFIRMED to next.linkScopeConfirmed)
+        val stored = next.toMap() + mapOf(
+            K_LINK_SCOPE_CONFIRMED to next.linkScopeConfirmed,
+            K_LINK_SCOPE_VERSION to LINK_SCOPE_VERSION,
+        )
         prefs.edit().putString(K_POLICIES, Json.write(stored)).apply()
         true
     }
@@ -1233,7 +1228,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         /** Only master preference publication and the keeper's final settings writes share this lock. */
         internal val keeperSwitchLock = Any()
         private const val K_POLICIES = "policies"
-        private const val K_LINK_SCOPE_CONFIRMED = "linkScopeConfirmed"
+        internal const val K_LINK_SCOPE_CONFIRMED = "linkScopeConfirmed"
+        internal const val K_LINK_SCOPE_VERSION = "linkScopeVersion"
+        internal const val LINK_SCOPE_VERSION = 2
         private const val CHANNEL_FIX = "dsh-phone-fix"
         private const val NOTIFY_FIX_ID = 4099
 
@@ -1265,6 +1262,24 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 }
 
 private const val LOCAL_OCR_POLICY_FIELD = "localOcrEnabled"
+
+/**
+ * Decodes stored phone policies. Fresh installs and upgrades from versions before Phase 11 default
+ * to an open link scope while keeping any saved personal deny list; explicit Phase 11 closures
+ * (`linkScopeVersion >= 2` and `linkScopeConfirmed == false`) stay closed.
+ */
+internal fun readStoredPhonePolicies(stored: String?, defaults: PhonePolicies): PhonePolicies = try {
+    val map = stored?.let { Json.parse(it) as? Map<*, *> }
+    val version = (map?.get(PhoneControl.K_LINK_SCOPE_VERSION) as? Number)?.toInt() ?: 1
+    val confirmed = if (version >= PhoneControl.LINK_SCOPE_VERSION) {
+        map?.get(PhoneControl.K_LINK_SCOPE_CONFIRMED) != false
+    } else {
+        defaults.linkScopeConfirmed
+    }
+    PhonePolicies.fromMap(map, defaults.copy(linkScopeConfirmed = confirmed))
+} catch (_: Exception) {
+    defaults
+}
 
 /** Null leaves the existing policy update untouched. OCR uses its own single-key transaction. */
 internal fun applyLocalOcrPolicyUpdate(map: Map<*, *>?, publish: (Boolean) -> Unit,

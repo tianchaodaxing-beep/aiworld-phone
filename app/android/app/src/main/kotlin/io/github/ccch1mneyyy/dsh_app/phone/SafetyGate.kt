@@ -5,7 +5,7 @@ data class PhonePolicies(
     val confirmEveryWritePackages: List<String> = emptyList(),
     val builtInPackages: List<String> = emptyList(),
     val confirmMode: ConfirmMode = ConfirmMode.ASK,
-    internal val linkScopeConfirmed: Boolean = false,
+    internal val linkScopeConfirmed: Boolean = true,
     internal val linkHomePackages: Set<String>? = null,
 ) {
     val unlocks = PhoneUnlocks()

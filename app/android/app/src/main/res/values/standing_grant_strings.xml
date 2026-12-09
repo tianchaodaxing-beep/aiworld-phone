@@ -1,15 +1,17 @@
 <resources>
     <string name="standing_grant_title">AIWorld long-term authorization</string>
     <string name="standing_grant_active">AIWorld long-term authorization is on</string>
+    <string name="standing_grant_default_summary">All apps allowed by default, no expiry</string>
+    <string name="standing_grant_timed_summary">Expires %1$s</string>
     <string name="standing_grant_paused">Phone link paused</string>
     <string name="standing_grant_resume">Resume phone link</string>
     <string name="standing_grant_badge">Long-term grant</string>
     <string name="standing_grant_enable">Turn on</string>
-    <string name="standing_grant_revoke">Turn off authorization</string>
+    <string name="standing_grant_revoke">Revoke authorization</string>
     <string name="standing_grant_no_expiry">No automatic expiry</string>
     <string name="standing_grant_days">Turn off after %1$d days</string>
     <string name="standing_grant_needs_notifications">Allow notifications for AIWorld and its long-term authorization channel to use this feature.</string>
-    <string name="standing_grant_description">AIWorld can start authenticated Hong Kong tasks and perform ordinary actions without asking. It can use the system calendar and clock until you confirm your blocked apps. After confirmation, other installed apps outside that list become available. Apps set to Confirm every action and sensitive or unidentified controls still require approval or are blocked. Shell access is unavailable. You approve installation in Android.</string>
+    <string name="standing_grant_description">After pairing, AIWorld can start Hong Kong link tasks and use installed apps outside your blocked lists without prompting. Built-in and personal blocked apps stay blocked; apps set to confirm every step, passwords/codes, sensitive actions, and unidentified controls still require approval or are refused. Shell access is unavailable. You approve installation in Android.</string>
     <string name="standing_grant_audit">Long-term authorization history</string>
     <string name="standing_grant_audit_empty">No actions allowed yet</string>
     <string name="phone_link_deny_list">Blocked apps</string>

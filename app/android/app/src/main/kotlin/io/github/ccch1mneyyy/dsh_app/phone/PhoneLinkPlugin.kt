@@ -50,7 +50,7 @@ internal class PhoneLinkPlugin(
         channel.setMethodCallHandler(::handle)
         standing.changed = { enabled ->
             current?.refreshGrant()
-            channel.invokeMethod("standingChanged", enabled)
+            channel.invokeMethod("standingChanged", mapOf("active" to enabled, "noExpiry" to standing.noExpiry()))
         }
         standing.refresh()
     }
@@ -65,7 +65,11 @@ internal class PhoneLinkPlugin(
                     else -> standing.confirmScope(local, control, result::success)
                 }
             }
-            "standingStatus" -> result.success(standing.available())
+            "standingStatus" -> {
+                standing.refresh()
+                val lease = standing.activeLease()
+                result.success(mapOf("active" to (lease != null), "noExpiry" to (lease?.expiresAt == Long.MAX_VALUE)))
+            }
             "standingConfirm" -> {
                 val local = activity()
                 if (local == null || control.isLocked()) result.success(false)
@@ -87,6 +91,7 @@ internal class PhoneLinkPlugin(
                     else app.registerReceiver(receiver, filter)
                     receiverRegistered = true
                 }
+                standing.refresh()
                 result.success(!control.isLocked())
             }
             "disable" -> {
@@ -109,7 +114,7 @@ internal class PhoneLinkPlugin(
                 if (!receiverRegistered || current != null || control.isLocked() || !control.isEnabled()) {
                     result.success(null)
                 } else {
-                    standing.available()
+                    standing.refresh()
                     val session = PhoneLinkSession(SystemClock::elapsedRealtime, control::phoneLinkWork,
                         control::endPhoneLink, standing.grant, control::phoneLinkMayRenew)
                     current = session
