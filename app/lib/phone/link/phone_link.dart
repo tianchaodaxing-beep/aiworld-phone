@@ -95,6 +95,7 @@ class PhoneLink extends ChangeNotifier {
   Future<String>? _makingKey;
   Future<void> Function(String, String, bool Function())? update;
   bool standingGranted = false;
+  bool standingNoExpiry = true;
   String Function(PhoneLinkStatus)? label;
   int _generation = 0;
   int _attempt = 0;
@@ -136,7 +137,7 @@ class PhoneLink extends ChangeNotifier {
   Future<Object?> _event(MethodCall event) async {
     if (_disposed) return null;
     if (event.method == 'standingChanged') {
-      _setStanding(event.arguments == true);
+      _applyStandingStatus(event.arguments);
       return null;
     }
     if (!config.enabled) return null;
@@ -464,7 +465,7 @@ class PhoneLink extends ChangeNotifier {
   Future<bool> nativeLive(String session, String task) async =>
       await _native.invokeMethod<bool>('live', {'id': session, 'task': task}) == true;
 
-  Future<void> loadStandingGrant() async => _setStanding(await _native.invokeMethod<bool>('standingStatus') == true);
+  Future<void> loadStandingGrant() async => _applyStandingStatus(await _native.invokeMethod<Object?>('standingStatus'));
 
   Future<void> setStandingGrant(bool enabled) async {
     final accepted = await _native.invokeMethod<bool>(enabled ? 'standingConfirm' : 'standingRevoke');
@@ -482,9 +483,18 @@ class PhoneLink extends ChangeNotifier {
     await _native.invokeMethod<bool>('confirmLinkAppScope');
   }
 
-  void _setStanding(bool value) {
-    if (_disposed || standingGranted == value) return;
+  void _applyStandingStatus(Object? raw) {
+    if (raw case final Map<Object?, Object?> map) {
+      _setStanding(map['active'] == true, noExpiry: map['noExpiry'] != false);
+    } else {
+      _setStanding(raw == true);
+    }
+  }
+
+  void _setStanding(bool value, {bool noExpiry = true}) {
+    if (_disposed || (standingGranted == value && standingNoExpiry == noExpiry)) return;
     standingGranted = value;
+    standingNoExpiry = noExpiry;
     notifyListeners();
   }
 

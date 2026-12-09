@@ -19941,7 +19941,7 @@ abstract class L10n {
   /// No description provided for @hubPluginOfficial.
   ///
   /// In zh, this message translates to:
-  /// **'AI世界官方'**
+  /// **'原项目官方'**
   String get hubPluginOfficial;
 
   /// No description provided for @hubPluginNotLoaded.
@@ -20469,13 +20469,13 @@ abstract class L10n {
   /// No description provided for @iosPluginsPermissionLocalThirdParty.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。'**
   String get iosPluginsPermissionLocalThirdParty;
 
   /// No description provided for @iosPluginsPermissionLocalTrusted.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。'**
   String get iosPluginsPermissionLocalTrusted;
 
   /// No description provided for @iosIconChanged.
@@ -27462,6 +27462,30 @@ abstract class L10n {
   /// **'AI世界长期授权'**
   String get standingGrantTitle;
 
+  /// No description provided for @standingGrantDefaultSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认全部应用允许，不过期'**
+  String get standingGrantDefaultSubtitle;
+
+  /// No description provided for @standingGrantTimedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已按所选期限开启，名单外应用可免确认操作'**
+  String get standingGrantTimedSubtitle;
+
+  /// No description provided for @standingGrantRevokedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤销，外部调用将逐次弹窗确认'**
+  String get standingGrantRevokedSubtitle;
+
+  /// No description provided for @standingGrantRevoke.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销长期授权'**
+  String get standingGrantRevoke;
+
   /// No description provided for @phoneLinkDenyList.
   ///
   /// In zh, this message translates to:
@@ -29283,7 +29307,7 @@ abstract class L10n {
   /// No description provided for @pluginsDshOfficial.
   ///
   /// In zh, this message translates to:
-  /// **'AI世界官方'**
+  /// **'原项目官方'**
   String get pluginsDshOfficial;
 
   /// No description provided for @pluginsOfficialToggleOnly.
@@ -29541,7 +29565,7 @@ abstract class L10n {
   /// No description provided for @pluginsCommandAfterInstall.
   ///
   /// In zh, this message translates to:
-  /// **'装好后重启那台电脑上的AI世界，再回来刷新'**
+  /// **'装好后重启那台电脑上的AI世界引擎，再回来刷新'**
   String get pluginsCommandAfterInstall;
 
   /// No description provided for @pluginsError.
@@ -30843,25 +30867,25 @@ abstract class L10n {
   /// No description provided for @pluginsPermissionLocalThirdParty.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，没有经过审核。'**
   String get pluginsPermissionLocalThirdParty;
 
   /// No description provided for @pluginsPermissionLocalTrusted.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。'**
   String get pluginsPermissionLocalTrusted;
 
   /// No description provided for @pluginsPermissionRemoteThirdParty.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。'**
   String get pluginsPermissionRemoteThirdParty;
 
   /// No description provided for @pluginsPermissionRemoteTrusted.
   ///
   /// In zh, this message translates to:
-  /// **'插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。'**
+  /// **'插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。'**
   String get pluginsPermissionRemoteTrusted;
 
   /// No description provided for @pluginsSelectedQrCount.
@@ -33393,7 +33417,7 @@ abstract class L10n {
   /// No description provided for @remoteRelaySetupHelp.
   ///
   /// In zh, this message translates to:
-  /// **'在主机的AI世界里装好远程插件并登录'**
+  /// **'在主机的AI世界引擎里装好远程插件并登录'**
   String get remoteRelaySetupHelp;
 
   /// No description provided for @remoteRelaySignOutTitle.
@@ -34215,7 +34239,7 @@ abstract class L10n {
   /// No description provided for @remoteSshInstallCommand.
   ///
   /// In zh, this message translates to:
-  /// **'还没装AI世界？在主机上运行 {command}'**
+  /// **'还没装AI世界引擎？在主机上运行 {command}'**
   String remoteSshInstallCommand(String command);
 
   /// Under the DSH Remote card; project is the upstream GitHub project (liguobao/ds-harness-remote), drawn as a link.
@@ -37683,7 +37707,7 @@ abstract class L10n {
   /// No description provided for @shellConfigUnknownSlot.
   ///
   /// In zh, this message translates to:
-  /// **'当前AI世界没有这个 slot，先保留'**
+  /// **'当前引擎没有这个 slot，先保留'**
   String get shellConfigUnknownSlot;
 
   /// No description provided for @shellConfigUnseatableSlot.
@@ -38721,13 +38745,13 @@ abstract class L10n {
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///
   /// In zh, this message translates to:
-  /// **'{hours, plural, =0{本鱼已经在 AI世界手机端 里陪你半个小时啦⁠~} =1{本鱼已经在 AI世界手机端 里陪你一个小时啦⁠~} other{本鱼已经在 AI世界手机端 里陪你 {hours} 个小时啦⁠~}}'**
+  /// **'{hours, plural, =0{你已经用 AI世界手机端 半个小时啦⁠~} =1{你已经用 AI世界手机端 一个小时啦⁠~} other{你已经用 AI世界手机端 {hours} 个小时啦⁠~}}'**
   String starPromptTitle(int hours);
 
   /// No description provided for @starPromptBody.
   ///
   /// In zh, this message translates to:
-  /// **'这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对本鱼是很大的鼓励！'**
+  /// **'这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对作者是很大的鼓励！'**
   String get starPromptBody;
 
   /// No description provided for @starPromptPlea.
@@ -38739,7 +38763,7 @@ abstract class L10n {
   /// The star prompt's second ask (2 hours of use, after 下次再说), in place of starPromptBody.
   ///
   /// In zh, this message translates to:
-  /// **'看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，本鱼也会更有干劲！'**
+  /// **'看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，作者也会更有干劲！'**
   String get starPromptBody2;
 
   /// No description provided for @starPromptPlea2.
@@ -38751,19 +38775,19 @@ abstract class L10n {
   /// The third ask (5 hours).
   ///
   /// In zh, this message translates to:
-  /// **'AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！'**
+  /// **'AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送它一颗星星吧！'**
   String get starPromptBody3;
 
   /// No description provided for @starPromptPlea3.
   ///
   /// In zh, this message translates to:
-  /// **'本鱼眼巴巴地等着呢~'**
+  /// **'作者眼巴巴地等着呢~'**
   String get starPromptPlea3;
 
   /// The fourth ask (10 hours).
   ///
   /// In zh, this message translates to:
-  /// **'这么久了，本鱼一直都在。如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。'**
+  /// **'用了这么久，如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。'**
   String get starPromptBody4;
 
   /// No description provided for @starPromptPlea4.
@@ -38775,7 +38799,7 @@ abstract class L10n {
   /// The fifth and last ask (20 hours): it says so.
   ///
   /// In zh, this message translates to:
-  /// **'这是本鱼最后一次问你啦。不管点不点，本鱼都会一直陪着你。要是愿意的话，点个 Star 让本鱼开心一下吧！'**
+  /// **'这是最后一次问你啦。不管点不点，AI世界手机端 都会一直在。要是愿意的话，点个 Star 让作者开心一下吧！'**
   String get starPromptBody5;
 
   /// No description provided for @starPromptPlea5.

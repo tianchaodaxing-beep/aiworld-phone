@@ -10737,7 +10737,7 @@ class L10nZh extends L10n {
   String get hubPluginRetryInstall => '重试安装';
 
   @override
-  String get hubPluginOfficial => 'AI世界官方';
+  String get hubPluginOfficial => '原项目官方';
 
   @override
   String get hubPluginNotLoaded => '没有正常加载';
@@ -11045,10 +11045,10 @@ class L10nZh extends L10n {
   String get iosVoiceAllowSystem => '请在系统设置里允许语音识别';
 
   @override
-  String get iosPluginsPermissionLocalThirdParty => '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。';
+  String get iosPluginsPermissionLocalThirdParty => '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。';
 
   @override
-  String get iosPluginsPermissionLocalTrusted => '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。';
+  String get iosPluginsPermissionLocalTrusted => '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。';
 
   @override
   String get iosIconChanged => '桌面图标已更换';
@@ -12725,15 +12725,13 @@ class L10nZh extends L10n {
   String get pcGuideRelayTitle => '第一步：填好中转';
 
   @override
-  String get pcGuideRelayBody =>
-      '在 设置 › 手机操控 › 连接 AI世界 里填中转的主机、用户名和主机指纹。那一页下面有这台手机的公钥，要请电脑那边的管理员把它登记到中转上。';
+  String get pcGuideRelayBody => '在 设置 › 手机操控 › 连接 AI世界 里填中转的主机、用户名和主机指纹。那一页下面有这台手机的公钥，要请电脑那边的管理员把它登记到中转上。';
 
   @override
   String get pcGuidePairTitle => '第二步：扫码配对';
 
   @override
-  String get pcGuidePairBody =>
-      '中转填好后这里会换成电脑 AI世界。在电脑桌面双击「手机配对」，再点右上角的扫码，对准弹出的二维码。';
+  String get pcGuidePairBody => '中转填好后这里会换成电脑 AI世界。在电脑桌面双击「手机配对」，再点右上角的扫码，对准弹出的二维码。';
 
   @override
   String get pcGuideOpenRelay => '去填中转';
@@ -14841,6 +14839,18 @@ class L10nZh extends L10n {
   String get standingGrantTitle => 'AI世界长期授权';
 
   @override
+  String get standingGrantDefaultSubtitle => '默认全部应用允许，不过期';
+
+  @override
+  String get standingGrantTimedSubtitle => '已按所选期限开启，名单外应用可免确认操作';
+
+  @override
+  String get standingGrantRevokedSubtitle => '已撤销，外部调用将逐次弹窗确认';
+
+  @override
+  String get standingGrantRevoke => '撤销长期授权';
+
+  @override
   String get phoneLinkDenyList => '不碰名单';
 
   @override
@@ -15803,7 +15813,7 @@ class L10nZh extends L10n {
   String get pluginsReadingPlugins => '正在读取插件…';
 
   @override
-  String get pluginsDshOfficial => 'AI世界官方';
+  String get pluginsDshOfficial => '原项目官方';
 
   @override
   String get pluginsOfficialToggleOnly => '官方组件只能开关，不能卸载；对这台主机上的所有对话生效';
@@ -15960,7 +15970,7 @@ class L10nZh extends L10n {
   String get pluginsThatComputer => '那台电脑';
 
   @override
-  String get pluginsCommandAfterInstall => '装好后重启那台电脑上的AI世界，再回来刷新';
+  String get pluginsCommandAfterInstall => '装好后重启那台电脑上的AI世界引擎，再回来刷新';
 
   @override
   String get pluginsError => '出错';
@@ -16690,16 +16700,16 @@ class L10nZh extends L10n {
 
   @override
   String get pluginsPermissionLocalThirdParty =>
-      '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。';
+      '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。由第三方提供，没有经过审核。';
 
   @override
-  String get pluginsPermissionLocalTrusted => '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。';
+  String get pluginsPermissionLocalTrusted => '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key 和已授权的手机存储，不受工作区沙箱限制。只装你信任的插件。';
 
   @override
-  String get pluginsPermissionRemoteThirdParty => '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，AI世界官方未审核。';
+  String get pluginsPermissionRemoteThirdParty => '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。由第三方提供，没有经过审核。';
 
   @override
-  String get pluginsPermissionRemoteTrusted => '插件以AI世界的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。';
+  String get pluginsPermissionRemoteTrusted => '插件以AI世界引擎的权限运行：能读写文件、执行命令、读取 API Key，不受工作区沙箱限制。只装你信任的插件。';
 
   @override
   String pluginsSelectedQrCount(int count) {
@@ -18158,7 +18168,7 @@ class L10nZh extends L10n {
   String get remoteNoHosts => '还没有主机';
 
   @override
-  String get remoteRelaySetupHelp => '在主机的AI世界里装好远程插件并登录';
+  String get remoteRelaySetupHelp => '在主机的AI世界引擎里装好远程插件并登录';
 
   @override
   String get remoteRelaySignOutTitle => '退出AI世界远程？';
@@ -18618,7 +18628,7 @@ class L10nZh extends L10n {
 
   @override
   String remoteSshInstallCommand(String command) {
-    return '还没装AI世界？在主机上运行 $command';
+    return '还没装AI世界引擎？在主机上运行 $command';
   }
 
   @override
@@ -20480,7 +20490,7 @@ class L10nZh extends L10n {
   String get shellConfigSlotName => 'slot 名格式不对';
 
   @override
-  String get shellConfigUnknownSlot => '当前AI世界没有这个 slot，先保留';
+  String get shellConfigUnknownSlot => '当前引擎没有这个 slot，先保留';
 
   @override
   String get shellConfigUnseatableSlot => '这个位置不放插件';
@@ -21035,39 +21045,39 @@ class L10nZh extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: '本鱼已经在 AI世界手机端 里陪你 $hours 个小时啦⁠~',
-      one: '本鱼已经在 AI世界手机端 里陪你一个小时啦⁠~',
-      zero: '本鱼已经在 AI世界手机端 里陪你半个小时啦⁠~',
+      other: '你已经用 AI世界手机端 $hours 个小时啦⁠~',
+      one: '你已经用 AI世界手机端 一个小时啦⁠~',
+      zero: '你已经用 AI世界手机端 半个小时啦⁠~',
     );
     return '$_temp0';
   }
 
   @override
-  String get starPromptBody => '这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对本鱼是很大的鼓励！';
+  String get starPromptBody => '这是一个免费开源的项目，如果它让你的移动端体验更好了一点，拜托点个 Star 支持一下，这对作者是很大的鼓励！';
 
   @override
   String get starPromptPlea => '拜托你啦~ 这真的很重要！！';
 
   @override
-  String get starPromptBody2 => '看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，本鱼也会更有干劲！';
+  String get starPromptBody2 => '看来你挺喜欢这里嘛！点个 Star 只要几秒钟，却能让更多人发现 AI世界手机端，作者也会更有干劲！';
 
   @override
   String get starPromptPlea2 => '就差你这一颗星星啦~';
 
   @override
-  String get starPromptBody3 => 'AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送本鱼一颗星星吧！';
+  String get starPromptBody3 => 'AI世界手机端 不收费、没有广告，全靠大家的 Star 让更多人看到。如果它帮到了你，就送它一颗星星吧！';
 
   @override
-  String get starPromptPlea3 => '本鱼眼巴巴地等着呢~';
+  String get starPromptPlea3 => '作者眼巴巴地等着呢~';
 
   @override
-  String get starPromptBody4 => '这么久了，本鱼一直都在。如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。';
+  String get starPromptBody4 => '用了这么久，如果 AI世界手机端 已经成了你每天都会打开的 App，点个 Star 就是给作者最好的回礼。';
 
   @override
   String get starPromptPlea4 => '求求你啦，就点一下下~';
 
   @override
-  String get starPromptBody5 => '这是本鱼最后一次问你啦。不管点不点，本鱼都会一直陪着你。要是愿意的话，点个 Star 让本鱼开心一下吧！';
+  String get starPromptBody5 => '这是最后一次问你啦。不管点不点，AI世界手机端 都会一直在。要是愿意的话，点个 Star 让作者开心一下吧！';
 
   @override
   String get starPromptPlea5 => '最后一次，拜托啦！';

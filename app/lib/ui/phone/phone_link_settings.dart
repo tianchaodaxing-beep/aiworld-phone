@@ -35,7 +35,12 @@ class _PhoneLinkHostState extends ConsumerState<PhoneLinkHost> {
     _link = ref.read(phoneLinkProvider);
     _link.update = _update;
     _link.label = _label;
-    _lifecycle = AppLifecycleListener(onResume: _link.refreshNotification);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _link.refreshNotification();
+        unawaited(_link.loadStandingGrant().catchError((Object _) {}));
+      },
+    );
     unawaited(_link.start());
   }
 
@@ -224,9 +229,24 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                   ),
                   SwitchListTile(
                     title: Text(l10n.standingGrantTitle),
+                    subtitle: Text(
+                      !_link.standingGranted
+                          ? l10n.standingGrantRevokedSubtitle
+                          : _link.standingNoExpiry
+                          ? l10n.standingGrantDefaultSubtitle
+                          : l10n.standingGrantTimedSubtitle,
+                    ),
                     value: _link.standingGranted,
                     onChanged: _busy ? null : (enabled) => unawaited(_action(() => _link.setStandingGrant(enabled))),
                   ),
+                  if (_link.standingGranted)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : () => unawaited(_action(() => _link.setStandingGrant(false))),
+                        child: Text(l10n.standingGrantRevoke),
+                      ),
+                    ),
                   ListTile(
                     title: Text(l10n.phoneLinkDenyList),
                     trailing: const Icon(AppIcons.disclosure),

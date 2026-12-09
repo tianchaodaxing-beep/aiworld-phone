@@ -112,3 +112,41 @@ the `phase10/open-from-window` branch.
 No server code, credential handling, package name, signing, update address or
 key, relay address, standing grant, pairing token or phone-control safe list
 changed in this phase.
+
+## Phase 11: default all-app access on the Hong Kong phone link (AGPL-3.0 section 5(a) notice)
+
+This phase (2026-12-09) makes the Hong Kong SSH phone link default to all-app
+long-term authorization with no expiry so authenticated external calls run
+without per-task prompts or pulling the app to the foreground. The source files
+carry the changes in git history on the `phase11/default-allow` branch.
+
+- Standing grant (`app/android/.../phone/StandingGrant.kt`,
+  `StandingGrantDevice.kt`, `PhoneLinkPlugin.kt`): a fresh install or upgrade
+  with no saved grant or revocation record starts with a non-expiring standing
+  grant (`expiresAt = Long.MAX_VALUE`). Revoking from the ongoing notification,
+  settings, or phone stop button persists an explicit owner revocation
+  (`revoked = true`) so the grant never auto-enables again until re-enabled in
+  settings. Existing timed grants, pause state, and legacy revocation records
+  (`expires = 0`) from older versions are preserved on upgrade. The notification
+  channel is created automatically when checking notification availability, and
+  disabled notifications hide the active grant without persisting an owner
+  revocation.
+- Link app scope (`app/android/.../phone/SafetyGate.kt`, `PhoneControl.kt`):
+  `PhonePolicies.linkScopeConfirmed` defaults to `true` with an empty personal
+  deny list for the Hong Kong phone link only. Legacy stored policies without a
+  Phase 11 scope version upgrade to the open link scope while keeping any saved
+  personal deny list; Phase 11 closures (`linkScopeVersion = 2`) stay closed.
+  The on-device local engine's authorization rules are unchanged.
+- UI, localization and guide (`app/lib/phone/link/phone_link.dart`,
+  `app/lib/ui/phone/phone_link_settings.dart`, `app/lib/l10n/`,
+  `app/android/.../res/values*/standing_grant_strings.xml`,
+  `docs/guide/{zh,en}/04-phone-control.md`, `04a-standing-grant.md`, and the
+  synced `app/assets/skills/dsh-go-guide/` files): settings and the ongoing
+  notification show "默认全部应用允许，不过期" / "All apps allowed by default,
+  no expiry" with an immediate revoke action, and the Chinese and English guides
+  describe the new default and revocation steps.
+
+No server code, pairing token handshake, SSH host fingerprint pinning, loopback
+binding, `SafetyRules.FIXED_DENY_PACKAGES`, password/code field refusal,
+sensitive-word confirmation, package name, signing, update address or key, or
+local-engine authorization logic changed in this phase.

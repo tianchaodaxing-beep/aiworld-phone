@@ -21,7 +21,7 @@ class L10nEn extends L10n {
 
   @override
   String get a11yRestoreNotice =>
-      'Once authorized, accessibility will be turned back on if disabled in system settings. To stop phone control, turn it off in AIWorld Phone.';
+      'Once authorized, accessibility will be turned back on if disabled in system settings. To stop phone control, turn it off in AI世界手机端.';
 
   @override
   String get a11yRestoreForceStop => 'After a force stop, reopen AIWorld Phone to restore the service.';
@@ -10768,7 +10768,7 @@ class L10nEn extends L10n {
 
   @override
   String get harmonyNotificationSettingsFailed =>
-      'Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → AIWorld Phone.';
+      'Couldn’t open system settings. Turn on notifications in Settings → Notifications & status bar → AI世界手机端.';
 
   @override
   String get harmonySearchUnavailable => 'This isn\'t available in this version';
@@ -11349,7 +11349,7 @@ class L10nEn extends L10n {
   String get hubPluginRetryInstall => 'Retry install';
 
   @override
-  String get hubPluginOfficial => 'Official AIWorld';
+  String get hubPluginOfficial => 'Upstream official';
 
   @override
   String get hubPluginNotLoaded => 'Couldn’t load';
@@ -11557,8 +11557,7 @@ class L10nEn extends L10n {
       'Opens the PC\'s own AIWorld to read its conversations and send commands, via the Hong Kong SSH host';
 
   @override
-  String get hubInterfacePhoneBackup =>
-      'This phone\'s own interface (fallback)';
+  String get hubInterfacePhoneBackup => 'This phone\'s own interface (fallback)';
 
   @override
   String get hubInterfaceOpenWeb => 'Open the web app';
@@ -11697,11 +11696,11 @@ class L10nEn extends L10n {
 
   @override
   String get iosPluginsPermissionLocalThirdParty =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed by AIWorld.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed.';
 
   @override
   String get iosPluginsPermissionLocalTrusted =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
 
   @override
   String get iosIconChanged => 'Icon changed';
@@ -12154,7 +12153,7 @@ class L10nEn extends L10n {
 
   @override
   String get iconShortcutNote =>
-      'Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens AIWorld Phone. Some home screens put a small badge on its corner.';
+      'Android doesn’t let an app use any picture as its icon, so this adds a separate shortcut that opens AI世界手机端. Some home screens put a small badge on its corner.';
 
   @override
   String get iconShortcutAdded => 'Added to your home screen';
@@ -12163,7 +12162,8 @@ class L10nEn extends L10n {
   String get iconShortcutConfirm => 'Confirm in the dialog that appears';
 
   @override
-  String get iconShortcutNoDialog => 'No dialog? Allow AIWorld Phone to create home screen shortcuts in system settings.';
+  String get iconShortcutNoDialog =>
+      'No dialog? Allow AIWorld Phone to create home screen shortcuts in system settings.';
 
   @override
   String get iconShortcutSettings => 'Settings';
@@ -12645,7 +12645,8 @@ class L10nEn extends L10n {
   String get marketFlagNotAdapted => 'Not made for AIWorld Phone';
 
   @override
-  String get marketFlagNotAdaptedBody => 'Declares no AIWorld Phone native protocol, so it has no native screens in the app';
+  String get marketFlagNotAdaptedBody =>
+      'Declares no AIWorld Phone native protocol, so it has no native screens in the app';
 
   @override
   String get marketFlagOtherBody => 'Another trait the automatic checks reported';
@@ -13363,8 +13364,7 @@ class L10nEn extends L10n {
   String get pcViewTitle => 'PC conversations';
 
   @override
-  String get pcViewEntryHint =>
-      'See and message the PC\'s AIWorld threads from this phone';
+  String get pcViewEntryHint => 'See and message the PC\'s AIWorld threads from this phone';
 
   @override
   String get pcViewScan => 'Scan to pair';
@@ -13382,8 +13382,7 @@ class L10nEn extends L10n {
   String get pcViewReady => 'Connected to the PC';
 
   @override
-  String get pcViewUnreachable =>
-      'The PC is off or AIWorld isn\'t running there; it reconnects once the PC is back';
+  String get pcViewUnreachable => 'The PC is off or AIWorld isn\'t running there; it reconnects once the PC is back';
 
   @override
   String get pcViewRetrying =>
@@ -13397,8 +13396,7 @@ class L10nEn extends L10n {
       'First fill in the address, user and host fingerprint under Connect to AIWorld via Hong Kong SSH';
 
   @override
-  String get pcViewFingerprint =>
-      'The Hong Kong SSH host\'s fingerprint does not match; stopped';
+  String get pcViewFingerprint => 'The Hong Kong SSH host\'s fingerprint does not match; stopped';
 
   @override
   String get pcViewRefused =>
@@ -13411,12 +13409,10 @@ class L10nEn extends L10n {
   String get pcViewBadCode => 'This is not an AIWorld pairing code';
 
   @override
-  String get pcViewCameraFailed =>
-      'The camera is unavailable; allow camera access for this app in system settings';
+  String get pcViewCameraFailed => 'The camera is unavailable; allow camera access for this app in system settings';
 
   @override
-  String get pcViewNeedsPairing =>
-      'Pair again: double-click Phone pairing on the PC desktop, then tap Scan';
+  String get pcViewNeedsPairing => 'Pair again: double-click Phone pairing on the PC desktop, then tap Scan';
 
   @override
   String get pcViewStepRelay => 'Connecting to the Hong Kong SSH host';
@@ -13428,12 +13424,10 @@ class L10nEn extends L10n {
   String get pcViewSettings => 'App settings';
 
   @override
-  String get pcViewSharedText =>
-      'Shared text copied: long-press the PC AIWorld\'s message box to paste it';
+  String get pcViewSharedText => 'Shared text copied: long-press the PC AIWorld\'s message box to paste it';
 
   @override
-  String get pcViewSharedFiles =>
-      'The PC\'s AIWorld can\'t take files shared from other apps';
+  String get pcViewSharedFiles => 'The PC\'s AIWorld can\'t take files shared from other apps';
 
   @override
   String get pcGuideTitle => 'Connect to the PC\'s AIWorld first';
@@ -14389,8 +14383,7 @@ class L10nEn extends L10n {
   String get phoneDisclosureWhoTitle => 'Who receives it';
 
   @override
-  String get phoneDisclosureWhoBody =>
-      'Your chosen model in the cloud. Bank card and ID numbers are masked first.';
+  String get phoneDisclosureWhoBody => 'Your chosen model in the cloud. Bank card and ID numbers are masked first.';
 
   @override
   String get phoneDisclosureNeverTitle => 'What it won’t do by default';
@@ -14465,7 +14458,7 @@ class L10nEn extends L10n {
       'First try turning on AIWorld Phone in floating window settings. When “Restricted setting” appears, tap “OK”. The option below appears only after this step.';
 
   @override
-  String get phoneRestrictedBackOverlay => 'Return to floating window settings and turn on AIWorld Phone.';
+  String get phoneRestrictedBackOverlay => 'Return to floating window settings and turn on AI世界手机端.';
 
   @override
   String get phoneRestrictedHuaweiOverlay =>
@@ -15676,6 +15669,18 @@ class L10nEn extends L10n {
   String get standingGrantTitle => 'AIWorld long-term authorization';
 
   @override
+  String get standingGrantDefaultSubtitle => 'All apps allowed by default, no expiry';
+
+  @override
+  String get standingGrantTimedSubtitle => 'Active for the selected duration; apps outside blocked lists are allowed';
+
+  @override
+  String get standingGrantRevokedSubtitle => 'Revoked; external calls ask for confirmation';
+
+  @override
+  String get standingGrantRevoke => 'Revoke long-term authorization';
+
+  @override
   String get phoneLinkDenyList => 'Blocked apps';
 
   @override
@@ -16667,7 +16672,7 @@ class L10nEn extends L10n {
   String get pluginsReadingPlugins => 'Reading plugins…';
 
   @override
-  String get pluginsDshOfficial => 'AIWorld official';
+  String get pluginsDshOfficial => 'Upstream official';
 
   @override
   String get pluginsOfficialToggleOnly =>
@@ -16832,7 +16837,8 @@ class L10nEn extends L10n {
   String get pluginsThatComputer => 'That computer';
 
   @override
-  String get pluginsCommandAfterInstall => 'After installing, restart AIWorld on that computer, then refresh here';
+  String get pluginsCommandAfterInstall =>
+      'After installing, restart the AIWorld engine on that computer, then refresh here';
 
   @override
   String get pluginsError => 'Error';
@@ -17591,19 +17597,19 @@ class L10nEn extends L10n {
 
   @override
   String get pluginsPermissionLocalThirdParty =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys and phone storage you’ve granted access to. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed by AIWorld.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys and phone storage you’ve granted access to. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed.';
 
   @override
   String get pluginsPermissionLocalTrusted =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys and phone storage you’ve granted access to. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys and phone storage you’ve granted access to. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
 
   @override
   String get pluginsPermissionRemoteThirdParty =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed by AIWorld.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Provided by a third party and not reviewed.';
 
   @override
   String get pluginsPermissionRemoteTrusted =>
-      'Plugins run with AIWorld’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
+      'Plugins run with the AIWorld engine’s permissions: they can read and write files, run commands, and read API keys. They aren’t restricted by the workspace sandbox. Only install plugins you trust.';
 
   @override
   String pluginsSelectedQrCount(int count) {
@@ -19125,7 +19131,7 @@ class L10nEn extends L10n {
   String get remoteNoHosts => 'No hosts yet';
 
   @override
-  String get remoteRelaySetupHelp => 'Install the remote plugin in the host’s AIWorld and sign in';
+  String get remoteRelaySetupHelp => 'Install the remote plugin in the host’s AIWorld engine and sign in';
 
   @override
   String get remoteRelaySignOutTitle => 'Sign out of AIWorld Remote?';
@@ -19643,7 +19649,7 @@ class L10nEn extends L10n {
 
   @override
   String remoteSshInstallCommand(String command) {
-    return 'AIWorld not installed? Run $command on the host.';
+    return 'AIWorld engine not installed? Run $command on the host.';
   }
 
   @override
@@ -19817,7 +19823,7 @@ class L10nEn extends L10n {
 
   @override
   String get remotePairNeedsDeepSeekBody =>
-      'Pairing needs the DeepSeek account signed in on AIWorld Phone. Only its account ID goes along, to label this phone; no password, cookie or token.';
+      'Pairing needs the DeepSeek account signed in on AI世界手机端. Only its account ID goes along, to label this phone; no password, cookie or token.';
 
   @override
   String get remotePairScanHint => 'Point the camera at the pairing code the Remote plugin shows on your computer';
@@ -21648,7 +21654,7 @@ class L10nEn extends L10n {
   String get shellConfigSlotName => 'Invalid slot name format';
 
   @override
-  String get shellConfigUnknownSlot => 'This slot isn’t in AIWorld yet, kept for later';
+  String get shellConfigUnknownSlot => 'This slot isn’t in the AIWorld engine yet, kept for later';
 
   @override
   String get shellConfigUnseatableSlot => 'Plugins aren’t supported here';
@@ -22244,9 +22250,9 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'I’ve kept you company in AIWorld Phone for $hours hours now~',
-      one: 'I’ve kept you company in AIWorld Phone for an hour now~',
-      zero: 'I’ve kept you company in AIWorld Phone for half an hour now~',
+      other: 'You’ve been using AIWorld Phone for $hours hours now~',
+      one: 'You’ve been using AIWorld Phone for an hour now~',
+      zero: 'You’ve been using AIWorld Phone for half an hour now~',
     );
     return '$_temp0';
   }
@@ -22274,14 +22280,14 @@ class L10nEn extends L10n {
 
   @override
   String get starPromptBody4 =>
-      'I’ve been here all along. If AIWorld Phone is something you open every day now, a Star is the best thank-you its author could get.';
+      'If AIWorld Phone is something you open every day now, a Star is the best thank-you its author could get.';
 
   @override
   String get starPromptPlea4 => 'Pretty please, just one tap~';
 
   @override
   String get starPromptBody5 =>
-      'This is the last time I’ll ask. Star or not, I’ll keep you company all the same. But if you’d like, a Star would make us very happy!';
+      'This is the last time we’ll ask. Star or not, AIWorld Phone stays right here. But if you’d like, a Star would make us very happy!';
 
   @override
   String get starPromptPlea5 => 'Last time, pretty please!';
@@ -23685,7 +23691,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemActionsOnScreenBody =>
-      'The system doesn\'t let background apps do these. After the AI opens another app, it can\'t go on until you\'re back in AIWorld Phone.';
+      'The system doesn\'t let background apps do these. After the AI opens another app, it can\'t go on until you\'re back in AI世界手机端.';
 
   @override
   String get systemActionsCanTitle => 'What it can do';
@@ -28168,7 +28174,7 @@ class L10nEn extends L10n {
   String get usageNoticeBody => 'No chats or personal info.\nTurn off anytime.';
 
   @override
-  String get usageUpgradeNotice => 'New: anonymous usage stats, to help improve AIWorld Phone.\nNo chats or personal info.';
+  String get usageUpgradeNotice => 'New: anonymous usage stats, to help improve AI世界手机端.\nNo chats or personal info.';
 
   @override
   String get usageV4Welcome => 'Daily usage and token counts. No chats. Turn off anytime.';
