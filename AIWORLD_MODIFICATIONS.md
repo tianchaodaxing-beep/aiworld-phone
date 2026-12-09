@@ -175,3 +175,19 @@ No server code, pairing token handshake, SSH host fingerprint pinning, loopback
 binding, `SafetyRules.FIXED_DENY_PACKAGES`, password/code field refusal,
 sensitive-word confirmation, package name, signing, update address or key, or
 local-engine authorization logic changed in this phase.
+
+## Release build: retained Ubuntu packages (2026-12-10)
+
+- `.github/workflows/release.yml`: before `runtime/build-runtime.sh`, a step
+  seeds `runtime/.cache/ubuntu/debs/` with the packages pinned in
+  `runtime/locks/ubuntu-noble-arm64.json`, read from the
+  `runtime-inputs-noble` prerelease of this repository, where each file is
+  named `sha256-<hash>`. Each seeded file is checked against the lock's sha256
+  before it is kept, and `build-runtime.sh` checks it again before use. A file
+  missing from the store falls back to the normal mirror and Launchpad path.
+  The v1.4.7 tag build failed three times because 18 of the 27 pinned noble
+  packages had left the mirrors and Launchpad answered GitHub runners with
+  502/503.
+
+The lock, the pinned hashes, `build-runtime.sh`, the runtime contents and the
+signing and update steps are unchanged.

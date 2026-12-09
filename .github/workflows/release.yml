@@ -69,6 +69,27 @@ jobs:
           install -m 644 "$wrapper/gradle/wrapper/gradle-wrapper.properties" app/android/gradle/wrapper/
           (cd app && flutter pub get --enforce-lockfile)
           printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > app/android/local.properties
+      # Superseded noble packages leave every mirror, and Launchpad, their only other source,
+      # can answer runners with 502/503. Seed the runtime cache from retained copies named by
+      # sha256; build-runtime.sh checks each cached file against the lock again before use.
+      - name: Seed locked Ubuntu packages from the retained store
+        env:
+          STORE: https://github.com/${{ github.repository }}/releases/download/runtime-inputs-noble
+        run: |
+          dest=runtime/.cache/ubuntu/debs
+          mkdir -p "$dest"
+          python3 -I -c 'import json,sys; [print(p["filename"], p["sha256"]) for p in json.load(open(sys.argv[1]))["packages"]]' \
+            runtime/locks/ubuntu-noble-arm64.json |
+          while read -r file sum; do
+            name="$(basename "$file")"
+            if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 -o "$dest/$name.part" "$STORE/sha256-$sum" &&
+               echo "$sum  $dest/$name.part" | sha256sum -c --quiet -; then
+              mv "$dest/$name.part" "$dest/$name"
+            else
+              rm -f "$dest/$name.part"
+              echo "::warning::no retained copy of $name; the runtime build downloads it"
+            fi
+          done
       - name: Build the bundled Android runtime
         run: bash runtime/build-runtime.sh arm64-v8a
       - name: Install the NDK for the bundled launcher
