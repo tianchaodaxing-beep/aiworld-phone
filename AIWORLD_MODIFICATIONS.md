@@ -188,6 +188,15 @@ local-engine authorization logic changed in this phase.
   The v1.4.7 tag build failed three times because 18 of the 27 pinned noble
   packages had left the mirrors and Launchpad answered GitHub runners with
   502/503.
+- `runtime/locks/ubuntu-noble-arm64.json`: re-resolved the way
+  `UPDATE_DEB_LOCK=1` does (Ubuntu Base keyring, gpgv-checked InRelease of
+  noble, noble-updates and noble-security, Packages.xz hash, then
+  `rtbuild.py resolve-debs`). Same 27 packages; 19 move to their current noble
+  security or stable updates (ca-certificates, git, git-man, libbrotli1,
+  libexpat1, the four krb5 libraries, libnghttp2-14, the perl packages,
+  libsasl2, libssh-4, openssl, tzdata). The amd64 lock is unchanged.
+  `runtimeVersion` changes with it, so an installed phone replaces only the
+  app-owned engine paths on upgrade; its Linux system and home are kept.
 
-The lock, the pinned hashes, `build-runtime.sh`, the runtime contents and the
-signing and update steps are unchanged.
+`build-runtime.sh`, the signing and update steps, and the update address and
+key are unchanged.
