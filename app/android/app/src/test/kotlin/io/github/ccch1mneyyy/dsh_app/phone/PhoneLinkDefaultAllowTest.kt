@@ -120,7 +120,7 @@ class PhoneLinkDefaultAllowTest {
                 val app = (plan.target as SystemTarget.Known).app
                 foreground = app.packageName
                 launches.incrementAndGet()
-                return SysResult(true, "opened ${app.label}", appLabel = app.label, target = plan.target)
+                return SysResult(true, "opened ${app.label}", target = plan.target)
             }
             override fun prepareUrl(url: String): Either<String, SystemLaunch> = error("unused")
             override fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Either<String, SystemLaunch> =
