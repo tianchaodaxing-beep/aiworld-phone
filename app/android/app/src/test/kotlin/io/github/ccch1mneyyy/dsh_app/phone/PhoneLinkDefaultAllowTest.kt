@@ -24,7 +24,10 @@ class PhoneLinkDefaultAllowTest {
     private var prefClockFloor = 0L
     private var prefBoot = -1
     private var prefPaused = false
+    private var prefExpired = false
+    private var prefLegacyTimed = false
     private var grantAudit = ""
+    @Volatile private var notificationsOn = true
 
     private fun newGrant() = StandingGrant(
         now::get, uptime::get, boot,
@@ -38,12 +41,17 @@ class PhoneLinkDefaultAllowTest {
                 clockFloor = prefClockFloor,
                 boot = prefBoot,
                 paused = prefPaused,
+                expired = prefExpired,
+                legacyTimed = prefLegacyTimed,
             )
         },
+        // Mirrors StandingGrantDevice.saveState.
         saveState = { state ->
-            val active = state?.takeUnless { it.revoked }
+            val active = state?.takeUnless { it.revoked || it.expired }
             prefHasRevoked = true
             prefRevoked = state == null || state.revoked
+            prefExpired = state?.expired == true && !state.revoked
+            prefLegacyTimed = active?.legacy == true
             prefHasExpires = true
             prefExpires = active?.expiresAt ?: 0L
             prefClockFloor = active?.clockFloor ?: 0L
@@ -54,6 +62,7 @@ class PhoneLinkDefaultAllowTest {
         },
         readAudit = { grantAudit },
         saveAudit = { grantAudit = it; true },
+        canNotify = { notificationsOn },
     )
 
     private var grant = newGrant()
@@ -332,9 +341,16 @@ class PhoneLinkDefaultAllowTest {
         prefPaused = false
         grant = newGrant()
         assertEquals(prefExpires, grant.current()?.expiresAt)
+        // At its deadline the pre-Phase 11 grant returns to the default, not to an owner revocation.
         uptime.addAndGet(StandingGrant.DAY_MS * 7)
-        assertNull(grant.current())
-        assertTrue(prefRevoked)
+        assertEquals(Long.MAX_VALUE, grant.current()?.expiresAt)
+        assertFalse(prefRevoked)
+        assertFalse(prefExpired)
+        assertEquals(Long.MAX_VALUE, prefExpires)
+        val restored = link()
+        assertFalse(restored.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
+        assertEquals(0, prompts.get())
+        restored.close()
 
         // Case 2: Old version had an active paused grant -> stays paused.
         prefHasRevoked = false
@@ -362,6 +378,70 @@ class PhoneLinkDefaultAllowTest {
         assertTrue(revokedLink.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
         assertEquals(1, prompts.get())
         revokedLink.close()
+    }
+
+    @Test fun legacyTimedGrantSurvivesACheckpointAndStillReturnsToDefault() {
+        prefHasExpires = true
+        prefExpires = now.get() + StandingGrant.DAY_MS
+        prefElapsedExpiry = uptime.get() + StandingGrant.DAY_MS
+        prefClockFloor = now.get()
+        prefBoot = boot
+        grant = newGrant()
+        // A later boot rewrites the deadline (and the revoked key) but keeps the legacy mark.
+        boot++
+        uptime.set(0L)
+        grant = newGrant()
+        assertNotNull(grant.current())
+        assertTrue(prefHasRevoked)
+        assertTrue(prefLegacyTimed)
+        grant = newGrant()
+        uptime.addAndGet(StandingGrant.DAY_MS)
+        assertEquals(Long.MAX_VALUE, grant.current()?.expiresAt)
+        assertFalse(prefRevoked)
+    }
+
+    @Test fun settingsTimedGrantExpiresAsExpiredAndExternalCallsPromptUntilReenabled() {
+        assertTrue(grant.revoke())
+        assertTrue(grant.confirmLocally(7))
+        uptime.addAndGet(StandingGrant.DAY_MS * 7)
+        assertNull(grant.current())
+        assertTrue(prefExpired)
+        assertFalse(prefRevoked)
+
+        boot++
+        uptime.set(0L)
+        grant = newGrant()
+        assertNull(grant.current())
+        assertTrue(grant.status().expired)
+        assertFalse(grant.status().revoked)
+
+        confirmDecision = { Decision.DENY }
+        val link = link()
+        assertTrue(link.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
+        assertEquals(1, prompts.get())
+        assertEquals(0, launches.get())
+        link.close()
+    }
+
+    @Test fun notificationsOffMakesExternalCallsAskEveryTimeInsteadOfRunningSilently() {
+        notificationsOn = false
+        grant = newGrant()
+        assertNull(grant.current())
+        assertTrue(grant.status().notificationsOff)
+
+        confirmDecision = { Decision.DENY }
+        repeat(2) {
+            val link = link()
+            assertTrue(link.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
+            link.close()
+        }
+        assertEquals(2, prompts.get())
+        assertEquals(0, launches.get())
+
+        // Nothing was revoked: turning notifications on restores default access.
+        notificationsOn = true
+        assertFalse(prefRevoked)
+        assertEquals(Long.MAX_VALUE, grant.current()?.expiresAt)
     }
 
     @Test fun localEngineAuthorizationRemainsUnchangedByLinkDefaultAllow() {

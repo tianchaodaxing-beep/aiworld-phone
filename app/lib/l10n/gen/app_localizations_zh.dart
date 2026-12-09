@@ -14842,10 +14842,27 @@ class L10nZh extends L10n {
   String get standingGrantDefaultSubtitle => '默认全部应用允许，不过期';
 
   @override
-  String get standingGrantTimedSubtitle => '已按所选期限开启，名单外应用可免确认操作';
+  String standingGrantTimedUntil(String time) {
+    return '已开启，$time 到期';
+  }
 
   @override
   String get standingGrantRevokedSubtitle => '已撤销，外部调用将逐次弹窗确认';
+
+  @override
+  String get standingGrantExpiredSubtitle => '已到期，外部调用将逐次弹窗确认';
+
+  @override
+  String get standingGrantPausedSubtitle => '手机链路已暂停';
+
+  @override
+  String get standingGrantResume => '恢复';
+
+  @override
+  String get standingGrantNotificationsOffSubtitle => '通知没开，默认授权不生效，外部操作会逐次弹窗';
+
+  @override
+  String get standingGrantEnableNotifications => '去开启通知';
 
   @override
   String get standingGrantRevoke => '撤销长期授权';

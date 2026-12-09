@@ -45,12 +45,16 @@ internal class StandingGrantDevice private constructor(private val app: Context)
                 clockFloor = preferences.getLong("clockFloor", 0),
                 boot = preferences.getInt("expiryBoot", -1),
                 paused = preferences.getBoolean("paused", false),
+                expired = preferences.getBoolean("expired", false),
+                legacyTimed = preferences.getBoolean("legacyTimed", false),
             )
         },
         saveState = { state ->
-            val active = state?.takeUnless { it.revoked }
+            val active = state?.takeUnless { it.revoked || it.expired }
             preferences.edit()
                 .putBoolean("revoked", state == null || state.revoked)
+                .putBoolean("expired", state?.expired == true && !state.revoked)
+                .putBoolean("legacyTimed", active?.legacy == true)
                 .putLong("expires", active?.expiresAt ?: 0)
                 .putLong("clockFloor", active?.clockFloor ?: 0)
                 .putLong("elapsedExpiry", active?.elapsedExpiry ?: 0)
@@ -210,6 +214,8 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 
     fun revoke(): Boolean = grant.revoke()
 
+    fun dismissed(deadline: Long): Boolean = grant.dismissed(deadline)
+
     fun revokeOnUserStop() {
         if (grant.current() != null) grant.revoke()
     }
@@ -233,6 +239,16 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 
     fun noExpiry(): Boolean = activeLease()?.expiresAt == Long.MAX_VALUE
 
+    /** `active` and `noExpiry` keep their earlier meaning; the rest lets settings tell the states apart. */
+    fun statusMap(): Map<String, Any> {
+        val status = grant.status()
+        return mapOf(
+            "active" to status.active, "noExpiry" to status.noExpiry, "paused" to status.paused,
+            "notificationsOff" to status.notificationsOff, "revoked" to status.revoked,
+            "expired" to status.expired, "expiresAt" to status.expiresAt,
+        )
+    }
+
     fun refresh() {
         grant.publishStatus(canNotify(), ::updateNotification) { changed?.invoke(it) }
     }
@@ -252,7 +268,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
             .setContentTitle(s(R.string.standing_grant_active))
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setDeleteIntent(action(REVOKE, 0))
+            .setDeleteIntent(dismissIntent(active))
             .addAction(Notification.Action.Builder(null, s(R.string.standing_grant_revoke), action(REVOKE, 0)).build())
         if (paused) {
             val resume = Notification.Action.Builder(null, s(R.string.standing_grant_resume), action(RESUME, 2))
@@ -287,6 +303,15 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         app, request, Intent(app, StandingGrantReceiver::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /** Swiping the notification away still revokes; the system's removal at a timed deadline does not. */
+    private fun dismissIntent(active: StandingGrant.Lease): PendingIntent {
+        val timed = active.expiresAt != Long.MAX_VALUE
+        val intent = Intent(app, StandingGrantReceiver::class.java).setAction(DISMISS)
+            .putExtra(EXTRA_DEADLINE, if (timed) active.elapsedExpiry else Long.MAX_VALUE)
+        return PendingIntent.getBroadcast(app, if (timed) 3 else 4, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
     private fun s(id: Int): String = AppStrings.get(app, id)
 
     companion object {
@@ -295,6 +320,8 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         const val REVOKE = "io.github.aiworld.phone.REVOKE_STANDING_GRANT"
         const val RESUME = "io.github.aiworld.phone.RESUME_STANDING_GRANT"
         private const val EXPIRY = "io.github.aiworld.phone.EXPIRE_STANDING_GRANT"
+        const val DISMISS = "io.github.aiworld.phone.DISMISS_STANDING_GRANT"
+        const val EXTRA_DEADLINE = "deadline"
 
         @Volatile private var instance: StandingGrantDevice? = null
         fun get(context: Context): StandingGrantDevice = instance ?: synchronized(this) {
@@ -309,6 +336,8 @@ class StandingGrantReceiver : BroadcastReceiver() {
         when (intent.action) {
             StandingGrantDevice.REVOKE -> device.revoke()
             StandingGrantDevice.RESUME -> device.resumeFromNotification()
+            StandingGrantDevice.DISMISS ->
+                device.dismissed(intent.getLongExtra(StandingGrantDevice.EXTRA_DEADLINE, Long.MAX_VALUE))
             else -> device.refresh()
         }
     }

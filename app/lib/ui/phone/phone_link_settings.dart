@@ -229,24 +229,19 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                   ),
                   SwitchListTile(
                     title: Text(l10n.standingGrantTitle),
-                    subtitle: Text(
-                      !_link.standingGranted
-                          ? l10n.standingGrantRevokedSubtitle
-                          : _link.standingNoExpiry
-                          ? l10n.standingGrantDefaultSubtitle
-                          : l10n.standingGrantTimedSubtitle,
-                    ),
+                    subtitle: Text(_standingSubtitle(context)),
                     value: _link.standingGranted,
                     onChanged: _busy ? null : (enabled) => unawaited(_action(() => _link.setStandingGrant(enabled))),
                   ),
+                  if (_link.standingView == StandingGrantView.paused)
+                    _standingButton(l10n.standingGrantResume, _link.resumeStandingGrant),
+                  if (_link.standingView == StandingGrantView.notificationsOff)
+                    _standingButton(l10n.standingGrantEnableNotifications, () async {
+                      await _link.requestNotificationPermission(openSettings: true);
+                      await _link.loadStandingGrant();
+                    }),
                   if (_link.standingGranted)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: OutlinedButton(
-                        onPressed: _busy ? null : () => unawaited(_action(() => _link.setStandingGrant(false))),
-                        child: Text(l10n.standingGrantRevoke),
-                      ),
-                    ),
+                    _standingButton(l10n.standingGrantRevoke, () => _link.setStandingGrant(false)),
                   ListTile(
                     title: Text(l10n.phoneLinkDenyList),
                     trailing: const Icon(AppIcons.disclosure),
@@ -307,6 +302,33 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
             ),
     );
   }
+
+  String _standingSubtitle(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (_link.standingView) {
+      StandingGrantView.active when _link.standingNoExpiry => l10n.standingGrantDefaultSubtitle,
+      StandingGrantView.active => l10n.standingGrantTimedUntil(_formatDeadline(context, _link.standingExpiresAt)),
+      StandingGrantView.paused => l10n.standingGrantPausedSubtitle,
+      StandingGrantView.notificationsOff => l10n.standingGrantNotificationsOffSubtitle,
+      StandingGrantView.revoked => l10n.standingGrantRevokedSubtitle,
+      StandingGrantView.expired => l10n.standingGrantExpiredSubtitle,
+    };
+  }
+
+  static String _formatDeadline(BuildContext context, int millis) {
+    final at = DateTime.fromMillisecondsSinceEpoch(millis);
+    final material = MaterialLocalizations.of(context);
+    final time = material.formatTimeOfDay(
+      TimeOfDay.fromDateTime(at),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${material.formatShortDate(at)} $time';
+  }
+
+  Widget _standingButton(String label, Future<void> Function() perform) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: OutlinedButton(onPressed: _busy ? null : () => unawaited(_action(perform)), child: Text(label)),
+  );
 
   Widget _field(TextEditingController controller, String label, {bool number = false}) => Padding(
     padding: const EdgeInsets.only(top: 12),

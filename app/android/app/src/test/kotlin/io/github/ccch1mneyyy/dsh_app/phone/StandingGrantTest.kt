@@ -71,9 +71,25 @@ class StandingGrantTest {
             elapsedExpiry = uptime + StandingGrant.DAY_MS * 7, clockFloor = now, boot = boot, paused = true,
         )
         assertEquals(
-            StandingGrant.Saved(now + StandingGrant.DAY_MS * 7, uptime + StandingGrant.DAY_MS * 7, now, boot, paused = true, revoked = false),
+            StandingGrant.Saved(now + StandingGrant.DAY_MS * 7, uptime + StandingGrant.DAY_MS * 7, now, boot,
+                paused = true, revoked = false, legacy = true),
             legacyTimed,
         )
+        // A Phase 11 timed grant (revoked key present) is not legacy; a persisted legacy mark stays legacy.
+        assertEquals(false, readStandingGrantState(
+            hasRevoked = true, revoked = false, hasExpires = true, expires = now + StandingGrant.DAY_MS,
+            elapsedExpiry = uptime + StandingGrant.DAY_MS, clockFloor = now, boot = boot, paused = false,
+        )?.legacy)
+        assertEquals(true, readStandingGrantState(
+            hasRevoked = true, revoked = false, hasExpires = true, expires = now + StandingGrant.DAY_MS,
+            elapsedExpiry = uptime + StandingGrant.DAY_MS, clockFloor = now, boot = boot, paused = false,
+            legacyTimed = true,
+        )?.legacy)
+        // A Phase 11 expiry stays expired, not revoked.
+        assertEquals(StandingGrant.EXPIRED, readStandingGrantState(
+            hasRevoked = true, revoked = false, hasExpires = true, expires = 0L,
+            elapsedExpiry = 0L, clockFloor = 0L, boot = -1, paused = false, expired = true,
+        ))
         // Phase 11 explicit revocation -> stays revoked even if expires were somehow non-zero.
         assertEquals(StandingGrant.REVOKED, readStandingGrantState(
             hasRevoked = true, revoked = true, hasExpires = true, expires = Long.MAX_VALUE,
@@ -109,7 +125,7 @@ class StandingGrantTest {
         assertNotNull(recreated.current())
         uptime++
         assertNull(recreated.current())
-        assertEquals(StandingGrant.REVOKED, state)
+        assertEquals(StandingGrant.EXPIRED, state)
         now -= StandingGrant.DAY_MS
         assertNull(recreated.current())
         assertNull(store().current())
@@ -131,7 +147,7 @@ class StandingGrantTest {
         assertNotNull(store().current())
         uptime++
         assertNull(store().current())
-        assertEquals(StandingGrant.REVOKED, state)
+        assertEquals(StandingGrant.EXPIRED, state)
     }
 
     @Test fun crossBootWallClockExpiresGrantAndRollbackCannotRestoreIt() {
@@ -171,7 +187,7 @@ class StandingGrantTest {
             render()
             assertFalse(reason, notice)
             assertFalse(reason, setting)
-            assertEquals(StandingGrant.REVOKED, state)
+            assertEquals(reason, if (reason == "expiry") StandingGrant.EXPIRED else StandingGrant.REVOKED, state)
         }
     }
 
@@ -213,6 +229,120 @@ class StandingGrantTest {
             assertNull(grant.current())
             assertNull(store().current())
         }
+    }
+
+    @Test fun legacyTimedGrantReturnsToDefaultAtExpiryAndKeepsAPause() {
+        for (paused in listOf(false, true)) {
+            state = StandingGrant.Saved(now + StandingGrant.DAY_MS, uptime + StandingGrant.DAY_MS, now, boot,
+                paused = paused, revoked = false, legacy = true)
+            var changes = 0
+            val grant = store({ changes++ })
+            assertEquals(now + StandingGrant.DAY_MS, grant.current()?.expiresAt)
+            uptime += StandingGrant.DAY_MS
+            assertEquals(Long.MAX_VALUE, grant.current()?.expiresAt)
+            assertEquals(StandingGrant.defaultActive(boot).copy(paused = paused), state)
+            assertEquals(1, changes)
+            assertEquals(paused, grant.isPaused())
+            assertEquals(Long.MAX_VALUE, store().current()?.expiresAt)
+            uptime = 10L
+        }
+    }
+
+    @Test fun legacyTimedGrantPastItsWallClockDeadlineAfterRebootReturnsToDefault() {
+        state = StandingGrant.Saved(now + StandingGrant.DAY_MS, uptime + StandingGrant.DAY_MS, now, boot,
+            paused = false, revoked = false, legacy = true)
+        boot++
+        uptime = 0L
+        now += StandingGrant.DAY_MS
+        assertEquals(Long.MAX_VALUE, store().current()?.expiresAt)
+        assertFalse(checkNotNull(state).revoked)
+    }
+
+    @Test fun settingsTimedGrantExpiresAsExpiredStaysOffAndCanBeTurnedOnAgain() {
+        for (days in listOf(1, 7, 30)) {
+            state = StandingGrant.REVOKED
+            val grant = store()
+            assertTrue(grant.confirmLocally(days))
+            uptime += days * StandingGrant.DAY_MS
+            assertNull(grant.current())
+            assertEquals(StandingGrant.EXPIRED, state)
+            boot++
+            uptime = 10L
+            val restarted = store()
+            assertNull(restarted.current())
+            val status = restarted.status()
+            assertTrue(status.expired)
+            assertFalse(status.revoked)
+            assertTrue(restarted.confirmLocally(0))
+            assertEquals(Long.MAX_VALUE, store().current()?.expiresAt)
+        }
+    }
+
+    @Test fun standingStatusReportsEachState() {
+        var notify = true
+        val grant = store(canNotify = { notify })
+        assertEquals(StandingGrant.Status(active = true, noExpiry = true, paused = false, notificationsOff = false,
+            revoked = false, expired = false, expiresAt = Long.MAX_VALUE), grant.status())
+
+        assertTrue(grant.setPaused(true))
+        assertEquals(StandingGrant.Status(active = true, noExpiry = true, paused = true, notificationsOff = false,
+            revoked = false, expired = false, expiresAt = Long.MAX_VALUE), grant.status())
+        assertTrue(grant.setPaused(false))
+
+        notify = false
+        assertEquals(StandingGrant.Status(active = false, noExpiry = false, paused = false, notificationsOff = true,
+            revoked = false, expired = false, expiresAt = 0L), grant.status())
+        notify = true
+
+        assertTrue(grant.revoke())
+        assertEquals(StandingGrant.Status(active = false, noExpiry = false, paused = false, notificationsOff = false,
+            revoked = true, expired = false, expiresAt = 0L), grant.status())
+
+        assertTrue(grant.confirmLocally(7))
+        val deadline = now + 7 * StandingGrant.DAY_MS
+        assertEquals(StandingGrant.Status(active = true, noExpiry = false, paused = false, notificationsOff = false,
+            revoked = false, expired = false, expiresAt = deadline), grant.status())
+
+        uptime += 7 * StandingGrant.DAY_MS
+        assertEquals(StandingGrant.Status(active = false, noExpiry = false, paused = false, notificationsOff = false,
+            revoked = false, expired = true, expiresAt = 0L), grant.status())
+    }
+
+    @Test fun notificationRemovedAtATimedDeadlineIsExpiryButASwipeIsARevocation() {
+        // The system removes a timed notification at its deadline: that is not the owner.
+        state = StandingGrant.REVOKED
+        val timed = store()
+        assertTrue(timed.confirmLocally(1))
+        val deadline = checkNotNull(timed.current()).elapsedExpiry
+        uptime = deadline
+        assertTrue(timed.dismissed(deadline))
+        assertEquals(StandingGrant.EXPIRED, state)
+
+        // Swiping a timed notification away before its deadline revokes.
+        state = StandingGrant.REVOKED
+        uptime = 10L
+        val swiped = store()
+        assertTrue(swiped.confirmLocally(1))
+        assertTrue(swiped.dismissed(checkNotNull(swiped.current()).elapsedExpiry))
+        assertEquals(StandingGrant.REVOKED, state)
+
+        // Swiping the default notification away revokes.
+        state = null
+        val fresh = store()
+        assertNotNull(fresh.current())
+        assertTrue(fresh.dismissed(Long.MAX_VALUE))
+        assertEquals(StandingGrant.REVOKED, state)
+
+        // A stale removal right after a legacy grant returned to the default does not revoke it.
+        uptime = 10L
+        state = StandingGrant.Saved(now + StandingGrant.DAY_MS, uptime + StandingGrant.DAY_MS, now, boot,
+            paused = false, revoked = false, legacy = true)
+        val legacy = store()
+        uptime += StandingGrant.DAY_MS
+        assertEquals(Long.MAX_VALUE, legacy.current()?.expiresAt)
+        assertTrue(legacy.dismissed(Long.MAX_VALUE))
+        assertEquals(Long.MAX_VALUE, legacy.current()?.expiresAt)
+        assertFalse(checkNotNull(state).revoked)
     }
 
     private fun gate() = SafetyGate(

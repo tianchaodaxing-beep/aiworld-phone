@@ -723,9 +723,11 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             else -> steerNote ?: base.text
         }
         val sep = s(R.string.overlay_meta_separator)
-        val standing = StandingGrantDevice.get(service).grant.current() != null
         val control = PhoneControl.peek()
         val live = control?.liveTask()
+        // The badge is for Hong Kong phone link tasks only; the on-device engine never uses the grant.
+        val standing = control != null && live != null && control.isExternalTask(live.id) &&
+            StandingGrantDevice.get(service).grant.current() != null
         val app = debugApp ?: live?.app
         // The app is on the second line already: the card's meta only says approvals are off.
         val meta = if (base.waived) s(R.string.overlay_waived) else null

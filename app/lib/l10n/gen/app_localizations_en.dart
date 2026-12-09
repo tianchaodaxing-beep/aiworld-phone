@@ -15672,10 +15672,28 @@ class L10nEn extends L10n {
   String get standingGrantDefaultSubtitle => 'All apps allowed by default, no expiry';
 
   @override
-  String get standingGrantTimedSubtitle => 'Active for the selected duration; apps outside blocked lists are allowed';
+  String standingGrantTimedUntil(String time) {
+    return 'On until $time';
+  }
 
   @override
   String get standingGrantRevokedSubtitle => 'Revoked; external calls ask for confirmation';
+
+  @override
+  String get standingGrantExpiredSubtitle => 'Expired; external calls ask for confirmation';
+
+  @override
+  String get standingGrantPausedSubtitle => 'Phone link paused';
+
+  @override
+  String get standingGrantResume => 'Resume';
+
+  @override
+  String get standingGrantNotificationsOffSubtitle =>
+      'Notifications are off, so default access is not active and each external action asks first';
+
+  @override
+  String get standingGrantEnableNotifications => 'Turn on notifications';
 
   @override
   String get standingGrantRevoke => 'Revoke long-term authorization';

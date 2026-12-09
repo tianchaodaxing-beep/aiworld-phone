@@ -146,6 +146,31 @@ carry the changes in git history on the `phase11/default-allow` branch.
   no expiry" with an immediate revoke action, and the Chinese and English guides
   describe the new default and revocation steps.
 
+- Review fixes (2026-12-10):
+  - Settings states (`PhoneLinkPlugin.kt`, `StandingGrant.kt`,
+    `StandingGrantDevice.kt`, `phone_link.dart`, `phone_link_settings.dart`,
+    `app/lib/l10n/parts/phone_link_{zh,en}.arb`): `standingStatus` and
+    `standingChanged` keep `active` and `noExpiry` and add `paused`,
+    `notificationsOff`, `revoked`, `expired` and `expiresAt`. Settings tells
+    apart the default grant, a timed grant with its end time, a paused link with
+    a **Resume** button that uses the notification's resume path, notifications
+    off with a **Turn on notifications** button, and revoked or expired grants.
+  - Timed grant expiry (`StandingGrant.kt`, `StandingGrantDevice.kt`): a timed
+    grant saved before Phase 11 (no `revoked` key; kept as `legacyTimed`)
+    returns to the default non-expiring grant at its deadline, keeping a saved
+    pause. A 1, 7 or 30 day grant chosen in settings is saved as `expired` at its
+    deadline and stays off until the owner turns it on again. The notification's
+    delete intent now carries the timed deadline, so the system removing a
+    timed notification at its deadline is treated as expiry; a swipe, the
+    notification's revoke action and the phone stop button still revoke.
+  - Overlay badge (`app/android/.../phone/a11y/ControlOverlay.kt`,
+    `PhoneControl.kt`): the "long-term authorization" badge shows only for tasks
+    admitted from the Hong Kong phone link, not for on-device engine tasks.
+  - Guides (`docs/guide/{zh,en}/04-phone-control.md`, `04a-standing-grant.md`
+    and the synced `app/assets/skills/dsh-go-guide/` copies): notifications are
+    required for the default grant, swiping the notification revokes, how to
+    resume after a pause, and what happens when a timed grant ends.
+
 No server code, pairing token handshake, SSH host fingerprint pinning, loopback
 binding, `SafetyRules.FIXED_DENY_PACKAGES`, password/code field refusal,
 sensitive-word confirmation, package name, signing, update address or key, or

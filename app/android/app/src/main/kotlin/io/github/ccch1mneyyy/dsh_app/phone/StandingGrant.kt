@@ -12,45 +12,62 @@ internal class StandingGrant(
     private val onChanged: () -> Unit = {},
     private val canNotify: () -> Boolean = { true },
 ) {
+    /**
+     * [expired] marks a timed grant the owner chose in settings that reached its deadline: it stays off
+     * until the owner turns it on again. [legacy] marks a timed grant saved before Phase 11: at its
+     * deadline it returns to the default non-expiring grant instead.
+     */
     data class Saved(
         val expiresAt: Long, val elapsedExpiry: Long, val clockFloor: Long, val boot: Int,
         val paused: Boolean = false,
         val revoked: Boolean = false,
+        val expired: Boolean = false,
+        val legacy: Boolean = false,
     )
 
     class Lease internal constructor(val expiresAt: Long, internal val elapsedExpiry: Long)
 
+    /** What settings shows. [active] and [noExpiry] keep their earlier meaning for older callers. */
+    data class Status(
+        val active: Boolean, val noExpiry: Boolean, val paused: Boolean, val notificationsOff: Boolean,
+        val revoked: Boolean, val expired: Boolean, val expiresAt: Long,
+    )
+
     private var saved: Saved = readState() ?: defaultActive(boot)
     private var lease: Lease? = null
+    private var timedEndedAt = Long.MIN_VALUE
 
     @Synchronized fun current(): Lease? {
-        val state = saved
-        if (state.revoked || state.expiresAt <= 0L) return null
-        if (state.expiresAt == Long.MAX_VALUE) {
-            if (!canNotify()) {
-                lease = null
-                return null
-            }
-            return lease ?: Lease(Long.MAX_VALUE, Long.MAX_VALUE).also { lease = it }
-        }
-
-        val uptime = elapsed()
-        val active = lease ?: restoreDeadline(state, uptime) ?: return null
-        if (uptime >= active.elapsedExpiry) {
-            revoke()
-            return null
-        }
+        val active = unexpired() ?: return null
         if (!canNotify()) {
             lease = null
             return null
         }
+        if (active.expiresAt == Long.MAX_VALUE) return active
 
         // Remember progress across boots without trusting a wall-clock adjustment during this boot.
-        val floor = active.expiresAt - (active.elapsedExpiry - uptime)
+        val floor = active.expiresAt - (active.elapsedExpiry - elapsed())
         val latest = saved
         if (floor - latest.clockFloor >= CHECKPOINT_MS) {
             val checkpoint = latest.copy(clockFloor = floor)
             if (saveState(checkpoint)) saved = checkpoint
+        }
+        return active
+    }
+
+    /** The saved grant after applying its deadline, whether or not notifications can show it. */
+    private fun unexpired(): Lease? {
+        val state = saved
+        if (state.revoked || state.expired || state.expiresAt <= 0L) return null
+        if (state.expiresAt == Long.MAX_VALUE) {
+            return lease ?: Lease(Long.MAX_VALUE, Long.MAX_VALUE).also { lease = it }
+        }
+        val uptime = elapsed()
+        val active = lease ?: restoreDeadline(state, uptime)
+        if (active == null || uptime >= active.elapsedExpiry) {
+            if (active != null) expire()
+            // A pre-Phase 11 grant comes back as the default; any other timed grant stays off.
+            return if (saved.expiresAt == Long.MAX_VALUE && !saved.revoked) unexpired() else null
         }
         return active
     }
@@ -61,7 +78,7 @@ internal class StandingGrant(
         } else {
             val wall = maxOf(clock(), state.clockFloor)
             if (wall >= state.expiresAt) {
-                revoke()
+                expire()
                 return null
             }
             state.copy(elapsedExpiry = uptime + (state.expiresAt - wall), clockFloor = wall, boot = boot)
@@ -71,6 +88,17 @@ internal class StandingGrant(
                 }
         }
         return Lease(restored.expiresAt, restored.elapsedExpiry).also { lease = it }
+    }
+
+    /** A timed grant reached its deadline. This is not an owner revocation. */
+    private fun expire() {
+        val state = saved
+        val next = if (state.legacy) defaultActive(boot).copy(paused = state.paused) else EXPIRED
+        saved = next
+        lease = null
+        timedEndedAt = elapsed()
+        saveState(next)
+        onChanged()
     }
 
     fun valid(candidate: Lease): Boolean = current() === candidate
@@ -108,6 +136,21 @@ internal class StandingGrant(
         return true
     }
 
+    /**
+     * The ongoing notification was removed. The system removes a timed notification at its deadline,
+     * and may remove the one shown just before a pre-Phase 11 grant returned to the default: neither is
+     * the owner. Any other removal is an owner revocation.
+     */
+    @Synchronized fun dismissed(deadline: Long): Boolean {
+        val now = elapsed()
+        if (deadline != Long.MAX_VALUE && now >= deadline - DEADLINE_SLACK_MS) {
+            unexpired()
+            return true
+        }
+        if (timedEndedAt != Long.MIN_VALUE && now - timedEndedAt in 0..TIMEOUT_SLACK_MS) return true
+        return revoke()
+    }
+
     /** Fail closed in this process even if persisting the revocation fails. */
     @Synchronized fun revoke(): Boolean {
         val changed = !saved.revoked
@@ -121,6 +164,20 @@ internal class StandingGrant(
         if (canNotify()) return active
         lease = null
         return null
+    }
+
+    @Synchronized fun status(): Status {
+        val active = current()
+        val state = saved
+        return Status(
+            active = active != null,
+            noExpiry = active?.expiresAt == Long.MAX_VALUE,
+            paused = active != null && state.paused,
+            notificationsOff = !state.revoked && !state.expired && unexpired() != null && !canNotify(),
+            revoked = state.revoked,
+            expired = state.expired,
+            expiresAt = active?.expiresAt ?: 0L,
+        )
     }
 
     /** Project the same decision to the ongoing notification and the settings switch. */
@@ -148,7 +205,10 @@ internal class StandingGrant(
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val REASON = "standing-grant"
         val REVOKED = Saved(0L, 0L, 0L, -1, paused = false, revoked = true)
+        val EXPIRED = Saved(0L, 0L, 0L, -1, paused = false, revoked = false, expired = true)
         private const val CHECKPOINT_MS = 60_000L
+        private const val DEADLINE_SLACK_MS = 1_000L
+        private const val TIMEOUT_SLACK_MS = 60_000L
         private const val MAX_ROWS = 200
 
         fun defaultActive(boot: Int): Saved =
@@ -159,7 +219,9 @@ internal class StandingGrant(
 /**
  * Decodes persisted SharedPreferences fields for both fresh installs and upgrades.
  * - Explicit `revoked=true`, or a legacy `expires=0` written by an older revocation, stays revoked.
- * - Any positive `expires` keeps its saved deadline and pause state intact.
+ * - `expired=true` is a timed grant chosen in settings that reached its deadline; it stays off.
+ * - Any positive `expires` keeps its saved deadline and pause state intact. A timed deadline saved
+ *   before Phase 11 (no `revoked` key) or already marked `legacyTimed` returns to the default at expiry.
  * - Absent keys (fresh install or an older install that never touched the grant) return null so
  *   [StandingGrant] defaults to active with no expiry.
  */
@@ -172,9 +234,15 @@ internal fun readStandingGrantState(
     clockFloor: Long,
     boot: Int,
     paused: Boolean,
+    expired: Boolean = false,
+    legacyTimed: Boolean = false,
 ): StandingGrant.Saved? = when {
     hasRevoked && revoked -> StandingGrant.REVOKED
-    hasExpires && expires > 0L -> StandingGrant.Saved(expires, elapsedExpiry, clockFloor, boot, paused, revoked = false)
+    expired -> StandingGrant.EXPIRED
+    hasExpires && expires > 0L -> StandingGrant.Saved(
+        expires, elapsedExpiry, clockFloor, boot, paused, revoked = false,
+        legacy = expires != Long.MAX_VALUE && (legacyTimed || !hasRevoked),
+    )
     hasExpires -> StandingGrant.REVOKED
     else -> null
 }

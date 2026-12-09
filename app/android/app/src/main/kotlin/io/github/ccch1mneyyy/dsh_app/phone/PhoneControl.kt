@@ -41,6 +41,8 @@ import io.github.ccch1mneyyy.dsh_app.runtime.DshService
 import io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity
 import java.io.File
 import java.time.ZoneId
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -294,6 +296,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         // bridge marks that admission; a session name the engine picks proves nothing.
         val bridged = companionAdmission.get() == true
         val external = phoneLinkAdmission.get()
+        if (external != null) externalTasks.add(task)
         // Her full-mode session asks the same way. It is the exact engine session id the
         // app registered, read live so forgetting her or leaving this host takes it back.
         fun companion() = bridged || sessionId in companionSessions
@@ -582,6 +585,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** Set only on this thread while [companionPhoneCall] admits: the Task it creates is hers. */
     private val companionAdmission = ThreadLocal<Boolean>()
     private val phoneLinkAdmission = ThreadLocal<PhoneLinkSession.Task>()
+    /** Task lists created for Hong Kong phone link calls; the overlay's standing-grant badge is theirs only. */
+    private val externalTasks: MutableSet<PhoneTasks> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
+
+    fun isExternalTask(taskId: Long): Boolean = sessions.task(taskId)?.tasks?.let { it in externalTasks } == true
 
     internal fun phoneLinkWork(call: McpServer.Dispatch.Call, caller: PhoneCaller, link: PhoneLinkSession.Task): PhoneCallWork {
         // Resolve outside the task lock. All read and physical admissions use the same memory-only policy.

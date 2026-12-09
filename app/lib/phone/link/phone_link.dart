@@ -75,6 +75,9 @@ final phoneLinkProvider = Provider<PhoneLink>((ref) {
 /// 界面 reads it to offer 电脑 AI世界 (lib/state/ui_mode_state.dart).
 const phoneLinkSettingsKey = 'phone_link.settings';
 
+/// What the settings page shows for the standing grant.
+enum StandingGrantView { active, paused, notificationsOff, revoked, expired }
+
 /// Owns the forwarding connection, without creating a listening socket on the phone.
 class PhoneLink extends ChangeNotifier {
   static const _native = MethodChannel('dsh/phone-link');
@@ -96,6 +99,13 @@ class PhoneLink extends ChangeNotifier {
   Future<void> Function(String, String, bool Function())? update;
   bool standingGranted = false;
   bool standingNoExpiry = true;
+  bool standingPaused = false;
+  bool standingNotificationsOff = false;
+  bool standingRevoked = false;
+  bool standingExpired = false;
+
+  /// Wall-clock deadline of a timed grant in milliseconds; 0 when there is none.
+  int standingExpiresAt = 0;
   String Function(PhoneLinkStatus)? label;
   int _generation = 0;
   int _attempt = 0;
@@ -247,7 +257,10 @@ class PhoneLink extends ChangeNotifier {
     return Uint8List.fromList(List.generate(length, (_) => random.nextInt(256)));
   }
 
-  Future<void> requestNotificationPermission() => _native.invokeMethod<void>('notificationPermission');
+  /// [openSettings] also opens the app's notification settings when permission is already granted
+  /// but notifications are off.
+  Future<void> requestNotificationPermission({bool openSettings = false}) =>
+      _native.invokeMethod<void>('notificationPermission', openSettings ? {'settings': true} : null);
 
   Future<void> resume() async {
     if (_disposed || !config.enabled) return;
@@ -384,12 +397,14 @@ class PhoneLink extends ChangeNotifier {
           _busy++;
         }
         pending++;
-        unawaited(_dispatch(peer, session, line, live).whenComplete(() {
-          pending--;
-          if (!call) return;
-          _busy--;
-          if (generation == _generation) _touch(generation);
-        }));
+        unawaited(
+          _dispatch(peer, session, line, live).whenComplete(() {
+            pending--;
+            if (!call) return;
+            _busy--;
+            if (generation == _generation) _touch(generation);
+          }),
+        );
       }
     } on Object {
       // A malformed stream or a platform close has no retryable operations.
@@ -430,10 +445,7 @@ class PhoneLink extends ChangeNotifier {
     final requestId = phoneLinkJson(reply)?['id'];
     var summary = 'Update check unavailable.';
     var error = true;
-    if (!_checkingUpdate &&
-        handler != null &&
-        await nativeLive(session, task) &&
-        live()) {
+    if (!_checkingUpdate && handler != null && await nativeLive(session, task) && live()) {
       _checkingUpdate = true;
       try {
         await handler(session, task, live);
@@ -473,6 +485,21 @@ class PhoneLink extends ChangeNotifier {
     if (!enabled && accepted != true) throw StateError('Long-term authorization could not be saved');
   }
 
+  /// Same resume path as the ongoing notification's resume action.
+  Future<void> resumeStandingGrant() async {
+    await _native.invokeMethod<bool>('standingResume');
+    await loadStandingGrant();
+  }
+
+  StandingGrantView get standingView {
+    if (standingRevoked) return StandingGrantView.revoked;
+    if (standingExpired) return StandingGrantView.expired;
+    if (standingNotificationsOff) return StandingGrantView.notificationsOff;
+    if (!standingGranted) return StandingGrantView.revoked;
+    if (standingPaused) return StandingGrantView.paused;
+    return StandingGrantView.active;
+  }
+
   Future<void> showStandingAudit() => _native.invokeMethod<void>('standingAudit');
 
   Future<void> editLinkDenyList() async {
@@ -484,17 +511,32 @@ class PhoneLink extends ChangeNotifier {
   }
 
   void _applyStandingStatus(Object? raw) {
-    if (raw case final Map<Object?, Object?> map) {
-      _setStanding(map['active'] == true, noExpiry: map['noExpiry'] != false);
-    } else {
-      _setStanding(raw == true);
+    if (_disposed) return;
+    final map = raw is Map<Object?, Object?> ? raw : const <Object?, Object?>{};
+    // Older native builds send only a bool or only `active` / `noExpiry`.
+    final active = raw is Map ? map['active'] == true : raw == true;
+    final noExpiry = map['noExpiry'] != false;
+    final paused = active && map['paused'] == true;
+    final notificationsOff = map['notificationsOff'] == true;
+    final revoked = map['revoked'] == true;
+    final expired = map['expired'] == true;
+    final expiresAt = active ? (map['expiresAt'] as num?)?.toInt() ?? 0 : 0;
+    if (standingGranted == active &&
+        standingNoExpiry == noExpiry &&
+        standingPaused == paused &&
+        standingNotificationsOff == notificationsOff &&
+        standingRevoked == revoked &&
+        standingExpired == expired &&
+        standingExpiresAt == expiresAt) {
+      return;
     }
-  }
-
-  void _setStanding(bool value, {bool noExpiry = true}) {
-    if (_disposed || (standingGranted == value && standingNoExpiry == noExpiry)) return;
-    standingGranted = value;
+    standingGranted = active;
     standingNoExpiry = noExpiry;
+    standingPaused = paused;
+    standingNotificationsOff = notificationsOff;
+    standingRevoked = revoked;
+    standingExpired = expired;
+    standingExpiresAt = expiresAt;
     notifyListeners();
   }
 

@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -48,9 +49,9 @@ internal class PhoneLinkPlugin(
 
     init {
         channel.setMethodCallHandler(::handle)
-        standing.changed = { enabled ->
+        standing.changed = { _ ->
             current?.refreshGrant()
-            channel.invokeMethod("standingChanged", mapOf("active" to enabled, "noExpiry" to standing.noExpiry()))
+            channel.invokeMethod("standingChanged", standing.statusMap())
         }
         standing.refresh()
     }
@@ -67,8 +68,12 @@ internal class PhoneLinkPlugin(
             }
             "standingStatus" -> {
                 standing.refresh()
-                val lease = standing.activeLease()
-                result.success(mapOf("active" to (lease != null), "noExpiry" to (lease?.expiresAt == Long.MAX_VALUE)))
+                result.success(standing.statusMap())
+            }
+            "standingResume" -> {
+                // Same path as the notification's resume action.
+                standing.resumeFromNotification()
+                result.success(!standing.grant.isPaused())
             }
             "standingConfirm" -> {
                 val local = activity()
@@ -103,6 +108,10 @@ internal class PhoneLinkPlugin(
                     app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                 if (!permitted && Build.VERSION.SDK_INT >= 33) {
                     activity()?.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7081)
+                } else if (call.argument<Boolean>("settings") == true && !standing.canNotify()) {
+                    // Permission is granted but notifications or the grant's channel were turned off.
+                    activity()?.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName))
                 }
                 result.success(permitted)
             }

@@ -27468,17 +27468,47 @@ abstract class L10n {
   /// **'默认全部应用允许，不过期'**
   String get standingGrantDefaultSubtitle;
 
-  /// No description provided for @standingGrantTimedSubtitle.
+  /// No description provided for @standingGrantTimedUntil.
   ///
   /// In zh, this message translates to:
-  /// **'已按所选期限开启，名单外应用可免确认操作'**
-  String get standingGrantTimedSubtitle;
+  /// **'已开启，{time} 到期'**
+  String standingGrantTimedUntil(String time);
 
   /// No description provided for @standingGrantRevokedSubtitle.
   ///
   /// In zh, this message translates to:
   /// **'已撤销，外部调用将逐次弹窗确认'**
   String get standingGrantRevokedSubtitle;
+
+  /// No description provided for @standingGrantExpiredSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已到期，外部调用将逐次弹窗确认'**
+  String get standingGrantExpiredSubtitle;
+
+  /// No description provided for @standingGrantPausedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机链路已暂停'**
+  String get standingGrantPausedSubtitle;
+
+  /// No description provided for @standingGrantResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get standingGrantResume;
+
+  /// No description provided for @standingGrantNotificationsOffSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知没开，默认授权不生效，外部操作会逐次弹窗'**
+  String get standingGrantNotificationsOffSubtitle;
+
+  /// No description provided for @standingGrantEnableNotifications.
+  ///
+  /// In zh, this message translates to:
+  /// **'去开启通知'**
+  String get standingGrantEnableNotifications;
 
   /// No description provided for @standingGrantRevoke.
   ///
