@@ -243,16 +243,21 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         resumeController.resumeFromOwner().also { reportResume(it, showFeedback) }
 
     /**
-     * Notification action: the same owner resume, but a tap made from the lock screen gets a few
-     * seconds for the keyguard to go away before the owner is told to unlock. [finished] runs once.
+     * Notification action: the same owner resume. From Android 12 the action requires an unlock
+     * before it is sent, so a tap from the lock screen gets a few seconds for the keyguard to go
+     * away. Older versions send it without an unlock, so they keep a single attempt: a tap on a
+     * locked phone is refused and never lifted by a later unlock. [finished] runs once.
      */
     fun resumeFromNotificationAction(finished: () -> Unit): StandingGrant.ResumeOutcome =
         resumeController.resumeFromOwnerWhenUnlocked(
-            NOTIFICATION_RESUME_RETRY_MS,
+            if (Build.VERSION.SDK_INT >= 31) NOTIFICATION_RESUME_RETRY_MS else emptyList(),
             schedule = { delay, retry -> main.postDelayed(retry, delay) },
         ) { outcome ->
-            reportResume(outcome, showFeedback = true)
-            finished()
+            try {
+                reportResume(outcome, showFeedback = true)
+            } finally {
+                finished()
+            }
         }
 
     private fun reportResume(outcome: StandingGrant.ResumeOutcome, showFeedback: Boolean) {
