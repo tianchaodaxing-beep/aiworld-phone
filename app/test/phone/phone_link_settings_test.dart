@@ -197,6 +197,19 @@ void main() {
     expect(parseStandingResumeOutcome(null), StandingResumeOutcome.failed);
   });
 
+  test('resolveStandingResume trusts the native reply when the status reload fails', () {
+    const resumed = {'ok': true, 'reason': 'resumed', 'paused': false};
+    expect(resolveStandingResume(resumed, null), StandingResumeOutcome.resumed);
+    expect(resolveStandingResume(resumed, false), StandingResumeOutcome.resumed);
+    expect(resolveStandingResume(resumed, true), StandingResumeOutcome.failed);
+    expect(
+      resolveStandingResume({'ok': false, 'reason': 'locked', 'paused': true}, null),
+      StandingResumeOutcome.locked,
+    );
+    expect(resolveStandingResume(true, null), StandingResumeOutcome.resumed);
+    expect(resolveStandingResume(false, null), StandingResumeOutcome.failed);
+  });
+
   testWidgets('failed resume shows explicit reason in Chinese instead of failing silently', (tester) async {
     for (final (outcome, expectedText) in [
       (StandingResumeOutcome.locked, '请先解锁手机再点恢复'),

@@ -316,6 +316,26 @@ internal class StandingGrantResumeController(
         if (taskToUnpause != null) unpauseTask(taskToUnpause)
         return StandingGrant.ResumeOutcome.RESUMED
     }
+
+    /**
+     * The notification's resume action asks for an unlock first, so the tap can arrive while the
+     * keyguard is still going away. Repeats [resumeFromOwner] after each delay while the phone still
+     * reports locked, and reports one final outcome. A pause is never cleared while locked.
+     * Returns the first attempt's outcome.
+     */
+    fun resumeFromOwnerWhenUnlocked(
+        retryDelaysMs: List<Long>,
+        schedule: (Long, () -> Unit) -> Unit,
+        done: (StandingGrant.ResumeOutcome) -> Unit,
+    ): StandingGrant.ResumeOutcome {
+        val outcome = resumeFromOwner()
+        if (outcome != StandingGrant.ResumeOutcome.LOCKED || retryDelaysMs.isEmpty()) {
+            done(outcome)
+        } else {
+            schedule(retryDelaysMs.first()) { resumeFromOwnerWhenUnlocked(retryDelaysMs.drop(1), schedule, done) }
+        }
+        return outcome
+    }
 }
 
 /** Routes [StandingGrantReceiver] broadcast actions to the device handlers. */

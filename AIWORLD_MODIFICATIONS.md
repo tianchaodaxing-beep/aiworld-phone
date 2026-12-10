@@ -274,3 +274,11 @@ No built-in deny list (`SafetyRules.FIXED_DENY_PACKAGES`), password/OTP field re
 sensitive-word confirmation, pairing token handshake, SSH host key pinning, loopback-only binding,
 locked/screen-off refusal of AI sessions, `runtime/locks/upgrade-from.json`, upgrade compatibility
 checks, signing, or update feed changed in this phase.
+
+Follow-up after independent review (same phase): the notification's resume action requires an
+unlock on Android 12+, so its broadcast can arrive while the keyguard is still going away and the
+phone still reports locked. `StandingGrantResumeController.resumeFromOwnerWhenUnlocked` repeats the
+owner resume after 0.3, 0.5, 0.7, 1.0 and 1.5 s (inside the receiver's `goAsync` window) while the
+phone reports locked, and reports one final outcome. A pause is still never cleared while locked.
+The notification drops a stale "unlock first" line once the phone is unlocked, and Settings no longer
+reports a resume that worked as failed when the status reload after it throws.

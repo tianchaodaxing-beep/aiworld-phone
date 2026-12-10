@@ -506,6 +506,47 @@ class StandingGrantTest {
         assertEquals(listOf(42L), unpaused)
     }
 
+    @Test fun notificationResumeWaitsBrieflyForTheKeyguardAndNeverClearsWhileLocked() {
+        val delays = mutableListOf<Long>()
+        val scheduled = ArrayDeque<() -> Unit>()
+        val schedule: (Long, () -> Unit) -> Unit = { delay, retry -> delays += delay; scheduled.addLast(retry) }
+        fun runScheduled() { while (scheduled.isNotEmpty()) scheduled.removeFirst()() }
+        val grant = store()
+
+        // Tapped from the lock screen; the keyguard is gone by the second retry.
+        var lockedChecks = 2
+        val clearing = StandingGrantResumeController(grant, { lockedChecks-- > 0 }) { true }
+        assertTrue(grant.setPaused(true))
+        val outcomes = mutableListOf<StandingGrant.ResumeOutcome>()
+        assertEquals(StandingGrant.ResumeOutcome.LOCKED,
+            clearing.resumeFromOwnerWhenUnlocked(listOf(300L, 500L, 700L), schedule) { outcomes += it })
+        assertTrue(outcomes.isEmpty())
+        assertTrue(grant.isPaused())
+        runScheduled()
+        assertEquals(listOf(300L, 500L), delays)
+        assertEquals(listOf(StandingGrant.ResumeOutcome.RESUMED), outcomes)
+        assertFalse(store().isPaused())
+
+        // Still locked after every retry: the pause stays and the owner hears "locked" once.
+        assertTrue(grant.setPaused(true))
+        delays.clear(); outcomes.clear()
+        val locked = StandingGrantResumeController(grant, { true }) { true }
+        locked.resumeFromOwnerWhenUnlocked(listOf(300L, 500L, 700L), schedule) { outcomes += it }
+        runScheduled()
+        assertEquals(listOf(300L, 500L, 700L), delays)
+        assertEquals(listOf(StandingGrant.ResumeOutcome.LOCKED), outcomes)
+        assertTrue(store().isPaused())
+
+        // Unlocked at the tap: resumes at once and schedules nothing.
+        delays.clear(); outcomes.clear()
+        val unlocked = StandingGrantResumeController(grant, { false }) { true }
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED,
+            unlocked.resumeFromOwnerWhenUnlocked(listOf(300L), schedule) { outcomes += it })
+        assertTrue(delays.isEmpty())
+        assertEquals(listOf(StandingGrant.ResumeOutcome.RESUMED), outcomes)
+        assertFalse(store().isPaused())
+    }
+
     @Test fun resumeWithActiveOldTaskClearsGrantPauseEvenWhenTaskCallbackDoesNotClearGrant() {
         val unpaused = mutableListOf<Long>()
         val grant = store()

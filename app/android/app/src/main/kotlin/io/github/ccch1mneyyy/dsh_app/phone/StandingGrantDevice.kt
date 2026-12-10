@@ -74,7 +74,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         isLocked = { PhoneControl.get(app).isLocked() },
         unpauseTask = { taskId -> PhoneControl.get(app).pauseTask(taskId, false) },
     )
-    @Volatile private var lastResumeError: String? = null
+    @Volatile private var lastResumeFailure: StandingGrant.ResumeOutcome? = null
     var changed: ((Boolean) -> Unit)? = null
     private var confirmation: AlertDialog? = null
 
@@ -227,31 +227,41 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     }
 
     fun setTaskPaused(taskId: Long, paused: Boolean) {
-        if (!paused) lastResumeError = null
+        if (!paused) lastResumeFailure = null
         resumeController.setTaskPaused(taskId, paused)
     }
 
     fun clearResumeError() {
-        if (lastResumeError != null) {
-            lastResumeError = null
+        if (lastResumeFailure != null) {
+            lastResumeFailure = null
             refresh()
         }
     }
 
-    fun resumeFromNotification(showFeedback: Boolean = true): StandingGrant.ResumeOutcome {
-        val outcome = resumeController.resumeFromOwner()
-        if (outcome.ok) {
-            lastResumeError = null
-            refresh()
-            return outcome
+    /** Settings: one owner resume, answered at once. */
+    fun resumeFromNotification(showFeedback: Boolean = true): StandingGrant.ResumeOutcome =
+        resumeController.resumeFromOwner().also { reportResume(it, showFeedback) }
+
+    /**
+     * Notification action: the same owner resume, but a tap made from the lock screen gets a few
+     * seconds for the keyguard to go away before the owner is told to unlock. [finished] runs once.
+     */
+    fun resumeFromNotificationAction(finished: () -> Unit): StandingGrant.ResumeOutcome =
+        resumeController.resumeFromOwnerWhenUnlocked(
+            NOTIFICATION_RESUME_RETRY_MS,
+            schedule = { delay, retry -> main.postDelayed(retry, delay) },
+        ) { outcome ->
+            reportResume(outcome, showFeedback = true)
+            finished()
         }
+
+    private fun reportResume(outcome: StandingGrant.ResumeOutcome, showFeedback: Boolean) {
         val message = resumeFailureMessage(outcome)
-        lastResumeError = if (showFeedback && grant.isPaused()) message else null
+        lastResumeFailure = outcome.takeIf { showFeedback && message != null && grant.isPaused() }
         refresh()
         if (showFeedback && message != null) {
             main.post { Toast.makeText(app, message, Toast.LENGTH_LONG).show() }
         }
-        return outcome
     }
 
     private fun resumeFailureMessage(outcome: StandingGrant.ResumeOutcome): String? = when (outcome) {
@@ -285,7 +295,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     private fun updateNotification(active: StandingGrant.Lease?) {
         if (active == null) {
             resumeController.clearPausedTask()
-            lastResumeError = null
+            lastResumeFailure = null
             notifications.cancel(NOTIFICATION_ID)
             alarms.cancel(expiryIntent)
             return
@@ -293,7 +303,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 
         ensureChannel()
         val paused = grant.isPaused()
-        if (!paused) lastResumeError = null
+        // "Unlock first" goes stale once the phone is unlocked, even when settings is not open.
+        val staleLocked = lastResumeFailure == StandingGrant.ResumeOutcome.LOCKED && !PhoneControl.get(app).isLocked()
+        if (!paused || staleLocked) lastResumeFailure = null
+        val resumeError = lastResumeFailure?.let(::resumeFailureMessage)
         val builder = Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle(s(R.string.standing_grant_active))
@@ -304,10 +317,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         if (paused) {
             val resume = Notification.Action.Builder(null, s(R.string.standing_grant_resume), action(RESUME, 2))
             if (Build.VERSION.SDK_INT >= 31) resume.setAuthenticationRequired(true)
-            val pausedText = lastResumeError?.let { "${s(R.string.standing_grant_paused)} · $it" }
+            val pausedText = resumeError?.let { "${s(R.string.standing_grant_paused)} · $it" }
                 ?: s(R.string.standing_grant_paused)
             builder.setContentText(pausedText).addAction(resume.build())
-            if (lastResumeError != null) builder.setStyle(Notification.BigTextStyle().bigText(pausedText))
+            if (resumeError != null) builder.setStyle(Notification.BigTextStyle().bigText(pausedText))
         } else if (active.expiresAt == Long.MAX_VALUE) {
             builder.setContentText(s(R.string.standing_grant_default_summary))
         } else {
@@ -357,6 +370,8 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         private const val EXPIRY = StandingGrantActions.EXPIRY
         const val DISMISS = StandingGrantActions.DISMISS
         const val EXTRA_DEADLINE = StandingGrantActions.EXTRA_DEADLINE
+        /** About 4 s in all, inside a receiver's goAsync window. */
+        private val NOTIFICATION_RESUME_RETRY_MS = listOf(300L, 500L, 700L, 1000L, 1500L)
 
         @Volatile private var instance: StandingGrantDevice? = null
         fun get(context: Context): StandingGrantDevice = instance ?: synchronized(this) {
@@ -372,7 +387,10 @@ class StandingGrantReceiver : BroadcastReceiver() {
             action = intent.action,
             deadline = intent.getLongExtra(StandingGrantDevice.EXTRA_DEADLINE, Long.MAX_VALUE),
             onRevoke = device::revoke,
-            onResume = { device.resumeFromNotification(showFeedback = true) },
+            onResume = {
+                val pending = goAsync()
+                device.resumeFromNotificationAction { pending.finish() }
+            },
             onDismiss = device::dismissed,
             onRefresh = device::refresh,
         )

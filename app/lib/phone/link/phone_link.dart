@@ -97,6 +97,15 @@ StandingResumeOutcome parseStandingResumeOutcome(Object? raw) {
   return StandingResumeOutcome.failed;
 }
 
+/// The native reply checked against the reloaded status. When the reload failed
+/// ([pausedAfterReload] is null) the reply's own `paused` field decides, so a resume that worked
+/// is not reported as failed.
+StandingResumeOutcome resolveStandingResume(Object? raw, bool? pausedAfterReload) {
+  final outcome = parseStandingResumeOutcome(raw);
+  final paused = pausedAfterReload ?? (raw is Map<Object?, Object?> ? raw['paused'] == true : raw != true);
+  return outcome == StandingResumeOutcome.resumed && paused ? StandingResumeOutcome.failed : outcome;
+}
+
 /// Owns the forwarding connection, without creating a listening socket on the phone.
 class PhoneLink extends ChangeNotifier {
   static const _native = MethodChannel('dsh/phone-link');
@@ -507,9 +516,15 @@ class PhoneLink extends ChangeNotifier {
   /// Same resume path as the ongoing notification's resume action.
   Future<StandingResumeOutcome> resumeStandingGrant() async {
     final raw = await _native.invokeMethod<Object?>('standingResume');
-    await loadStandingGrant();
-    final outcome = parseStandingResumeOutcome(raw);
-    return outcome == StandingResumeOutcome.resumed && standingPaused ? StandingResumeOutcome.failed : outcome;
+    bool? paused;
+    try {
+      await loadStandingGrant();
+      paused = standingPaused;
+    } on PlatformException catch (error) {
+      // The `standingChanged` event refreshes the page later; the reply still says what happened.
+      debugPrint('standingStatus reload after resume failed: ${error.code}');
+    }
+    return resolveStandingResume(raw, paused);
   }
 
   StandingGrantView get standingView {
