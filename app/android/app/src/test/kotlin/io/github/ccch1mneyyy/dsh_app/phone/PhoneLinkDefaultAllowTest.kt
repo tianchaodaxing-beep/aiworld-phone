@@ -539,10 +539,14 @@ class PhoneLinkDefaultAllowTest {
         assertFalse(record.tasks.isPaused)
         assertNull(controller.currentPausedTaskId())
 
-        // Subsequent remote calls succeed immediately.
+        // The previously paused live task can execute again immediately.
+        assertFalse(firstSession.call(PhoneToolCatalog.SCREEN).isError())
+        firstSession.finish()
+        firstSession.close()
+
+        // A new remote session also succeeds immediately now that the grant pause is cleared.
         assertFalse(blockedSession.call(PhoneToolCatalog.SCREEN).isError())
         blockedSession.close()
-        firstSession.close()
     }
 
     @Test fun remotePhoneLinkSessionCannotLiftStandingGrantPauseUntilOwnerResumesOnPhone() {

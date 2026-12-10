@@ -454,6 +454,7 @@ class _SetupProgressCapsuleState extends ConsumerState<SetupProgressCapsule> {
 /// task: it sizes to its content and closes by its handle (drag or tap).
 Future<void> showSetupStatusSheet(BuildContext context, {VoidCallback? onRemote}) => showAppSheet<void>(
   context,
+  isScrollControlled: true,
   dismissal: SheetDismissal.drag,
   builder: (_) => _SetupStatusSheet(onRemote: onRemote),
 );
