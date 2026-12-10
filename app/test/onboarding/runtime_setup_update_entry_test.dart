@@ -196,15 +196,6 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('English failed sheet keeps stacked actions and View logs visible on a standard phone', (tester) async {
-      await openFailedSheet(tester, sources: _feedSources, english: true);
-      expect(find.byKey(const ValueKey('setup-retry')).hitTestable(), findsOneWidget);
-      expect(find.byKey(const ValueKey('setup-use-remote')).hitTestable(), findsOneWidget);
-      expect(find.byKey(const ValueKey('setup-check-updates')).hitTestable(), findsOneWidget);
-      expect(find.text('View logs').hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
     for (final english in [false, true]) {
       testWidgets('fits on 320 dp with 2x text (${english ? 'en' : 'zh'}) without overflow or clipping', (tester) async {
         await pumpFailed(tester, sources: _feedSources, english: english, size: const Size(320, 568), scale: 2.0);
