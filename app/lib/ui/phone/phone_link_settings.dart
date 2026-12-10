@@ -343,7 +343,9 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
       StandingResumeOutcome.failed => l10n.standingGrantResumeFailed,
     };
     if (message != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

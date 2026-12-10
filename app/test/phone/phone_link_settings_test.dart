@@ -230,6 +230,7 @@ void main() {
     expect(find.text('Unlock your phone before resuming.'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
     final errored = _FakePhoneLink(paused: true, resumeError: StateError('channel down'));
     await tester.pumpWidget(buildApp(errored, const Locale('en')));
     await tester.pumpAndSettle();

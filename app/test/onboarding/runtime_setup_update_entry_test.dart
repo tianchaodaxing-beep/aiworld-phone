@@ -11,7 +11,6 @@ import 'package:dsh_app/ui/update/update_sheet.dart';
 import 'package:dsh_app/update/release.dart';
 import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/version.dart';
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -157,12 +156,10 @@ void main() {
     });
 
     testWidgets('hides 检查更新 on iOS even when a feed is configured', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await pumpFailed(tester, sources: _feedSources);
       expect(find.byKey(const ValueKey('setup-check-updates')), findsNothing);
       expect(find.text('检查更新'), findsNothing);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('hides 检查更新 when the platform is not checkable', (tester) async {
       final uncheckable = FakeUpdate(_updateState(installable: false, noticeOnly: false));
@@ -292,16 +289,15 @@ void main() {
       expect(rig.remoteTaps(), 1);
     });
 
-    testWidgets('hides 检查更新 when no feed or on iOS', (tester) async {
+    testWidgets('hides 检查更新 when no feed is configured', (tester) async {
       await openFailedSheet(tester, sources: const UpdateSources());
       expect(find.byKey(const ValueKey('setup-check-updates')), findsNothing);
+    });
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    testWidgets('hides 检查更新 on iOS even when a feed is configured', (tester) async {
       await openFailedSheet(tester, sources: _feedSources);
       expect(find.byKey(const ValueKey('setup-check-updates')), findsNothing);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('English failed sheet keeps stacked actions and View logs visible on a standard phone', (tester) async {
       await openFailedSheet(tester, sources: _feedSources, english: true);
