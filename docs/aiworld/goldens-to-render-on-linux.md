@@ -1058,3 +1058,8 @@ Windows 全量复测仍有 984 个截图用例，以下 12 张的差异率较一
 | `test/settings/interface_home_fold_test.dart` | interface_android (light) | `goldens/interface_android_light.png` |
 | `test/settings/interface_home_fold_test.dart` | interface_android_fold_open (dark) | `goldens/interface_android_fold_open_dark.png` |
 | `test/settings/interface_home_fold_test.dart` | interface_android_fold_open (light) | `goldens/interface_android_fold_open_light.png` |
+| `test/onboarding/local_optional_golden_test.dart` | setup_failed_update (dark) | `goldens/setup_failed_update_dark.png` |
+| `test/onboarding/local_optional_golden_test.dart` | setup_failed_update (light) | `goldens/setup_failed_update_light.png` |
+| `test/onboarding/parallel_setup_golden_test.dart` | setup_status_sheet_failed_update (dark) | `goldens/setup_status_sheet_failed_update_dark.png` |
+| `test/onboarding/parallel_setup_golden_test.dart` | setup_status_sheet_failed_update (en) | `goldens/en_setup_status_sheet_failed_update_light.png` |
+| `test/onboarding/parallel_setup_golden_test.dart` | setup_status_sheet_failed_update (light) | `goldens/setup_status_sheet_failed_update_light.png` |

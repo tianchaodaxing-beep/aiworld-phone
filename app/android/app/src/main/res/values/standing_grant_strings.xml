@@ -5,6 +5,10 @@
     <string name="standing_grant_timed_summary">Expires %1$s</string>
     <string name="standing_grant_paused">Phone link paused</string>
     <string name="standing_grant_resume">Resume phone link</string>
+    <string name="standing_grant_resume_locked">Unlock your phone before resuming.</string>
+    <string name="standing_grant_resume_save_failed">Could not save the resumed state. Try again.</string>
+    <string name="standing_grant_resume_notifications_off">Turn on notifications before resuming.</string>
+    <string name="standing_grant_resume_not_active">Long-term authorization is off. Turn it on first.</string>
     <string name="standing_grant_badge">Long-term grant</string>
     <string name="standing_grant_enable">Turn on</string>
     <string name="standing_grant_revoke">Revoke authorization</string>

@@ -33,6 +33,16 @@ internal class StandingGrant(
         val revoked: Boolean, val expired: Boolean, val expiresAt: Long,
     )
 
+    /** Result of an owner-initiated local resume attempt on the phone. */
+    enum class ResumeOutcome(val ok: Boolean, val code: String) {
+        RESUMED(true, "resumed"),
+        NOT_PAUSED(true, "not_paused"),
+        LOCKED(false, "locked"),
+        NOTIFICATIONS_OFF(false, "notifications_off"),
+        NOT_ACTIVE(false, "not_active"),
+        SAVE_FAILED(false, "save_failed"),
+    }
+
     private var saved: Saved = readState() ?: defaultActive(boot)
     private var lease: Lease? = null
     private var timedEndedAt = Long.MIN_VALUE
@@ -245,4 +255,82 @@ internal fun readStandingGrantState(
     )
     hasExpires -> StandingGrant.REVOKED
     else -> null
+}
+
+internal object StandingGrantActions {
+    const val REVOKE = "io.github.aiworld.phone.REVOKE_STANDING_GRANT"
+    const val RESUME = "io.github.aiworld.phone.RESUME_STANDING_GRANT"
+    const val EXPIRY = "io.github.aiworld.phone.EXPIRE_STANDING_GRANT"
+    const val DISMISS = "io.github.aiworld.phone.DISMISS_STANDING_GRANT"
+    const val EXTRA_DEADLINE = "deadline"
+}
+
+/**
+ * Pure-Kotlin coordinator for owner-initiated local resume from the notification action or settings.
+ * Remote / AI link sessions never hold or call this controller, so a pause can only be lifted by
+ * the owner on the phone.
+ */
+internal class StandingGrantResumeController(
+    private val grant: StandingGrant,
+    private val isLocked: () -> Boolean,
+    private val unpauseTask: (Long) -> Boolean,
+) {
+    private val lock = Any()
+    @Volatile private var pausedTaskId: Long? = null
+
+    fun setTaskPaused(taskId: Long, paused: Boolean) {
+        synchronized(lock) {
+            if (grant.setPaused(paused)) pausedTaskId = taskId.takeIf { paused }
+        }
+    }
+
+    fun clearPausedTask() {
+        synchronized(lock) { pausedTaskId = null }
+    }
+
+    fun currentPausedTaskId(): Long? = pausedTaskId
+
+    /**
+     * Clears the standing-grant pause directly once unlocked and persisted, then unpauses any
+     * previously tracked task. Never clears pause while locked or when persistence fails.
+     */
+    fun resumeFromOwner(): StandingGrant.ResumeOutcome {
+        if (isLocked()) return StandingGrant.ResumeOutcome.LOCKED
+        val taskToUnpause: Long?
+        synchronized(lock) {
+            val status = grant.status()
+            if (!status.active) {
+                return if (status.notificationsOff) StandingGrant.ResumeOutcome.NOTIFICATIONS_OFF
+                else StandingGrant.ResumeOutcome.NOT_ACTIVE
+            }
+            if (!status.paused) {
+                pausedTaskId = null
+                return StandingGrant.ResumeOutcome.NOT_PAUSED
+            }
+            if (!grant.setPaused(false)) {
+                return StandingGrant.ResumeOutcome.SAVE_FAILED
+            }
+            taskToUnpause = pausedTaskId
+            pausedTaskId = null
+        }
+        if (taskToUnpause != null) unpauseTask(taskToUnpause)
+        return StandingGrant.ResumeOutcome.RESUMED
+    }
+}
+
+/** Routes [StandingGrantReceiver] broadcast actions to the device handlers. */
+internal fun dispatchStandingGrantAction(
+    action: String?,
+    deadline: Long,
+    onRevoke: () -> Boolean,
+    onResume: () -> StandingGrant.ResumeOutcome,
+    onDismiss: (Long) -> Boolean,
+    onRefresh: () -> Unit,
+) {
+    when (action) {
+        StandingGrantActions.REVOKE -> onRevoke()
+        StandingGrantActions.RESUME -> onResume()
+        StandingGrantActions.DISMISS -> onDismiss(deadline)
+        else -> onRefresh()
+    }
 }

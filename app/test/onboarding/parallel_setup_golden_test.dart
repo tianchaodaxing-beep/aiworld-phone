@@ -8,10 +8,13 @@ import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/onboarding/appearance_step.dart';
 import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
+import 'package:dsh_app/update/update_config.dart';
+import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +23,7 @@ import '../account/support.dart' show FakeBrowser;
 import '../performance/support.dart';
 import '../shell/golden_harness.dart';
 import '../support/english_preview.dart';
+import '../update/update_golden_test.dart' show FakeUpdate;
 import 'parallel_setup_support.dart';
 
 Widget _beside(Widget page, {int step = 2}) =>
@@ -43,6 +47,18 @@ List<Override> Function() _with(LocalRuntimeState runtime, {List<Override> Funct
     ];
 
 final _failed = _with(const LocalRuntimeState(loaded: true, status: failedStatus));
+
+final _failedWithUpdate = _with(
+  const LocalRuntimeState(loaded: true, status: failedStatus),
+  extra: () => [
+    updateSourcesProvider.overrideWithValue(
+      UpdateSources(feeds: [Uri.parse('https://updates.example.com/arm64/update.json')]),
+    ),
+    appUpdateProvider.overrideWith(
+      () => FakeUpdate(AppUpdateState(loaded: true, current: AppVersion.tryParse('1.4.8+1')!)),
+    ),
+  ],
+);
 
 Future<void> _openSheet(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('setup-capsule')));
@@ -108,4 +124,6 @@ void main() {
   goldenBoth('setup_status_sheet', _appearance, overrides: _with(unpackingState(0.42)), before: _openSheet);
   goldenBoth('setup_status_sheet_failed', _appearance, overrides: _failed, before: _openSheet);
   _light('setup_status_sheet_failed', _appearance, _failed, english: true, before: _openSheet);
+  goldenBoth('setup_status_sheet_failed_update', _appearance, overrides: _failedWithUpdate, before: _openSheet);
+  _light('setup_status_sheet_failed_update', _appearance, _failedWithUpdate, english: true, before: _openSheet);
 }

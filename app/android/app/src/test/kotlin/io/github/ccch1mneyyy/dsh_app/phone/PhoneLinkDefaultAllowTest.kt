@@ -454,4 +454,125 @@ class PhoneLinkDefaultAllowTest {
         assertTrue(localResult.isError)
         assertEquals(0, launches.get())
     }
+
+    @Test fun resumeWithLivePhoneLinkTaskUnpausesBothGrantAndTask() {
+        // Wire StandingGrantResumeController to PhoneTaskSessions the same way PhoneControl + StandingGrantDevice do.
+        lateinit var controller: StandingGrantResumeController
+        val trackedSessions = PhoneTaskSessions(
+            now::get, ids::incrementAndGet,
+            { tasks, _ ->
+                val link = linkAdmission.get()
+                val scoped = if (link == null) env else object : PhoneEnv by env {
+                    override fun enabled() = env.enabled() && link.live()
+                    override fun externalLink() = true
+                    override fun policies() = env.policies().forPhoneLink(setOf("com.example.launcher"))
+                    override fun revokeStandingOnUserStop() { grant.revoke() }
+                    override fun standingGrant() = link.standing()
+                    override fun recordStandingGrant(tool: String, pkg: String?, input: Boolean) =
+                        link.record(tool, pkg, input)
+                }
+                PhoneCore(scoped, tasks, ActionLog(), worker)
+            },
+            legacy, legacyCore, {},
+            onLinkPause = { taskId, paused -> controller.setTaskPaused(taskId, paused) },
+        )
+        controller = StandingGrantResumeController(
+            grant = grant,
+            isLocked = { false },
+            unpauseTask = { taskId ->
+                val record = trackedSessions.task(taskId) ?: return@StandingGrantResumeController false
+                val owner = record.tasks.activeOwner(taskId) ?: return@StandingGrantResumeController false
+                trackedSessions.pause(record, owner, false)
+            },
+        )
+        val firstSession = PhoneLinkSession(
+            now::get,
+            { call, caller, task ->
+                linkAdmission.set(task)
+                val admission = try { trackedSessions.admit(caller) } finally { linkAdmission.remove() }
+                PhoneCallWork({ call.run { name, args, _ -> trackedSessions.run(admission, name, args) } })
+            },
+            { session, run ->
+                trackedSessions.admitEnd(session, run, "other")?.let {
+                    it.tasks.invalidateOwners()
+                    trackedSessions.settleEnd(it)
+                }
+            },
+            grant,
+            trackedSessions::phoneLinkMayRenew,
+        )
+
+        // Start a real phone-link task, then pause it as the owner.
+        assertFalse(firstSession.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
+        firstSession.finish()
+        val taskId = checkNotNull(
+            trackedSessions.snapshot()
+                .firstOrNull { (it["sessionId"] as? String)?.startsWith("phone-link:") == true }
+                ?.get("id") as? Long,
+        )
+        val record = checkNotNull(trackedSessions.task(taskId))
+        val owner = checkNotNull(record.tasks.activeOwner(taskId))
+        assertTrue(trackedSessions.pause(record, owner, true))
+        assertTrue(record.tasks.isPaused)
+        assertTrue(grant.isPaused())
+        assertEquals(taskId, controller.currentPausedTaskId())
+
+        // A new remote link session is rejected while paused.
+        val blockedSession = PhoneLinkSession(
+            now::get,
+            { call, caller, task ->
+                linkAdmission.set(task)
+                val admission = try { trackedSessions.admit(caller) } finally { linkAdmission.remove() }
+                PhoneCallWork({ call.run { name, args, _ -> trackedSessions.run(admission, name, args) } })
+            },
+            { _, _ -> },
+            grant,
+            trackedSessions::phoneLinkMayRenew,
+        )
+        val blocked = blockedSession.call(PhoneToolCatalog.SCREEN)
+        assertNull(blocked.work)
+        assertTrue(blocked.line.orEmpty().contains("Phone link is paused"))
+
+        // Owner taps resume on the phone: both grant pause and tracked task pause are cleared.
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, controller.resumeFromOwner())
+        assertFalse(grant.isPaused())
+        assertFalse(record.tasks.isPaused)
+        assertNull(controller.currentPausedTaskId())
+
+        // Subsequent remote calls succeed immediately.
+        assertFalse(blockedSession.call(PhoneToolCatalog.SCREEN).isError())
+        blockedSession.close()
+        firstSession.close()
+    }
+
+    @Test fun remotePhoneLinkSessionCannotLiftStandingGrantPauseUntilOwnerResumesOnPhone() {
+        assertTrue(grant.setPaused(true))
+        val link = link()
+
+        // Try normal phone tool, update tool, and synthetic resume RPC/tool names from the remote side.
+        for (tool in listOf(
+            PhoneToolCatalog.SCREEN,
+            PhoneToolCatalog.OPEN,
+            PhoneLinkSession.UPDATE,
+            "standingResume",
+            "resume",
+            "phone_resume",
+        )) {
+            val reply = link.call(tool)
+            assertNull(tool, reply.work)
+            assertTrue(tool, grant.isPaused())
+        }
+        val directRpc = link.dispatch(Json.write(mapOf("jsonrpc" to "2.0", "id" to 9, "method" to "standingResume")))
+        assertNull(directRpc.work)
+        assertTrue(grant.isPaused())
+        assertEquals(0, launches.get())
+
+        // Only the owner-only local resume controller on the phone lifts the pause.
+        val controller = StandingGrantResumeController(grant, { false }) { false }
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, controller.resumeFromOwner())
+        assertFalse(grant.isPaused())
+        assertFalse(link.call(PhoneToolCatalog.OPEN, mapOf("app" to "com.example.calculator")).isError())
+        assertEquals(1, launches.get())
+        link.close()
+    }
 }

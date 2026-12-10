@@ -12,6 +12,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/onboarding/local_install.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
@@ -19,6 +20,8 @@ import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/remote/host_switcher.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
+import 'package:dsh_app/update/update_config.dart';
+import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +30,7 @@ import '../remote/support/fake_relay.dart';
 import '../remote/support/fake_ssh.dart';
 import '../shell/golden_harness.dart';
 import '../support/english_preview.dart';
+import '../update/update_golden_test.dart' show FakeUpdate;
 import 'local_optional_support.dart';
 
 class _Hosts extends HostsController {
@@ -148,6 +152,31 @@ void main() {
         error: 'install failed: 存储空间不足：需要约 862 MB，当前可用 600 MB',
       ),
     ),
+  );
+
+  goldenBoth(
+    'setup_failed_update',
+    () => OnboardingProgress(
+      step: 1,
+      steps: 2,
+      child: RuntimeSetupPage(onDone: () {}, choose: true, onRemote: () {}),
+    ),
+    overrides: () => [
+      ..._missing(
+        status: const RuntimeStatus(
+          phase: RuntimePhase.error,
+          bundledVersion: bundled,
+          installedVersion: 'r4',
+          error: 'install failed: 存储空间不足：需要约 862 MB，当前可用 600 MB',
+        ),
+      ),
+      updateSourcesProvider.overrideWithValue(
+        UpdateSources(feeds: [Uri.parse('https://updates.example.com/arm64/update.json')]),
+      ),
+      appUpdateProvider.overrideWith(
+        () => FakeUpdate(AppUpdateState(loaded: true, current: AppVersion.tryParse('1.4.8+1')!)),
+      ),
+    ],
   );
 
   goldenBoth('engine_missing', () => const EngineScreen(), overrides: _missing);

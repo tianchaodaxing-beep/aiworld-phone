@@ -15689,6 +15689,21 @@ class L10nEn extends L10n {
   String get standingGrantResume => 'Resume';
 
   @override
+  String get standingGrantResumeLocked => 'Unlock your phone before resuming.';
+
+  @override
+  String get standingGrantResumeSaveFailed => 'Could not save the resumed state. Try again.';
+
+  @override
+  String get standingGrantResumeNotificationsOff => 'Turn on notifications before resuming.';
+
+  @override
+  String get standingGrantResumeNotActive => 'Long-term authorization is off. Turn it on first.';
+
+  @override
+  String get standingGrantResumeFailed => 'Could not resume right now. Try again.';
+
+  @override
   String get standingGrantNotificationsOffSubtitle =>
       'Notifications are off, so default access is not active and each external action asks first';
 

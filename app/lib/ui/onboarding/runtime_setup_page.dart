@@ -9,6 +9,7 @@ import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
 import '../../state/notify_state.dart';
+import '../../state/update_state.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
 import '../engine/diagnostics_export_card.dart';
@@ -17,6 +18,7 @@ import '../engine/log_view.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../update/update_sheet.dart' show checkForUpdates;
 import 'onboarding_scaffold.dart';
 import 'runtime_choice.dart';
 import 'setup_progress.dart';
@@ -215,6 +217,9 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
 
     // A phone on its side: a smaller ring, so the page fits without scrolling.
     final short = MediaQuery.sizeOf(context).height < WindowClass.compactHeight;
+    final showCheckUpdates = view == _SetupView.failed && canCheckSetupUpdates(ref);
+    final checkingUpdates =
+        showCheckUpdates && ref.watch(appUpdateProvider.select((u) => u.check == UpdateCheckPhase.checking));
     return OnboardingScaffold(
       leading: widget.leading,
       children: [
@@ -288,6 +293,14 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               ),
             ],
           ),
+          if (showCheckUpdates) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              key: const ValueKey('setup-check-updates'),
+              onPressed: checkingUpdates ? null : () => unawaited(checkForUpdates(context, ref)),
+              child: Text(l10n.updateCheck, textAlign: TextAlign.center),
+            ),
+          ],
           const SizedBox(height: 8),
           Center(
             // Quiet like the links below it: a way to get help, not the next step.

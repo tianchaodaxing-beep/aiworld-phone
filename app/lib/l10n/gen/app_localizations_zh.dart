@@ -14859,6 +14859,21 @@ class L10nZh extends L10n {
   String get standingGrantResume => '恢复';
 
   @override
+  String get standingGrantResumeLocked => '请先解锁手机再点恢复';
+
+  @override
+  String get standingGrantResumeSaveFailed => '没能保存恢复状态，请重试';
+
+  @override
+  String get standingGrantResumeNotificationsOff => '请先开启通知再点恢复';
+
+  @override
+  String get standingGrantResumeNotActive => '长期授权未开启，请先重新开启';
+
+  @override
+  String get standingGrantResumeFailed => '暂时没能恢复，请重试';
+
+  @override
   String get standingGrantNotificationsOffSubtitle => '通知没开，默认授权不生效，外部操作会逐次弹窗';
 
   @override

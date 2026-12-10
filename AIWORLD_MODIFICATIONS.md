@@ -244,3 +244,33 @@ phase.
   optional Aliyun mirrors for
   engine artifacts, so a 429 from Maven Central cannot fail the release build
   before the Flutter repository is reached. No other dependency source changed.
+
+## Phase 13: setup-failure update entry and reliable phone-link resume (AGPL-3.0 section 5(a) notice)
+
+This phase (2026-12-10) gives users stuck on the runtime-install failure screen a direct way to
+check for updates and fixes silent resume failures when the Hong Kong phone link is paused. The
+source files carry the changes in git history on the `phase13/update-entry-and-resume` branch.
+
+- Setup failure update entry (`app/lib/ui/onboarding/runtime_setup_page.dart`,
+  `app/lib/ui/onboarding/setup_progress.dart`): adds a "检查更新" / "Check for updates" button
+  (`l10n.updateCheck`) to both the full-screen setup failure view and the setup-status failure
+  sheet (`_FailedActions`), wired to the existing `checkForUpdates(context, ref)` flow. The action
+  is hidden on iOS, when no signed update feed is configured, or while updates are not checkable;
+  existing buttons keep their behaviour.
+- Phone-link standing-grant resume (`app/android/.../phone/StandingGrant.kt`,
+  `StandingGrantDevice.kt`, `PhoneLinkPlugin.kt`,
+  `app/android/.../res/values*/standing_grant_strings.xml`,
+  `app/lib/phone/link/phone_link.dart`, `app/lib/ui/phone/phone_link_settings.dart`,
+  `app/lib/l10n/parts/phone_link_{zh,en}.arb`): extracts `StandingGrantResumeController` so an
+  owner-initiated resume on the phone (from either the ongoing notification action or Settings)
+  persists `StandingGrant.setPaused(false)` directly before unpausing any tracked task instead of
+  returning early on `pauseTask(...)`. Every failed resume now returns a structured reason
+  (`locked`, `save_failed`, `notifications_off`, `not_active`) and reports it to the user via a
+  SnackBar in Settings or a Toast and notification message from the notification action, rather
+  than failing silently. Resuming remains strictly owner-only on the phone; remote sessions cannot
+  lift a pause.
+
+No built-in deny list (`SafetyRules.FIXED_DENY_PACKAGES`), password/OTP field refusal,
+sensitive-word confirmation, pairing token handshake, SSH host key pinning, loopback-only binding,
+locked/screen-off refusal of AI sessions, `runtime/locks/upgrade-from.json`, upgrade compatibility
+checks, signing, or update feed changed in this phase.

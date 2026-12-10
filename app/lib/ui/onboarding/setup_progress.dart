@@ -14,12 +14,22 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/onboarding_state.dart';
+import '../../state/update_state.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
 import '../engine/engine_status.dart' show humanizeRuntimeError;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../update/update_sheet.dart' show checkForUpdates;
 import 'runtime_setup_page.dart' show showRuntimeLogSheet;
+
+/// Whether runtime-install failure views should offer 「检查更新」: hidden on
+/// iOS (as in `chat_list.dart`), in builds with no configured update feed, or
+/// on platforms without an update checker.
+bool canCheckSetupUpdates(WidgetRef ref) =>
+    !wordsForIos &&
+    ref.watch(updateSourcesProvider).feeds.isNotEmpty &&
+    ref.watch(appUpdateProvider.select((u) => u.checkable));
 
 // ── State ────────────────────────────────────────────────────────────────────
 
@@ -482,6 +492,9 @@ class _SetupStatusSheet extends ConsumerWidget {
         : l10n.shellRuntimeFirstSetup;
     final meta = installMetaLine(l10n, progress, eta);
     final navigator = Navigator.of(context);
+    final showCheckUpdates = failed && canCheckSetupUpdates(ref);
+    final checkingUpdates =
+        showCheckUpdates && ref.watch(appUpdateProvider.select((u) => u.check == UpdateCheckPhase.checking));
 
     return SingleChildScrollView(
       child: Padding(
@@ -540,6 +553,8 @@ class _SetupStatusSheet extends ConsumerWidget {
                   },
                   null => null,
                 },
+                onCheckUpdates: showCheckUpdates ? () => unawaited(checkForUpdates(context, ref)) : null,
+                checkingUpdates: checkingUpdates,
               ),
               const SizedBox(height: 8),
             ],
@@ -567,7 +582,12 @@ class _SetupStatusSheet extends ConsumerWidget {
 /// dialogs do; else stacked full width, 重试 on top. Without a remote way,
 /// just 重试.
 class _FailedActions extends StatelessWidget {
-  const _FailedActions({required this.onRetry, this.onRemote});
+  const _FailedActions({
+    required this.onRetry,
+    this.onRemote,
+    this.onCheckUpdates,
+    this.checkingUpdates = false,
+  });
 
   static const gap = 12.0;
 
@@ -576,6 +596,8 @@ class _FailedActions extends StatelessWidget {
 
   final VoidCallback onRetry;
   final VoidCallback? onRemote;
+  final VoidCallback? onCheckUpdates;
+  final bool checkingUpdates;
 
   @override
   Widget build(BuildContext context) {
@@ -585,8 +607,22 @@ class _FailedActions extends StatelessWidget {
       onPressed: onRetry,
       child: Text(l10n.commonRetry, textAlign: TextAlign.center),
     );
+    final checkUpdates = onCheckUpdates == null
+        ? null
+        : OutlinedButton(
+            key: const ValueKey('setup-check-updates'),
+            onPressed: checkingUpdates ? null : onCheckUpdates,
+            child: Text(l10n.updateCheck, textAlign: TextAlign.center),
+          );
+    Widget withCheckUpdates(Widget primary) => checkUpdates == null
+        ? primary
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [primary, const SizedBox(height: stackGap), checkUpdates],
+          );
     final onRemote = this.onRemote;
-    if (onRemote == null) return retry;
+    if (onRemote == null) return withCheckUpdates(retry);
     final remote = OutlinedButton(
       key: const ValueKey('setup-use-remote'),
       onPressed: onRemote,
@@ -616,17 +652,25 @@ class _FailedActions extends StatelessWidget {
         }
 
         if (fits(l10n.localEnvUseRemote, outlinedStyle) && fits(l10n.commonRetry, filledStyle)) {
-          return Row(
-            children: [
-              Expanded(child: remote),
-              const SizedBox(width: gap),
-              Expanded(child: retry),
-            ],
+          return withCheckUpdates(
+            Row(
+              children: [
+                Expanded(child: remote),
+                const SizedBox(width: gap),
+                Expanded(child: retry),
+              ],
+            ),
           );
         }
         return Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [retry, const SizedBox(height: stackGap), remote],
+          children: [
+            retry,
+            const SizedBox(height: stackGap),
+            remote,
+            if (checkUpdates != null) ...[const SizedBox(height: stackGap), checkUpdates],
+          ],
         );
       },
     );

@@ -234,7 +234,7 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
                     onChanged: _busy ? null : (enabled) => unawaited(_action(() => _link.setStandingGrant(enabled))),
                   ),
                   if (_link.standingView == StandingGrantView.paused)
-                    _standingButton(l10n.standingGrantResume, _link.resumeStandingGrant),
+                    _standingButton(l10n.standingGrantResume, _resumeStandingGrant),
                   if (_link.standingView == StandingGrantView.notificationsOff)
                     _standingButton(l10n.standingGrantEnableNotifications, () async {
                       await _link.requestNotificationPermission(openSettings: true);
@@ -323,6 +323,28 @@ class _PhoneLinkSettingsState extends ConsumerState<PhoneLinkSettings> {
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
     return '${material.formatShortDate(at)} $time';
+  }
+
+  Future<void> _resumeStandingGrant() async {
+    StandingResumeOutcome outcome;
+    try {
+      outcome = await _link.resumeStandingGrant();
+    } on Object {
+      outcome = StandingResumeOutcome.failed;
+    }
+    if (!mounted || outcome == StandingResumeOutcome.resumed) return;
+    final l10n = context.l10n;
+    final message = switch (outcome) {
+      StandingResumeOutcome.resumed => null,
+      StandingResumeOutcome.locked => l10n.standingGrantResumeLocked,
+      StandingResumeOutcome.notificationsOff => l10n.standingGrantResumeNotificationsOff,
+      StandingResumeOutcome.notActive => l10n.standingGrantResumeNotActive,
+      StandingResumeOutcome.saveFailed => l10n.standingGrantResumeSaveFailed,
+      StandingResumeOutcome.failed => l10n.standingGrantResumeFailed,
+    };
+    if (message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Widget _standingButton(String label, Future<void> Function() perform) => Padding(

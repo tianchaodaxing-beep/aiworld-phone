@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
+import android.widget.Toast
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import java.text.DateFormat
@@ -68,7 +69,12 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         canNotify = ::canNotify,
     )
     private val expiryIntent = action(EXPIRY, 1)
-    private var pausedTaskId: Long? = null
+    private val resumeController = StandingGrantResumeController(
+        grant = grant,
+        isLocked = { PhoneControl.get(app).isLocked() },
+        unpauseTask = { taskId -> PhoneControl.get(app).pauseTask(taskId, false) },
+    )
+    @Volatile private var lastResumeError: String? = null
     var changed: ((Boolean) -> Unit)? = null
     private var confirmation: AlertDialog? = null
 
@@ -221,16 +227,39 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     }
 
     fun setTaskPaused(taskId: Long, paused: Boolean) {
-        if (grant.setPaused(paused)) pausedTaskId = taskId.takeIf { paused }
+        if (!paused) lastResumeError = null
+        resumeController.setTaskPaused(taskId, paused)
     }
 
-    fun resumeFromNotification() {
-        val control = PhoneControl.get(app)
-        if (control.isLocked() || !grant.isPaused()) return
-        // The previous native task may already have been removed on disconnect or restart.
-        val taskId = pausedTaskId
-        if (taskId != null && control.pauseTask(taskId, false)) return
-        if (grant.setPaused(false)) pausedTaskId = null
+    fun clearResumeError() {
+        if (lastResumeError != null) {
+            lastResumeError = null
+            refresh()
+        }
+    }
+
+    fun resumeFromNotification(showFeedback: Boolean = true): StandingGrant.ResumeOutcome {
+        val outcome = resumeController.resumeFromOwner()
+        if (outcome.ok) {
+            lastResumeError = null
+            refresh()
+            return outcome
+        }
+        val message = resumeFailureMessage(outcome)
+        lastResumeError = if (showFeedback && grant.isPaused()) message else null
+        refresh()
+        if (showFeedback && message != null) {
+            main.post { Toast.makeText(app, message, Toast.LENGTH_LONG).show() }
+        }
+        return outcome
+    }
+
+    private fun resumeFailureMessage(outcome: StandingGrant.ResumeOutcome): String? = when (outcome) {
+        StandingGrant.ResumeOutcome.RESUMED, StandingGrant.ResumeOutcome.NOT_PAUSED -> null
+        StandingGrant.ResumeOutcome.LOCKED -> s(R.string.standing_grant_resume_locked)
+        StandingGrant.ResumeOutcome.NOTIFICATIONS_OFF -> s(R.string.standing_grant_resume_notifications_off)
+        StandingGrant.ResumeOutcome.NOT_ACTIVE -> s(R.string.standing_grant_resume_not_active)
+        StandingGrant.ResumeOutcome.SAVE_FAILED -> s(R.string.standing_grant_resume_save_failed)
     }
 
     fun activeLease(): StandingGrant.Lease? = grant.visibleLease(::canNotify)
@@ -255,7 +284,8 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 
     private fun updateNotification(active: StandingGrant.Lease?) {
         if (active == null) {
-            pausedTaskId = null
+            resumeController.clearPausedTask()
+            lastResumeError = null
             notifications.cancel(NOTIFICATION_ID)
             alarms.cancel(expiryIntent)
             return
@@ -263,6 +293,7 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 
         ensureChannel()
         val paused = grant.isPaused()
+        if (!paused) lastResumeError = null
         val builder = Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle(s(R.string.standing_grant_active))
@@ -273,7 +304,10 @@ internal class StandingGrantDevice private constructor(private val app: Context)
         if (paused) {
             val resume = Notification.Action.Builder(null, s(R.string.standing_grant_resume), action(RESUME, 2))
             if (Build.VERSION.SDK_INT >= 31) resume.setAuthenticationRequired(true)
-            builder.setContentText(s(R.string.standing_grant_paused)).addAction(resume.build())
+            val pausedText = lastResumeError?.let { "${s(R.string.standing_grant_paused)} · $it" }
+                ?: s(R.string.standing_grant_paused)
+            builder.setContentText(pausedText).addAction(resume.build())
+            if (lastResumeError != null) builder.setStyle(Notification.BigTextStyle().bigText(pausedText))
         } else if (active.expiresAt == Long.MAX_VALUE) {
             builder.setContentText(s(R.string.standing_grant_default_summary))
         } else {
@@ -300,7 +334,8 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     )
 
     private fun action(name: String, request: Int): PendingIntent = PendingIntent.getBroadcast(
-        app, request, Intent(app, StandingGrantReceiver::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
+        app, request, Intent(app, StandingGrantReceiver::class.java).setAction(name),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     /** Swiping the notification away still revokes; the system's removal at a timed deadline does not. */
@@ -317,11 +352,11 @@ internal class StandingGrantDevice private constructor(private val app: Context)
     companion object {
         private const val CHANNEL = "aiworld_standing_grant"
         private const val NOTIFICATION_ID = 73222
-        const val REVOKE = "io.github.aiworld.phone.REVOKE_STANDING_GRANT"
-        const val RESUME = "io.github.aiworld.phone.RESUME_STANDING_GRANT"
-        private const val EXPIRY = "io.github.aiworld.phone.EXPIRE_STANDING_GRANT"
-        const val DISMISS = "io.github.aiworld.phone.DISMISS_STANDING_GRANT"
-        const val EXTRA_DEADLINE = "deadline"
+        const val REVOKE = StandingGrantActions.REVOKE
+        const val RESUME = StandingGrantActions.RESUME
+        private const val EXPIRY = StandingGrantActions.EXPIRY
+        const val DISMISS = StandingGrantActions.DISMISS
+        const val EXTRA_DEADLINE = StandingGrantActions.EXTRA_DEADLINE
 
         @Volatile private var instance: StandingGrantDevice? = null
         fun get(context: Context): StandingGrantDevice = instance ?: synchronized(this) {
@@ -333,12 +368,13 @@ internal class StandingGrantDevice private constructor(private val app: Context)
 class StandingGrantReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val device = StandingGrantDevice.get(context)
-        when (intent.action) {
-            StandingGrantDevice.REVOKE -> device.revoke()
-            StandingGrantDevice.RESUME -> device.resumeFromNotification()
-            StandingGrantDevice.DISMISS ->
-                device.dismissed(intent.getLongExtra(StandingGrantDevice.EXTRA_DEADLINE, Long.MAX_VALUE))
-            else -> device.refresh()
-        }
+        dispatchStandingGrantAction(
+            action = intent.action,
+            deadline = intent.getLongExtra(StandingGrantDevice.EXTRA_DEADLINE, Long.MAX_VALUE),
+            onRevoke = device::revoke,
+            onResume = { device.resumeFromNotification(showFeedback = true) },
+            onDismiss = device::dismissed,
+            onRefresh = device::refresh,
+        )
     }
 }

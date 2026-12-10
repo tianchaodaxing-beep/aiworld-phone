@@ -5,6 +5,10 @@
     <string name="standing_grant_timed_summary">到期自动关闭：%1$s</string>
     <string name="standing_grant_paused">手机链路已暂停</string>
     <string name="standing_grant_resume">恢复手机链路</string>
+    <string name="standing_grant_resume_locked">请先解锁手机再点恢复</string>
+    <string name="standing_grant_resume_save_failed">没能保存恢复状态，请重试</string>
+    <string name="standing_grant_resume_notifications_off">请先开启通知再点恢复</string>
+    <string name="standing_grant_resume_not_active">长期授权未开启，请先重新开启</string>
     <string name="standing_grant_badge">长期授权</string>
     <string name="standing_grant_enable">开启授权</string>
     <string name="standing_grant_revoke">撤销授权</string>

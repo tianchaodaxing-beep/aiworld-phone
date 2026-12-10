@@ -12,6 +12,8 @@ class _FakePhoneLink extends PhoneLink {
     bool paused = false,
     bool notificationsOff = false,
     bool expired = false,
+    this.resumeOutcome = StandingResumeOutcome.resumed,
+    this.resumeError,
   }) {
     standingGranted = granted;
     standingNoExpiry = noExpiry;
@@ -20,16 +22,22 @@ class _FakePhoneLink extends PhoneLink {
     standingExpired = expired;
   }
 
+  StandingResumeOutcome resumeOutcome;
+  Object? resumeError;
   int revokeCalls = 0;
   int resumeCalls = 0;
   int notificationCalls = 0;
   bool? openedSettings;
 
   @override
-  Future<void> resumeStandingGrant() async {
+  Future<StandingResumeOutcome> resumeStandingGrant() async {
     resumeCalls++;
-    standingPaused = false;
-    notifyListeners();
+    if (resumeError case final error?) throw error;
+    if (resumeOutcome == StandingResumeOutcome.resumed) {
+      standingPaused = false;
+      notifyListeners();
+    }
+    return resumeOutcome;
   }
 
   @override
@@ -152,5 +160,84 @@ void main() {
       expect(find.text(text), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     }
+  });
+
+  test('parseStandingResumeOutcome parses structured native replies and legacy booleans', () {
+    expect(
+      parseStandingResumeOutcome({'ok': true, 'reason': 'resumed', 'paused': false}),
+      StandingResumeOutcome.resumed,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': true, 'reason': 'not_paused', 'paused': false}),
+      StandingResumeOutcome.resumed,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': true, 'reason': 'resumed', 'paused': true}),
+      StandingResumeOutcome.failed,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': false, 'reason': 'locked', 'paused': true}),
+      StandingResumeOutcome.locked,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': false, 'reason': 'notifications_off', 'paused': false}),
+      StandingResumeOutcome.notificationsOff,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': false, 'reason': 'not_active', 'paused': false}),
+      StandingResumeOutcome.notActive,
+    );
+    expect(
+      parseStandingResumeOutcome({'ok': false, 'reason': 'save_failed', 'paused': true}),
+      StandingResumeOutcome.saveFailed,
+    );
+    expect(parseStandingResumeOutcome({'ok': false, 'reason': 'unknown'}), StandingResumeOutcome.failed);
+    expect(parseStandingResumeOutcome(true), StandingResumeOutcome.resumed);
+    expect(parseStandingResumeOutcome(false), StandingResumeOutcome.failed);
+    expect(parseStandingResumeOutcome(null), StandingResumeOutcome.failed);
+  });
+
+  testWidgets('failed resume shows explicit reason in Chinese instead of failing silently', (tester) async {
+    for (final (outcome, expectedText) in [
+      (StandingResumeOutcome.locked, '请先解锁手机再点恢复'),
+      (StandingResumeOutcome.saveFailed, '没能保存恢复状态，请重试'),
+      (StandingResumeOutcome.notificationsOff, '请先开启通知再点恢复'),
+      (StandingResumeOutcome.notActive, '长期授权未开启，请先重新开启'),
+      (StandingResumeOutcome.failed, '暂时没能恢复，请重试'),
+    ]) {
+      final link = _FakePhoneLink(paused: true, resumeOutcome: outcome);
+      await tester.pumpWidget(buildApp(link, const Locale('zh')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('恢复'));
+      await tester.pumpAndSettle();
+
+      expect(link.resumeCalls, 1);
+      expect(find.text(expectedText), findsOneWidget);
+      expect(find.text('恢复'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('failed resume and channel error show clear English feedback', (tester) async {
+    final locked = _FakePhoneLink(paused: true, resumeOutcome: StandingResumeOutcome.locked);
+    await tester.pumpWidget(buildApp(locked, const Locale('en')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unlock your phone before resuming.'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+
+    final errored = _FakePhoneLink(paused: true, resumeError: StateError('channel down'));
+    await tester.pumpWidget(buildApp(errored, const Locale('en')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not resume right now. Try again.'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
   });
 }

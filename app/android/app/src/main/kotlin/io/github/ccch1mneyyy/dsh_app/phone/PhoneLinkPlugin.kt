@@ -42,6 +42,7 @@ internal class PhoneLinkPlugin(
                 closeSession()
                 channel.invokeMethod("screen", false)
             } else {
+                standing.clearResumeError()
                 channel.invokeMethod("screen", true)
             }
         }
@@ -72,8 +73,12 @@ internal class PhoneLinkPlugin(
             }
             "standingResume" -> {
                 // Same path as the notification's resume action.
-                standing.resumeFromNotification()
-                result.success(!standing.grant.isPaused())
+                val outcome = standing.resumeFromNotification(showFeedback = false)
+                result.success(mapOf(
+                    "ok" to outcome.ok,
+                    "reason" to outcome.code,
+                    "paused" to standing.grant.isPaused(),
+                ))
             }
             "standingConfirm" -> {
                 val local = activity()

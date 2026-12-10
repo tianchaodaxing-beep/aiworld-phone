@@ -478,4 +478,188 @@ class StandingGrantTest {
         assertEquals("••••", newest["input"])
         assertEquals("example.app", newest["package"])
     }
+
+    // ── Phase 13: owner resume diagnosis & invariants ────────────────────────────────
+
+    @Test fun resumeWhenLockedRefusesAndReturnsLockedReasonWithoutClearingPause() {
+        var locked = true
+        val unpaused = mutableListOf<Long>()
+        val grant = store()
+        val controller = StandingGrantResumeController(grant, { locked }) { id -> unpaused += id; true }
+        controller.setTaskPaused(42L, true)
+        assertTrue(grant.isPaused())
+        assertEquals(42L, controller.currentPausedTaskId())
+
+        val outcome = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.LOCKED, outcome)
+        assertFalse(outcome.ok)
+        assertEquals("locked", outcome.code)
+        assertTrue(grant.isPaused())
+        assertEquals(42L, controller.currentPausedTaskId())
+        assertTrue(unpaused.isEmpty())
+
+        // Once unlocked by the owner, the same resume path clears the pause and unpauses the task.
+        locked = false
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, controller.resumeFromOwner())
+        assertFalse(grant.isPaused())
+        assertNull(controller.currentPausedTaskId())
+        assertEquals(listOf(42L), unpaused)
+    }
+
+    @Test fun resumeWithActiveOldTaskClearsGrantPauseEvenWhenTaskCallbackDoesNotClearGrant() {
+        val unpaused = mutableListOf<Long>()
+        val grant = store()
+        // Simulate an active old task whose pauseTask(taskId, false) returns true without calling back
+        // into StandingGrant.setPaused(false) (Hypothesis 2: early return previously left grant paused).
+        val controller = StandingGrantResumeController(grant, { false }) { id ->
+            // Verify grant pause is ALREADY cleared before unpauseTask runs.
+            assertFalse("grant must be unpaused before task callback runs", grant.isPaused())
+            unpaused += id
+            true
+        }
+        controller.setTaskPaused(77L, true)
+        assertTrue(grant.isPaused())
+        assertEquals(77L, controller.currentPausedTaskId())
+
+        val outcome = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, outcome)
+        assertTrue(outcome.ok)
+        assertFalse(grant.isPaused())
+        assertFalse(store().isPaused())
+        assertNull(controller.currentPausedTaskId())
+        assertEquals(listOf(77L), unpaused)
+    }
+
+    @Test fun resumeWithoutActiveTaskClearsGrantPause() {
+        val unpaused = mutableListOf<Long>()
+        val grant = store()
+        assertTrue(grant.setPaused(true))
+        assertTrue(store().isPaused())
+        // No pausedTaskId tracked (e.g. after process restart or after task already ended).
+        val controller = StandingGrantResumeController(grant, { false }) { id -> unpaused += id; false }
+        assertNull(controller.currentPausedTaskId())
+
+        val outcome = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, outcome)
+        assertTrue(outcome.ok)
+        assertFalse(grant.isPaused())
+        assertFalse(store().isPaused())
+        assertTrue(unpaused.isEmpty())
+
+        // Also cover a stale pausedTaskId whose task has already finished (unpauseTask returns false).
+        controller.setTaskPaused(99L, true)
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, controller.resumeFromOwner())
+        assertFalse(grant.isPaused())
+        assertNull(controller.currentPausedTaskId())
+        assertEquals(listOf(99L), unpaused)
+    }
+
+    @Test fun resumeWhenSaveStateFailsKeepsPauseAndReturnsSaveFailedReason() {
+        var allowSave = true
+        val unpaused = mutableListOf<Long>()
+        val grant = StandingGrant(
+            { now }, { uptime }, boot, { state },
+            { next ->
+                if (!allowSave) false
+                else {
+                    state = next
+                    true
+                }
+            },
+            { audit }, { audit = it; true },
+        )
+        val controller = StandingGrantResumeController(grant, { false }) { id -> unpaused += id; true }
+        controller.setTaskPaused(55L, true)
+        assertTrue(grant.isPaused())
+
+        // Persistence fails -> resume must fail explicitly with SAVE_FAILED, keep pause, and not unpause task.
+        allowSave = false
+        val failed = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.SAVE_FAILED, failed)
+        assertFalse(failed.ok)
+        assertEquals("save_failed", failed.code)
+        assertTrue(grant.isPaused())
+        assertEquals(55L, controller.currentPausedTaskId())
+        assertTrue(unpaused.isEmpty())
+
+        // Once storage recovers, retrying resume succeeds and clears both grant pause and task pause.
+        allowSave = true
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, controller.resumeFromOwner())
+        assertFalse(grant.isPaused())
+        assertFalse(checkNotNull(state).paused)
+        assertEquals(listOf(55L), unpaused)
+    }
+
+    @Test fun notificationResumeActionDispatchesToSameOwnerResumePath() {
+        // Rules out Hypothesis 4: the notification's 「恢复手机链路」 button uses StandingGrantDevice.RESUME
+        // (same constant as StandingGrantActions.RESUME) and routes through dispatchStandingGrantAction
+        // directly to StandingGrantResumeController.resumeFromOwner(), identical to settings' standingResume.
+        assertEquals(StandingGrantActions.RESUME, StandingGrantDevice.RESUME)
+        assertEquals(StandingGrantActions.REVOKE, StandingGrantDevice.REVOKE)
+        assertEquals(StandingGrantActions.DISMISS, StandingGrantDevice.DISMISS)
+
+        val grant = store()
+        val controller = StandingGrantResumeController(grant, { false }) { false }
+        assertTrue(grant.setPaused(true))
+        assertTrue(grant.isPaused())
+
+        var revoked = 0
+        var resumed = 0
+        var dismissed = 0
+        var refreshed = 0
+        var outcome: StandingGrant.ResumeOutcome? = null
+
+        dispatchStandingGrantAction(
+            action = StandingGrantDevice.RESUME,
+            deadline = Long.MAX_VALUE,
+            onRevoke = { revoked++; grant.revoke() },
+            onResume = { resumed++; controller.resumeFromOwner().also { outcome = it } },
+            onDismiss = { dismissed++; grant.dismissed(it) },
+            onRefresh = { refreshed++ },
+        )
+        assertEquals(1, resumed)
+        assertEquals(0, revoked)
+        assertEquals(0, dismissed)
+        assertEquals(0, refreshed)
+        assertEquals(StandingGrant.ResumeOutcome.RESUMED, outcome)
+        assertFalse(grant.isPaused())
+
+        // Verify other actions do not trigger resume.
+        dispatchStandingGrantAction(
+            action = StandingGrantDevice.REVOKE,
+            deadline = Long.MAX_VALUE,
+            onRevoke = { revoked++; grant.revoke() },
+            onResume = { resumed++; controller.resumeFromOwner() },
+            onDismiss = { dismissed++; grant.dismissed(it) },
+            onRefresh = { refreshed++ },
+        )
+        assertEquals(1, revoked)
+        assertEquals(1, resumed)
+        assertNull(grant.current())
+    }
+
+    @Test fun resumeWhenNotificationsOffOrGrantInactiveReturnsExplicitReason() {
+        var notify = true
+        val grant = store(canNotify = { notify })
+        val controller = StandingGrantResumeController(grant, { false }) { false }
+
+        // Already unpaused -> NOT_PAUSED (ok = true).
+        assertEquals(StandingGrant.ResumeOutcome.NOT_PAUSED, controller.resumeFromOwner())
+
+        // Notifications disabled while paused -> NOTIFICATIONS_OFF.
+        assertTrue(grant.setPaused(true))
+        notify = false
+        val notifyOff = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.NOTIFICATIONS_OFF, notifyOff)
+        assertFalse(notifyOff.ok)
+        assertEquals("notifications_off", notifyOff.code)
+
+        // Revoked grant -> NOT_ACTIVE.
+        notify = true
+        assertTrue(grant.revoke())
+        val inactive = controller.resumeFromOwner()
+        assertEquals(StandingGrant.ResumeOutcome.NOT_ACTIVE, inactive)
+        assertFalse(inactive.ok)
+        assertEquals("not_active", inactive.code)
+    }
 }

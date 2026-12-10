@@ -78,6 +78,25 @@ const phoneLinkSettingsKey = 'phone_link.settings';
 /// What the settings page shows for the standing grant.
 enum StandingGrantView { active, paused, notificationsOff, revoked, expired }
 
+/// Result of an owner-initiated standing-grant resume on the phone.
+enum StandingResumeOutcome { resumed, locked, notificationsOff, notActive, saveFailed, failed }
+
+/// Parses the native `standingResume` reply (structured map, or legacy bool).
+StandingResumeOutcome parseStandingResumeOutcome(Object? raw) {
+  if (raw is Map<Object?, Object?>) {
+    if (raw['ok'] == true && raw['paused'] != true) return StandingResumeOutcome.resumed;
+    return switch (raw['reason']) {
+      'locked' => StandingResumeOutcome.locked,
+      'notifications_off' => StandingResumeOutcome.notificationsOff,
+      'not_active' => StandingResumeOutcome.notActive,
+      'save_failed' => StandingResumeOutcome.saveFailed,
+      _ => StandingResumeOutcome.failed,
+    };
+  }
+  if (raw == true) return StandingResumeOutcome.resumed;
+  return StandingResumeOutcome.failed;
+}
+
 /// Owns the forwarding connection, without creating a listening socket on the phone.
 class PhoneLink extends ChangeNotifier {
   static const _native = MethodChannel('dsh/phone-link');
@@ -486,9 +505,11 @@ class PhoneLink extends ChangeNotifier {
   }
 
   /// Same resume path as the ongoing notification's resume action.
-  Future<void> resumeStandingGrant() async {
-    await _native.invokeMethod<bool>('standingResume');
+  Future<StandingResumeOutcome> resumeStandingGrant() async {
+    final raw = await _native.invokeMethod<Object?>('standingResume');
     await loadStandingGrant();
+    final outcome = parseStandingResumeOutcome(raw);
+    return outcome == StandingResumeOutcome.resumed && standingPaused ? StandingResumeOutcome.failed : outcome;
   }
 
   StandingGrantView get standingView {

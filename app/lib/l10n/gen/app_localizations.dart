@@ -27498,6 +27498,36 @@ abstract class L10n {
   /// **'恢复'**
   String get standingGrantResume;
 
+  /// No description provided for @standingGrantResumeLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先解锁手机再点恢复'**
+  String get standingGrantResumeLocked;
+
+  /// No description provided for @standingGrantResumeSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能保存恢复状态，请重试'**
+  String get standingGrantResumeSaveFailed;
+
+  /// No description provided for @standingGrantResumeNotificationsOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先开启通知再点恢复'**
+  String get standingGrantResumeNotificationsOff;
+
+  /// No description provided for @standingGrantResumeNotActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'长期授权未开启，请先重新开启'**
+  String get standingGrantResumeNotActive;
+
+  /// No description provided for @standingGrantResumeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时没能恢复，请重试'**
+  String get standingGrantResumeFailed;
+
   /// No description provided for @standingGrantNotificationsOffSubtitle.
   ///
   /// In zh, this message translates to:
