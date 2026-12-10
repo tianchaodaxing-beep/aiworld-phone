@@ -235,11 +235,12 @@ refusal, sensitive-word confirmation, pairing token, SSH host key pinning,
 loopback binding), signing, update feed, or release workflow changed in this
 phase.
 
-### Release build: Flutter engine artifacts from Flutter storage only
+## Release build: Flutter engine artifacts from Flutter storage only (2026-12-10)
 
 - Android build (`app/android/build.gradle.kts`): the `io.flutter` group is
   resolved only from Flutter's storage (`$FLUTTER_STORAGE_BASE_URL`, default
   `https://storage.googleapis.com`, path `download.flutter.io`) through
-  `exclusiveContent`. Gradle no longer asks Google Maven or Maven Central for
+  `exclusiveContent`. Gradle no longer asks Google Maven, Maven Central, JitPack or the
+  optional Aliyun mirrors for
   engine artifacts, so a 429 from Maven Central cannot fail the release build
   before the Flutter repository is reached. No other dependency source changed.
