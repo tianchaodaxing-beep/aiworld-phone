@@ -200,3 +200,37 @@ local-engine authorization logic changed in this phase.
 
 `build-runtime.sh`, the signing and update steps, and the update address and
 key are unchanged.
+
+## Phase 12: allow-listed base upgrades from v1.4.6 and earlier (AGPL-3.0 section 5(a) notice)
+
+This phase (2026-12-10) unblocks engine-only upgrades on phones that installed
+v1.4.6 or earlier before v1.4.8 refreshed `runtime/locks/ubuntu-noble-arm64.json`.
+The source files carry the changes in git history on the
+`phase12/upgrade-from-v146` branch.
+
+- Checked-in allow-list (`runtime/locks/upgrade-from.json`,
+  `runtime/lib/rtbuild.py`, `runtime/build-runtime.sh`): records previous
+  published base identities per ABI and `ubuntuVersion` (starting with the
+  published arm64-v8a `baseId` shared by v1.0.0 through v1.4.6, read directly
+  from the published release APKs). `rtbuild.py assemble` strictly validates
+  the file and writes the matching `acceptsBaseIds` list into `upgrade` in both
+  `etc/dsh-app/runtime.json` and `build-report.json` (and therefore
+  `assets/runtime/manifest.json`), failing the build on any malformed entry.
+  `build-runtime.sh` hashes `runtime/locks/upgrade-from.json` into
+  `runtimeVersion` and passes `--upgrade-from` explicitly.
+- Android upgrade compatibility (`app/android/.../runtime/EngineUpgrade.kt`,
+  `RuntimeUpgradeCompatibility.kt`): `EngineUpgradeSpec` validates and compares
+  `acceptsBaseIds` between `manifest.json` and the staged
+  `etc/dsh-app/runtime.json` (any mismatch or malformed list blocks with
+  `runtime_upgrade_blocked:manifest`). When an installed system's `baseId`
+  differs from the new engine's `baseId`, it is allowed only if listed in
+  `acceptsBaseIds` and `abi`, `os-release` (`ID`/`VERSION_ID`),
+  `ubuntuVersion`, and Python (`python3Sha256` or `samePython`) all match;
+  otherwise it still blocks with `runtime_upgrade_blocked:base`. Only
+  `ENGINE_PATHS` are replaced; `/usr`, dpkg, Python/pip packages, and `/root`
+  stay untouched.
+
+No Phase 11 safety code (`SafetyRules.FIXED_DENY_PACKAGES`, password/OTP field
+refusal, sensitive-word confirmation, pairing token, SSH host key pinning,
+loopback binding), signing, update feed, or release workflow changed in this
+phase.

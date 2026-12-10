@@ -312,4 +312,30 @@ class RuntimeUpgradeIntegrationTest {
         assertEquals("factory package database", File(base, "rootfs/var/lib/dpkg/status").readText())
         assertEquals("new", File(base, "rootfs.version").readText())
     }
+
+    @Test fun productionRouteUpgradesAllowListedPreviousBaseWithoutReplacingUserSystem() {
+        val v146RuntimeText = javaClass.getResourceAsStream("/runtime/v1.4.6-runtime.json")!!
+            .bufferedReader().use { it.readText() }
+        val v146BaseId = "4e5b05dadfef6bb2a6dbd00872ec8309320b1fc9c12b922d7a50157d6737fc38"
+        val v148BaseId = "6638709bdca19d497ccfa4cfb2cb01247dd9c93fabf88e4a14d9b8d29f2c72de"
+        installed(true)
+        write("rootfs/etc/dsh-app/runtime.json", v146RuntimeText)
+        write("rootfs.version", JSONObject(v146RuntimeText).getString("runtimeVersion"))
+        next.put("upgrade", JSONObject()
+            .put("schema", 1).put("baseId", v148BaseId)
+            .put("ubuntuVersion", "24.04.5").put("paths", JSONArray(ENGINE_PATHS))
+            .put("acceptsBaseIds", JSONArray(listOf(v146BaseId))))
+        stage()
+
+        activate()
+
+        assertEquals("new", File(base, "rootfs.version").readText())
+        assertEquals("new engine", File(base, "rootfs/opt/dsh/version").readText())
+        assertEquals("user gh", File(base, "rootfs/usr/bin/gh").readText())
+        assertEquals("user package database", File(base, "rootfs/var/lib/dpkg/status").readText())
+        assertEquals("user npm package", File(base, "rootfs/usr/local/lib/node_modules/user/index.js").readText())
+        assertEquals("user pip package", File(base, "rootfs/opt/python/lib/site-packages/user.py").readText())
+        assertEquals("user work", File(base, "rootfs/root/workspace/project").readText())
+        assertFalse(File(base, "staging").exists())
+    }
 }

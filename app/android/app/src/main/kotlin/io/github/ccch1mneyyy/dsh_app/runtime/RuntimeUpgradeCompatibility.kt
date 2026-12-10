@@ -37,7 +37,15 @@ internal fun checkEngineCompatibility(
     if (previous.optString("abi") != abi || shipped.optString("abi") != abi ||
         osIdentity(rootfs) != (base?.osRelease ?: osIdentity(payloadTree))) throw RuntimeUpgradeBlocked("base")
     if (previous.has("upgrade")) {
-        if (parseUpgrade(previous).baseId != next.baseId) throw RuntimeUpgradeBlocked("base")
+        val installed = parseUpgrade(previous)
+        if (installed.baseId != next.baseId) {
+            if (installed.baseId !in next.acceptsBaseIds ||
+                installed.ubuntuVersion != next.ubuntuVersion ||
+                previous.optString("ubuntuVersion") != next.ubuntuVersion ||
+                !(if (base != null) matchesPython(rootfs, base.python3Sha256) else samePython(rootfs, payloadTree))) {
+                throw RuntimeUpgradeBlocked("base")
+            }
+        }
     } else {
         // One-time adoption of old bundles. Do not infer compatibility just
         // from rNN or Node versions. Keep Python and all user pip packages.
@@ -92,8 +100,20 @@ private fun parseUpgrade(json: JSONObject): EngineUpgradeSpec = try {
     val upgrade = json.getJSONObject("upgrade")
     if (upgrade.getInt("schema") != 1) throw RuntimeUpgradeBlocked("manifest")
     val paths = upgrade.getJSONArray("paths")
-    EngineUpgradeSpec(upgrade.getString("baseId"), upgrade.getString("ubuntuVersion"),
-        List(paths.length()) { paths.getString(it) }).also { it.validate() }
+    val accepts = if (upgrade.has("acceptsBaseIds")) {
+        val ids = upgrade.getJSONArray("acceptsBaseIds")
+        List(ids.length()) { index ->
+            ids.get(index) as? String ?: throw RuntimeUpgradeBlocked("manifest")
+        }
+    } else {
+        emptyList()
+    }
+    EngineUpgradeSpec(
+        upgrade.getString("baseId"),
+        upgrade.getString("ubuntuVersion"),
+        List(paths.length()) { paths.getString(it) },
+        accepts,
+    ).also { it.validate() }
 } catch (_: Exception) {
     throw RuntimeUpgradeBlocked("manifest")
 }

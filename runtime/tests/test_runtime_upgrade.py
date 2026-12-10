@@ -86,6 +86,143 @@ class RuntimeUpgradePackaging(unittest.TestCase):
                            capture_output=True, text=True)
             self.assertEqual(archived['upgrade'], json.loads(report.read_text())['upgrade'])
             self.assertEqual(archived['upgrade'], json.loads(manifest.read_text())['upgrade'])
+            self.assertEqual(
+                archived['upgrade']['acceptsBaseIds'],
+                ['4e5b05dadfef6bb2a6dbd00872ec8309320b1fc9c12b922d7a50157d6737fc38'],
+            )
+
+    def test_checked_in_upgrade_from_and_build_script_wiring(self):
+        lock = HERE / 'locks/upgrade-from.json'
+        self.assertEqual(
+            rtbuild.load_upgrade_from(str(lock), 'arm64-v8a', '24.04.5'),
+            ['4e5b05dadfef6bb2a6dbd00872ec8309320b1fc9c12b922d7a50157d6737fc38'],
+        )
+        self.assertEqual(rtbuild.load_upgrade_from(str(lock), 'x86_64', '24.04.5'), [])
+        self.assertEqual(rtbuild.load_upgrade_from(str(lock), 'arm64-v8a', '24.04.6'), [])
+        script = (HERE / 'build-runtime.sh').read_text(encoding='utf-8')
+        self.assertIn('local upgrade_from="$LOCKS/upgrade-from.json"', script)
+        self.assertIn('sha256 "$upgrade_from"', script)
+        self.assertIn('--upgrade-from "$upgrade_from"', script)
+
+    def test_upgrade_descriptor_excludes_self_and_rejects_bad_accepted_ids(self):
+        base = rtbuild.upgrade_descriptor('arm64-v8a', '24.04.5', 'base', ['ca', 'tz'], 'python')
+        other = 'b' * 64
+        with_self = rtbuild.upgrade_descriptor(
+            'arm64-v8a', '24.04.5', 'base', ['ca', 'tz'], 'python', [base['baseId'], other],
+        )
+        self.assertEqual(with_self['acceptsBaseIds'], [other])
+        with self.assertRaises(SystemExit):
+            rtbuild.upgrade_descriptor('arm64-v8a', '24.04.5', 'base', ['ca'], 'python', ['not-hex'])
+        with self.assertRaises(SystemExit):
+            rtbuild.upgrade_descriptor('arm64-v8a', '24.04.5', 'base', ['ca'], 'python', [other, other])
+
+    def test_assembler_writes_custom_allowlist_and_fails_on_malformed_allowlist(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def archive(name, files):
+                target = root / name
+                with tarfile.open(target, 'w:gz') as tar:
+                    for path, content in files.items():
+                        data = content.encode()
+                        entry = tarfile.TarInfo(path)
+                        entry.mode = 0o755
+                        entry.size = len(data)
+                        tar.addfile(entry, io.BytesIO(data))
+                return target
+            base = archive('base.tar.gz', {'etc/os-release': 'ID=ubuntu\nVERSION_ID="24.04"\n'})
+            node = archive('node.tar.gz', {'node/bin/node': 'node fixture'})
+            python = archive('python.tar.gz', {'python/bin/python3': 'python fixture'})
+            dsh = root / 'dsh/node_modules/package'
+            dsh.mkdir(parents=True)
+            (dsh / 'index.js').write_text('engine fixture')
+            pnpm = root / 'pnpm/node_modules/pnpm/bin'
+            pnpm.mkdir(parents=True)
+            (pnpm / 'pnpm.mjs').write_text('pnpm fixture')
+            (pnpm / 'pnpx.mjs').write_text('pnpx fixture')
+            versions = dict(runtimeVersion='test-engine', abi='arm64-v8a', ubuntuVersion='24.04.5',
+                            nodeVersion='24', dshVersion='test', pnpmVersion='11', prootVersion='5',
+                            tallocVersion='2', androidShmemVersion='0')
+
+            def run_assemble(upgrade_from_path, tag):
+                out, report = root / (tag + '.tar.gz'), root / (tag + '-report.json')
+                res = subprocess.run([
+                    sys.executable, '-I', str(HERE / 'lib/rtbuild.py'), 'assemble',
+                    '--abi', 'arm64-v8a', '--base', str(base), '--node', str(node),
+                    '--python', str(python), '--dsh-prefix', str(root / 'dsh'),
+                    '--pnpm-prefix', str(root / 'pnpm'), '--runtime-info', json.dumps(versions),
+                    '--upgrade-from', str(upgrade_from_path),
+                    '--out', str(out), '--report', str(report), '--compress', 'gz',
+                ], capture_output=True, text=True)
+                return res, out, report
+
+            valid = root / 'valid-upgrade-from.json'
+            id_a, id_b, id_x64 = 'a' * 64, 'b' * 64, 'c' * 64
+            valid.write_text(json.dumps({
+                'schema': 1,
+                'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.4']},
+                    {'abi': 'arm64-v8a', 'baseId': id_b, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6'], 'source': 'apk'},
+                    {'abi': 'x86_64', 'baseId': id_x64, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6']},
+                    {'abi': 'arm64-v8a', 'baseId': 'd' * 64, 'ubuntuVersion': '24.04.4', 'versions': ['v1.0.0']},
+                ],
+            }), encoding='utf-8')
+            res, out, report = run_assemble(valid, 'valid')
+            self.assertEqual(res.returncode, 0, res.stderr)
+            with tarfile.open(out, 'r:gz') as tar:
+                archived = json.load(tar.extractfile('etc/dsh-app/runtime.json'))
+            self.assertEqual(archived['upgrade']['acceptsBaseIds'], [id_a, id_b])
+            self.assertEqual(json.loads(report.read_text())['upgrade']['acceptsBaseIds'], [id_a, id_b])
+
+            bad_cases = {
+                'missing': None,
+                'not-json': '{',
+                'wrong-root': '[]',
+                'wrong-schema': json.dumps({'schema': 2, 'accepts': []}),
+                'bool-schema': json.dumps({'schema': True, 'accepts': []}),
+                'extra-root-key': json.dumps({'schema': 1, 'accepts': [], 'extra': 1}),
+                'accepts-not-list': json.dumps({'schema': 1, 'accepts': {}}),
+                'entry-not-obj': json.dumps({'schema': 1, 'accepts': ['bad']}),
+                'missing-versions': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5'},
+                ]}),
+                'unknown-entry-key': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6'], 'extra': 1},
+                ]}),
+                'bad-abi': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'armeabi-v7a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6']},
+                ]}),
+                'bad-hex': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': 'A' * 64, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6']},
+                ]}),
+                'short-id': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': 'abcd', 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6']},
+                ]}),
+                'blank-ubuntu': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': ' ', 'versions': ['v1.4.6']},
+                ]}),
+                'empty-versions': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': []},
+                ]}),
+                'dup-versions': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6', 'v1.4.6']},
+                ]}),
+                'blank-source': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6'], 'source': ''},
+                ]}),
+                'dup-entry': json.dumps({'schema': 1, 'accepts': [
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.5']},
+                    {'abi': 'arm64-v8a', 'baseId': id_a, 'ubuntuVersion': '24.04.5', 'versions': ['v1.4.6']},
+                ]}),
+            }
+            for name, payload in bad_cases.items():
+                with self.subTest(case=name):
+                    path = root / ('bad-' + name + '.json')
+                    if payload is not None:
+                        path.write_text(payload, encoding='utf-8')
+                    res, out, report = run_assemble(path, 'bad-' + name)
+                    self.assertNotEqual(res.returncode, 0, f'expected failure for {name}')
+                    self.assertFalse(out.exists(), f'unexpected archive for {name}')
+                    self.assertFalse(report.exists(), f'unexpected report for {name}')
 
 
 if __name__ == '__main__':

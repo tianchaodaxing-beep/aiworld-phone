@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "accepts": [
+    {
+      "abi": "arm64-v8a",
+      "baseId": "4e5b05dadfef6bb2a6dbd00872ec8309320b1fc9c12b922d7a50157d6737fc38",
+      "ubuntuVersion": "24.04.5",
+      "versions": [
+        "v1.0.0",
+        "v1.1.0",
+        "v1.2.0",
+        "v1.3.0",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.4.2",
+        "v1.4.3",
+        "v1.4.4",
+        "v1.4.5",
+        "v1.4.6"
+      ],
+      "source": "assets/runtime/manifest.json and etc/dsh-app/runtime.json inside published aiworld-phone-1.4.6-arm64.apk (identical rootfs across v1.0.0..v1.4.6)"
+    }
+  ]
+}

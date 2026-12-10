@@ -13,6 +13,7 @@ import json
 import lzma
 import os
 import posixpath
+import re
 import shutil
 import stat
 import struct
@@ -33,6 +34,8 @@ DSH_GO_BRIDGE = "/opt/dsh-go/dsh-go-bridge"
 BOOT_CACHE = "/opt/dsh-go/boot-cache.mjs"
 BOOT_CACHE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "boot-cache.mjs")
 DIRECT_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "direct")
+UPGRADE_FROM_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "locks", "upgrade-from.json")
+BASE_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 PNPM_BINS = {"pnpm": "pnpm.mjs", "pnpx": "pnpx.mjs", "pn": "pnpm.mjs", "pnx": "pnpx.mjs"}
 # Only these app-owned paths may change during an engine upgrade. Python (including
 # pip packages), dpkg, /usr and the rest of /usr/local remain the user's system.
@@ -41,18 +44,77 @@ ENGINE_PATHS = [
     "etc/profile.d/dsh-app.sh", "usr/local/lib/node_modules/pnpm",
 ] + ["usr/local/bin/" + name for name in ("dsh", "node", "npm", "npx", "corepack", *PNPM_BINS)]
 
-
-def upgrade_descriptor(abi, ubuntu_version, base_sha, deb_shas, python_sha):
-    # Deliberately excludes DSH, Node, bridges, patches and build timestamps.
-    system = [abi, base_sha, sorted(deb_shas), python_sha]
-    identity = hashlib.sha256(json.dumps(system, sort_keys=True).encode()).hexdigest()
-    return {"schema": 1, "baseId": identity, "ubuntuVersion": ubuntu_version,
-            "paths": ENGINE_PATHS}
-
 ABI = {
     "arm64-v8a": {"machine": 183, "npm_cpu": "arm64", "node": "arm64", "ubuntu": "arm64", "termux": "aarch64"},
     "x86_64": {"machine": 62, "npm_cpu": "x64", "node": "x64", "ubuntu": "amd64", "termux": "x86_64"},
 }
+
+
+def load_upgrade_from(path, abi, ubuntu_version):
+    """Load and strictly validate the checked-in allow-list of previous baseIds."""
+    if abi not in ABI:
+        raise SystemExit("unknown abi for upgrade allow-list: %r" % (abi,))
+    try:
+        with open(path, encoding="utf-8") as source:
+            data = json.load(source)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SystemExit("invalid upgrade allow-list %s: %s" % (path, exc))
+    if not isinstance(data, dict) or set(data) != {"schema", "accepts"}:
+        raise SystemExit("invalid upgrade allow-list %s: expected object with keys schema and accepts" % path)
+    if type(data["schema"]) is not int or data["schema"] != 1:
+        raise SystemExit("invalid upgrade allow-list %s: schema must be 1" % path)
+    entries = data["accepts"]
+    if not isinstance(entries, list):
+        raise SystemExit("invalid upgrade allow-list %s: accepts must be a list" % path)
+    seen = set()
+    accepted = []
+    allowed_keys = {"abi", "baseId", "ubuntuVersion", "versions", "source"}
+    required_keys = {"abi", "baseId", "ubuntuVersion", "versions"}
+    for idx, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise SystemExit("invalid upgrade allow-list %s: entry %d must be an object" % (path, idx))
+        keys = set(entry)
+        if not required_keys <= keys or not keys <= allowed_keys:
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has invalid keys %s" % (path, idx, sorted(keys)))
+        entry_abi = entry["abi"]
+        if not isinstance(entry_abi, str) or entry_abi not in ABI:
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has unknown abi %r" % (path, idx, entry_abi))
+        base_id = entry["baseId"]
+        if not isinstance(base_id, str) or not BASE_ID_RE.match(base_id):
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has invalid baseId %r" % (path, idx, base_id))
+        entry_ubuntu = entry["ubuntuVersion"]
+        if not isinstance(entry_ubuntu, str) or not entry_ubuntu.strip():
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has invalid ubuntuVersion" % (path, idx))
+        versions = entry["versions"]
+        if (not isinstance(versions, list) or not versions
+                or any(not isinstance(v, str) or not v.strip() for v in versions)
+                or len(set(versions)) != len(versions)):
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has invalid versions" % (path, idx))
+        if "source" in entry and (not isinstance(entry["source"], str) or not entry["source"].strip()):
+            raise SystemExit("invalid upgrade allow-list %s: entry %d has invalid source" % (path, idx))
+        pair = (entry_abi, base_id)
+        if pair in seen:
+            raise SystemExit("invalid upgrade allow-list %s: duplicate entry for (%s, %s)" % (path, entry_abi, base_id))
+        seen.add(pair)
+        if entry_abi == abi and entry_ubuntu == ubuntu_version:
+            accepted.append(base_id)
+    return accepted
+
+
+def upgrade_descriptor(abi, ubuntu_version, base_sha, deb_shas, python_sha, accepts_base_ids=()):
+    # Deliberately excludes DSH, Node, bridges, patches and build timestamps.
+    system = [abi, base_sha, sorted(deb_shas), python_sha]
+    identity = hashlib.sha256(json.dumps(system, sort_keys=True).encode()).hexdigest()
+    accepted = []
+    for base_id in accepts_base_ids:
+        if not isinstance(base_id, str) or not BASE_ID_RE.match(base_id):
+            raise SystemExit("invalid accepted baseId: %r" % (base_id,))
+        if base_id in accepted:
+            raise SystemExit("duplicate accepted baseId: %s" % base_id)
+        if base_id != identity:
+            accepted.append(base_id)
+    return {"schema": 1, "baseId": identity, "ubuntuVersion": ubuntu_version,
+            "paths": ENGINE_PATHS, "acceptsBaseIds": accepted}
 # Engine ELFs that ship with DWARF (x64 ORT has none). The packaged copy is blanked by
 # blank_debug_sections; the original goes to <report dir>/debug/ for symbolication.
 DEBUG_BLANKED = {"opt/node/bin/node", "opt/dsh/node_modules/sherpa-onnx-linux-arm64/libonnxruntime.so"}
@@ -1395,8 +1457,9 @@ def cmd_assemble(args):
             return stream_digest(source)[0]
     sources = {"ubuntu": digest(args.base), "debs": [digest(p) for p in args.deb or []],
                "python": digest(args.python) if args.python else None}
+    accepts_base_ids = load_upgrade_from(args.upgrade_from, abi, runtime_info["ubuntuVersion"])
     upgrade = upgrade_descriptor(abi, runtime_info["ubuntuVersion"], sources["ubuntu"],
-                                 sources["debs"], sources["python"])
+                                 sources["debs"], sources["python"], accepts_base_ids)
     runtime_info["upgrade"] = upgrade
     report["upgrade"] = upgrade
 
@@ -1947,6 +2010,8 @@ def main():
     p.add_argument("--base-cache", help="explicit directory for validated base archive reuse")
     p.add_argument("--report", required=True)
     p.add_argument("--runtime-info", required=True)
+    p.add_argument("--upgrade-from", default=UPGRADE_FROM_DEFAULT,
+                   help="checked-in allow-list of previous baseIds accepted for engine-only upgrades")
     p.add_argument("--compress", choices=("xz", "gz"), default="xz")
     p.add_argument("--xz-preset", default="6")
     p.add_argument("--gzip-level", type=int, default=9)

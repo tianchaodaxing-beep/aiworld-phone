@@ -19,9 +19,18 @@ internal val ENGINE_PATHS = listOf(
     "usr/local/bin/corepack", "usr/local/bin/pnpm", "usr/local/bin/pnpx", "usr/local/bin/pn", "usr/local/bin/pnx",
 )
 
-internal data class EngineUpgradeSpec(val baseId: String, val ubuntuVersion: String, val paths: List<String>) {
+private val BASE_ID_PATTERN = Regex("[a-f0-9]{64}")
+
+internal data class EngineUpgradeSpec(
+    val baseId: String,
+    val ubuntuVersion: String,
+    val paths: List<String>,
+    val acceptsBaseIds: List<String> = emptyList(),
+) {
     fun validate() {
-        if (!baseId.matches(Regex("[a-f0-9]{64}")) || ubuntuVersion.isBlank() || paths != ENGINE_PATHS) {
+        if (!baseId.matches(BASE_ID_PATTERN) || ubuntuVersion.isBlank() || paths != ENGINE_PATHS ||
+            acceptsBaseIds.any { !it.matches(BASE_ID_PATTERN) || it == baseId } ||
+            acceptsBaseIds.distinct().size != acceptsBaseIds.size) {
             throw RuntimeUpgradeBlocked("manifest")
         }
     }
