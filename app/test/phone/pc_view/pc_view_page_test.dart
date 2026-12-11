@@ -16,10 +16,12 @@ import 'package:dsh_app/phone/pc_view/pc_view_fit.dart';
 import 'package:dsh_app/phone/pc_view/pc_view_link.dart';
 import 'package:dsh_app/ui/phone/pc_view_page.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -153,6 +155,12 @@ void main() {
     expect(_placeholder, findsNothing);
     return (link, controller);
   }
+
+  testWidgets('Android gives the whole WebView the original touch sequence', (tester) async {
+    await shown(tester);
+    final view = tester.widget<WebViewWidget>(find.byType(WebViewWidget));
+    expect(view.gestureRecognizers.single.type, EagerGestureRecognizer);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   group('Android attachments', () {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

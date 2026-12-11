@@ -30,7 +30,8 @@ const pcViewFitScript = r'''
   header[data-chat-header] button[aria-label="切换会话详情面板"],
   header[data-chat-header] button[aria-label="Toggle thread details panel"],
   header[data-chat-header] button[aria-label="切换右侧面板"],
-  header[data-chat-header] button[aria-label="Toggle right panel"] { min-width: 40px !important; min-height: 40px !important; }
+  header[data-chat-header] button[aria-label="Toggle right panel"],
+  header[data-chat-header] [data-slot="sidebar-trigger"] { min-width: 44px !important; min-height: 44px !important; }
   /* The breadcrumb drops the project name, so the title is not cut short; a subthread keeps its parent link. */
   header[data-chat-header] nav ol > li:first-child:not(:last-child),
   header[data-chat-header] nav ol > li:first-child:not(:last-child) + li[aria-hidden="true"] { display: none !important; }
@@ -65,6 +66,42 @@ const pcViewFitScript = r'''
     flex: 0 0 44px;
     min-height: 44px;
     color: inherit;
+  }
+  /* Keep the virtual timeline as the scroller. Native touch pans and taps
+     belong to the browser, including gestures that start on code and tables. */
+  [data-chat-canvas] {
+    min-width: 0;
+    min-height: 0;
+  }
+  [data-chat-canvas] .messages-timeline-scroll {
+    overflow-y: auto !important;
+    touch-action: pan-x pan-y pinch-zoom;
+    scrollbar-gutter: auto;
+  }
+  [data-chat-canvas] [data-testid="timeline-minimap"] { display: none !important; }
+  [data-chat-canvas] .messages-timeline-scroll .chat-content-lane {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-chat-canvas] .messages-timeline-scroll :is(pre, .chat-markdown-table-container, div:has(> table)) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-y: auto;
+  }
+  [data-chat-canvas] [data-testid="composer-editor"] {
+    font-size: max(16px, 1em);
+    line-height: 1.45;
+  }
+  header[data-chat-header] nav { min-width: 0; overflow: hidden; }
+  [data-chat-canvas] button[data-scroll-to-end="true"] {
+    min-height: 44px;
+    max-width: calc(100% - 24px);
+  }
+  [data-chat-canvas] button[data-scroll-to-end="true"] > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }`;
 

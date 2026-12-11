@@ -24,6 +24,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,12 @@ import '../web/web_file_chooser.dart';
 import '../web/web_view_guard.dart';
 
 const _app = MethodChannel('dsh/app');
+
+// Let the platform view own each Android touch sequence from its first event.
+// Chromium handles pan, hit-testing and click cancellation after a drag.
+const _androidGestures = <Factory<OneSequenceGestureRecognizer>>{
+  Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+};
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -605,7 +612,13 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
                 children: [
                   if (controller != null)
                     // Touches on the page are what keeps the link from idling out.
-                    Listener(onPointerDown: (_) => _link.touch(), child: WebViewWidget(controller: controller)),
+                    Listener(
+                      onPointerDown: (_) => _link.touch(),
+                      child: WebViewWidget(
+                        controller: controller,
+                        gestureRecognizers: _android ? _androidGestures : const {},
+                      ),
+                    ),
                   if (covered)
                     PcViewPlaceholder(
                       step: status == PcViewStatus.ready ? l10n.pcViewStepPage : l10n.pcViewStepRelay,
