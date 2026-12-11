@@ -16,6 +16,11 @@ const pcViewFitScript = r'''
   if (window.__aiworldPhoneFit) return;
   window.__aiworldPhoneFit = true;
 
+  const mobileDrawer = '[data-slot="sidebar"][data-mobile="true"]';
+  const listViewport = '[data-slot="scroll-area-viewport"]';
+  const listContent = '[data-slot="sidebar-content"]';
+  const drawerBody = `${mobileDrawer} :has(> div > ${listViewport} ${listContent})`;
+
   const css = `
 @media (pointer: coarse) and (max-width: 700px) {
   /* The terminal drawer is a desktop tool; the phone link has no terminal anyway. */
@@ -39,18 +44,16 @@ const pcViewFitScript = r'''
   li[class*="-thread-li "], li[class$="-thread-li"] { min-height: 44px; display: flex; align-items: stretch; }
   li[class*="-thread-li "] > *, li[class$="-thread-li"] > * { min-height: 44px; flex: 1 1 auto; }
   /* Scroll the mobile drawer as one column so the header and footer cannot squeeze out the list. */
-  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar] {
+  ${drawerBody} {
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
-  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar]
-    > :has(> [data-slot="scroll-area-viewport"] [data-slot="sidebar-content"]) {
+  ${drawerBody} > div:has(> ${listViewport} ${listContent}) {
     flex: 0 0 auto;
     height: auto;
     overflow: visible;
   }
-  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar]
-    > * > [data-slot="scroll-area-viewport"]:has([data-slot="sidebar-content"]) {
+  ${drawerBody} > div > ${listViewport}:has(${listContent}) {
     height: auto;
     max-height: none;
     overflow: visible;

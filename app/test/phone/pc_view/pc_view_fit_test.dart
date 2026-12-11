@@ -37,9 +37,9 @@ void main() {
   });
 
   test('the short phone drawer scrolls as one column', () {
-    expect(pcViewFitScript, contains('[data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar]'));
+    expect(pcViewFitScript, contains('[data-slot="sidebar"][data-mobile="true"]'));
     expect(pcViewFitScript, contains('overflow-y: auto;'));
-    expect(pcViewFitScript, contains('[data-slot="scroll-area-viewport"]:has([data-slot="sidebar-content"])'));
+    expect(pcViewFitScript, contains(r'${drawerBody} > div > ${listViewport}:has(${listContent})'));
     expect(pcViewFitScript, contains('max-height: none;'));
   });
 
