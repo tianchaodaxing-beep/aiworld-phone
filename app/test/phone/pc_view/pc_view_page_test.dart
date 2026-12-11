@@ -17,8 +17,10 @@ import 'package:dsh_app/phone/pc_view/pc_view_link.dart';
 import 'package:dsh_app/ui/phone/pc_view_page.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../../chat/support/harness.dart';
@@ -31,6 +33,9 @@ const _home = 'http://127.0.0.1:40123/';
 const _relayDown = '连不上中转，可能是手机没网或中转暂时不在线，会自动重试';
 const _pcDown = '电脑那边没开或 AI世界 没在运行，开机后会自动接上';
 const _pairAgain = '需要重新配对：在电脑桌面双击「手机配对」，再点扫码';
+const _fileChannel = MethodChannel('dsh/web-files');
+const _picked = ['content://documents/document/image', 'content://documents/document/file'];
+const _multiple = FileSelectorParams(isCaptureEnabled: false, acceptTypes: [], mode: FileSelectorMode.openMultiple);
 
 final _placeholder = find.byKey(const ValueKey('pc-view-placeholder'));
 final _statusLine = find.byKey(const ValueKey('pc-view-status'));
@@ -55,6 +60,59 @@ void _leaveApp(WidgetTester tester) =>
 
 void _comeBack(WidgetTester tester) =>
     _states(tester, [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+
+class _AndroidPlatform extends FakeWebViewPlatform {
+  @override
+  _AndroidController get controller => controllers.single as _AndroidController;
+
+  @override
+  PlatformWebViewController createPlatformWebViewController(PlatformWebViewControllerCreationParams params) {
+    final controller = _AndroidController(params);
+    controllers.add(controller);
+    return controller;
+  }
+
+  @override
+  PlatformWebViewCookieManager createPlatformCookieManager(PlatformWebViewCookieManagerCreationParams params) =>
+      _AndroidCookies(params);
+}
+
+class _AndroidCookies extends PlatformWebViewCookieManager implements AndroidWebViewCookieManager {
+  _AndroidCookies(PlatformWebViewCookieManagerCreationParams params) : super.implementation(params);
+
+  @override
+  Future<void> setAcceptThirdPartyCookies(AndroidWebViewController controller, bool accept) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AndroidController extends FakeWebViewController implements AndroidWebViewController {
+  _AndroidController(super.params);
+
+  Future<List<String>> Function(FileSelectorParams)? onSelect;
+
+  @override
+  Future<void> setOnShowFileSelector(Future<List<String>> Function(FileSelectorParams)? callback) async {
+    calls.add('setOnShowFileSelector');
+    onSelect = callback;
+  }
+
+  @override
+  Future<void> setAllowFileAccess(bool enabled) async => calls.add('fileAccess:$enabled');
+
+  @override
+  Future<void> setAllowContentAccess(bool enabled) async => calls.add('contentAccess:$enabled');
+
+  @override
+  Future<void> setMixedContentMode(MixedContentMode mode) async {}
+
+  @override
+  Future<void> setGeolocationEnabled(bool enabled) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late FakeWebViewPlatform web;
@@ -94,6 +152,59 @@ void main() {
     expect(_placeholder, findsNothing);
     return (link, controller);
   }
+
+  group('Android attachments', () {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    setUp(() => WebViewPlatform.instance = web = _AndroidPlatform());
+    tearDown(() => messenger.setMockMethodCallHandler(_fileChannel, null));
+
+    testWidgets('binds the picker before load and returns only the selected content URIs', (tester) async {
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(_fileChannel, (call) async {
+        calls.add(call);
+        return _picked;
+      });
+      await pump(tester);
+      await _frames(tester);
+      final controller = web.controller as _AndroidController;
+      expect(
+        controller.calls,
+        containsAllInOrder(['fileAccess:false', 'contentAccess:false', 'setOnShowFileSelector', 'loadRequest']),
+      );
+      expect(await controller.onSelect!(_multiple), isEmpty);
+      controller.finish();
+      await _frames(tester);
+      expect(await controller.onSelect!(_multiple), _picked);
+      expect(calls.single.arguments, containsPair('url', _home));
+      expect(calls.single.arguments, containsPair('multiple', true));
+    });
+
+    for (final retire in [false, true]) {
+      testWidgets('drops pending files on ${retire ? 'listener close' : 'new document'}', (tester) async {
+        final result = Completer<List<String>>();
+        final calls = <String>[];
+        messenger.setMockMethodCallHandler(_fileChannel, (call) async {
+          calls.add(call.method);
+          return call.method == 'pick' ? result.future : null;
+        });
+        final (link, fake) = await shown(tester);
+        final controller = fake as _AndroidController;
+        final selection = controller.onSelect!(_multiple);
+        await _frames(tester);
+        expect(calls, ['pick']);
+        if (retire) {
+          await link.stop();
+        } else {
+          controller.start();
+        }
+        await _frames(tester);
+        expect(calls, ['pick', 'cancel']);
+        result.complete(_picked);
+        expect(await selection, isEmpty);
+      });
+    }
+  });
 
   group('start order', () {
     testWidgets('a cold start shows the placeholder first, then the relay step, then the page', (tester) async {

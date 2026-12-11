@@ -39,6 +39,7 @@ import '../../phone/pc_view/pc_view_fit.dart';
 import '../../phone/pc_view/pc_view_link.dart';
 import '../settings/settings_screen.dart';
 import '../theme/app_icons.dart';
+import '../web/web_file_chooser.dart';
 import '../web/web_view_guard.dart';
 
 const _app = MethodChannel('dsh/app');
@@ -151,6 +152,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   // so that view is only dropped, never blanked.
   late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_rebuildView(blank: false)));
   WebViewController? _controller;
+  WebFileChooser? _files;
   Future<WebViewController?>? _creating;
   int? _loadedPort;
   Timer? _away;
@@ -366,6 +368,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   Future<WebViewController?> _createController() async {
     final epoch = _epoch;
     final controller = WebViewController();
+    final files = WebFileChooser(
+      canChoose: () => mounted && identical(controller, _controller) && _link.open && _shown && !_needsPairing,
+    );
     final background = Theme.of(context).colorScheme.surface;
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     // Not the WebView's white while AIWorld draws its first frame.
@@ -389,6 +394,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           // document from anywhere else drops the view. Never log the URL.
           // Events of a retired view (its blank page included) are ignored.
           if (!identical(controller, _controller)) return;
+          files.invalidate();
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) {
             unawaited(_rebuildView());
@@ -404,12 +410,14 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           final url = change.url;
           final port = _link.port;
           if (!identical(controller, _controller) || url == null || port == null || !pcViewAllows(url, port)) return;
+          files.invalidate();
           _noteUrl(url);
         },
         onWebResourceError: (error) {
           // The page itself did not load (the relay or the PC went away
           // mid-load): keep it covered until the link is back.
           if (!identical(controller, _controller) || error.isForMainFrame != true || !mounted) return;
+          files.invalidate();
           setState(() {
             _failed = true;
             _shown = false;
@@ -441,6 +449,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     if (platform is AndroidWebViewController) {
       await platform.setAllowFileAccess(false);
       await platform.setAllowContentAccess(false);
+      await files.attach(controller);
       await platform.setMixedContentMode(MixedContentMode.neverAllow);
       await platform.setGeolocationEnabled(false);
       final cookies = WebViewCookieManager().platform as AndroidWebViewCookieManager;
@@ -453,8 +462,10 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       // The listener closed or the page was retired during setup (its guard
       // subscription went with it): this view must not load anything.
       WebViewGuard.release(controller);
+      files.dispose();
       return null;
     }
+    _files = files;
     setState(() => _controller = controller);
     return controller;
   }
@@ -465,6 +476,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   void _retireView({bool rebuild = true, bool blank = true}) {
     final controller = _controller;
     _controller = null;
+    _files?.dispose();
+    _files = null;
     _creating = null;
     _epoch++;
     _loadedPort = null;

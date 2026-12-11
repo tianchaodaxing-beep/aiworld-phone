@@ -4,7 +4,7 @@
 // AI世界 is not changed. Every layout rule is limited to narrow touch screens.
 // It closes only AI世界's 「权限已变更」 notice, through AI世界's own Dismiss
 // button: the phone link is paired with view-and-send permissions on purpose.
-// The script sends nothing anywhere; it only reads labels to find its targets.
+// File selection uses AI世界's own attachment input after a user tap.
 
 // The labels below are AI世界's own, matched as they are, not text of this app.
 // l10n:keep-begin
@@ -38,6 +38,31 @@ const pcViewFitScript = r'''
   /* Conversation rows in the sidebar, at finger size. Matched by the class suffix AI世界 gives each row. */
   li[class*="-thread-li "], li[class$="-thread-li"] { min-height: 44px; display: flex; align-items: stretch; }
   li[class*="-thread-li "] > *, li[class$="-thread-li"] > * { min-height: 44px; flex: 1 1 auto; }
+  /* Scroll the mobile drawer as one column so the header and footer cannot squeeze out the list. */
+  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar] {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar]
+    > :has(> [data-slot="scroll-area-viewport"] [data-slot="sidebar-content"]) {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+  }
+  [data-slot="sidebar"][data-mobile="true"] [data-pandao-sidebar]
+    > * > [data-slot="scroll-area-viewport"]:has([data-slot="sidebar-content"]) {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    mask: none;
+  }
+  [data-aiworld-phone-attach] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    min-height: 44px;
+    color: inherit;
+  }
 }`;
 
   const addStyle = () => {
@@ -53,8 +78,39 @@ const pcViewFitScript = r'''
   // remembers the choice for this address. No other notice is touched.
   const TITLES = ['的权限已变更', 'Permissions have changed for'];
   const DISMISS = ['忽略', 'Dismiss'];
+  const phone = matchMedia('(pointer: coarse) and (max-width: 700px)');
+  const addCollapsedAttachment = () => {
+    if (!phone.matches) {
+      document.querySelector('[data-aiworld-phone-attach]')?.remove();
+      return;
+    }
+    const expand = document.querySelector(
+      '[data-chat-composer-mobile-collapsed="true"] button[data-chat-composer-transition-prompt="true"]',
+    );
+    const form = expand?.closest('[data-chat-composer-form="true"]');
+    if (!form || form.querySelector('[data-aiworld-phone-attach]')) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('data-aiworld-phone-attach', '');
+    button.setAttribute('aria-label', document.documentElement.lang.startsWith('zh') ? '添加附件' : 'Attach files');
+    button.textContent = '📎︎';
+    button.addEventListener('pointerdown', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      if (!event.isTrusted) return;
+      const page = location.href;
+      // React mounts the real attachment input when its own composer expands.
+      expand.click();
+      requestAnimationFrame(() => {
+        if (location.href !== page || !form.isConnected) return;
+        form.querySelector('[data-chat-composer-footer="true"] input[type="file"][multiple]')?.click();
+      });
+    });
+    expand.after(button);
+  };
   const sweep = () => {
     addStyle();
+    addCollapsedAttachment();
     const viewport = document.querySelector('[data-slot="toast-viewport"]');
     if (!viewport) return;
     for (const button of viewport.querySelectorAll('button')) {
@@ -74,6 +130,7 @@ const pcViewFitScript = r'''
       sweep();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
+  phone.addEventListener('change', addCollapsedAttachment);
   sweep();
 })();
 ''';
