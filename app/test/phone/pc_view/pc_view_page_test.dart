@@ -115,6 +115,7 @@ class _AndroidController extends FakeWebViewController implements AndroidWebView
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeWebViewPlatform web;
   late FakeIslandPlatform islands;
   late IslandPlatform previousIslands;
