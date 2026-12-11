@@ -78,7 +78,7 @@ class _AndroidPlatform extends FakeWebViewPlatform {
 }
 
 class _AndroidCookies extends PlatformWebViewCookieManager implements AndroidWebViewCookieManager {
-  _AndroidCookies(PlatformWebViewCookieManagerCreationParams params) : super.implementation(params);
+  _AndroidCookies(super.params) : super.implementation();
 
   @override
   Future<void> setAcceptThirdPartyCookies(AndroidWebViewController controller, bool accept) async {}
