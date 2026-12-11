@@ -48,7 +48,7 @@ const _app = MethodChannel('dsh/app');
 // Let the platform view own each Android touch sequence from its first event.
 // Chromium handles pan, hit-testing and click cancellation after a drag.
 const _androidGestures = <Factory<OneSequenceGestureRecognizer>>{
-  Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+  Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
 };
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
