@@ -462,6 +462,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           (!desk || (!_deskBusy && !_deskFailed)),
     );
     final background = Theme.of(context).colorScheme.surface;
+    // Read before the first await: the theme does not change while the view is set up.
+    final dark = Theme.of(context).brightness == Brightness.dark;
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     // Not the WebView's white while AIWorld draws its first frame.
     await controller.setBackgroundColor(background);
@@ -558,7 +560,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       await cookies.setAcceptThirdPartyCookies(platform, false);
     }
     if (!retired()) {
-      await _guard.attach(controller, dark: Theme.of(context).brightness == Brightness.dark, textZoom: 100);
+      await _guard.attach(controller, dark: dark, textZoom: 100);
     }
     if (retired()) {
       // The listener closed or the page was retired during setup (its guard
