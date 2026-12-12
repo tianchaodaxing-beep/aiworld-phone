@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:dsh_app/l10n/gen/app_localizations_en.dart';
 import 'package:dsh_app/l10n/gen/app_localizations_zh.dart';
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/phone/pc_view/pc_desk_fit.dart';
 import 'package:dsh_app/phone/pc_view/pc_view_fit.dart';
 import 'package:dsh_app/phone/pc_view/pc_view_link.dart';
 import 'package:dsh_app/ui/phone/pc_view_page.dart';
@@ -162,11 +163,116 @@ void main() {
     expect(view.gestureRecognizers.single.type, EagerGestureRecognizer);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  group('mobile desk', () {
+    testWidgets('opens once on the paired origin, preserves both pages and returns to chat on Back', (tester) async {
+      final (link, chat) = await shown(tester);
+      expect(web.controllers, hasLength(1));
+      chat.history = 2;
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      final desk = web.controllers.last;
+      expect(desk.loads.single, Uri.parse('${_home}desk'));
+      desk.finish();
+      await _frames(tester);
+      expect(desk.scripts, contains(pcDeskFitScript));
+      expect(desk.scripts, isNot(contains(pcViewFitScript)));
+      await tester.binding.handlePopRoute();
+      await _frames(tester);
+      expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 0);
+      expect(chat.goBacks, 0);
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      expect(web.controllers, hasLength(2));
+      expect(link.starts, 1);
+      expect(desk.loads, hasLength(1));
+      expect(chat.loads, hasLength(1));
+      expect(desk.scripts.last, pcViewWakeScript);
+      await link.stop();
+      await _frames(tester);
+      expect(chat.calls.last, 'loadHtmlString');
+      expect(desk.calls.last, 'loadHtmlString');
+      expect(find.byType(WebViewWidget, skipOffstage: false), findsNothing);
+      expect(find.text('确认台'), findsNothing);
+    });
+
+    testWidgets('a failed desk has a separate retry and cannot replace the chat', (tester) async {
+      final (_, chat) = await shown(tester);
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      final desk = web.controllers.last;
+      desk.fail();
+      desk.finish();
+      await _frames(tester);
+      await tester.tap(find.text('重新打开确认台'));
+      await _frames(tester);
+      expect(desk.loads, hasLength(2));
+      desk.finish();
+      await _frames(tester);
+      expect(find.text('重新打开确认台'), findsNothing);
+      await tester.tap(find.text('对话'));
+      await _frames(tester);
+      expect(chat.loads, hasLength(1));
+      expect(chat.reloads, 0);
+    });
+
+    testWidgets('an expired session takes the desk down and ignores stale events', (tester) async {
+      await shown(tester);
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      final desk = web.controllers.last;
+      desk.route('${_home}pair');
+      desk.finish();
+      await _frames(tester);
+      expect(_pairLine, findsOneWidget);
+      expect(find.text('确认台'), findsNothing);
+      expect(desk.scripts, isEmpty);
+      expect(desk.calls.last, 'loadHtmlString');
+    });
+
+    testWidgets('a stalled desk can be retried, even after reading chat while it loads', (tester) async {
+      await shown(tester);
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      await tester.tap(find.text('对话'));
+      await tester.pump(const Duration(seconds: 21));
+      expect(find.text('重新打开确认台'), findsNothing);
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      expect(find.text('重新打开确认台'), findsOneWidget);
+      expect(web.controllers, hasLength(2));
+      expect(web.controllers.last.loads, hasLength(1));
+    });
+  });
+
   group('Android attachments', () {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
     setUp(() => WebViewPlatform.instance = web = _AndroidPlatform());
     tearDown(() => messenger.setMockMethodCallHandler(_fileChannel, null));
+
+    testWidgets('only the visible tab can ask for Android files', (tester) async {
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(_fileChannel, (call) async {
+        calls.add(call);
+        return _picked;
+      });
+      final (_, fake) = await shown(tester);
+      final chat = fake as _AndroidController;
+      await tester.tap(find.text('确认台'));
+      await _frames(tester);
+      final desk = web.controllers.last as _AndroidController;
+      expect(await desk.onSelect!(_multiple), isEmpty);
+      desk.finish();
+      await _frames(tester);
+      expect(await chat.onSelect!(_multiple), isEmpty);
+      expect(await desk.onSelect!(_multiple), _picked);
+      expect(calls.single.arguments, containsPair('url', '${_home}desk'));
+      await tester.tap(find.text('对话'));
+      await _frames(tester);
+      expect(await desk.onSelect!(_multiple), isEmpty);
+      expect(await chat.onSelect!(_multiple), _picked);
+      expect(calls.last.arguments, containsPair('url', _home));
+    });
 
     testWidgets('binds the picker before load and returns only the selected content URIs', (tester) async {
       final calls = <MethodCall>[];
@@ -467,7 +573,8 @@ void main() {
       expect(find.byKey(const ValueKey('pc-settings')), findsOneWidget);
       expect(find.byTooltip('App 设置'), findsOneWidget);
       expect(find.byTooltip('切到手机界面'), findsNothing);
-      expect(find.text('电脑 AI世界'), findsOneWidget);
+      expect(find.text('对话'), findsOneWidget);
+      expect(find.text('确认台'), findsOneWidget);
     });
 
     testWidgets('opened from another page it keeps its own title and no settings key', (tester) async {

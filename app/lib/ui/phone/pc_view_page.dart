@@ -36,6 +36,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../l10n/l10n.dart';
 import '../../phone/link/phone_link.dart';
+import '../../phone/pc_view/pc_desk_fit.dart';
 import '../../phone/pc_view/pc_view_fit.dart';
 import '../../phone/pc_view/pc_view_link.dart';
 import '../settings/settings_screen.dart';
@@ -160,6 +161,15 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   late final WebViewGuard _guard = WebViewGuard(onGone: (_) => unawaited(_rebuildView(blank: false)));
   WebViewController? _controller;
   WebFileChooser? _files;
+  // Lazy second page, same listener and cookie jar. Switching never navigates
+  // the chat away from a draft or drops a half-written desk reply.
+  WebViewController? _desk;
+  WebFileChooser? _deskFiles;
+  bool _inDesk = false;
+  bool _deskBusy = false;
+  bool _deskFailed = false;
+  Timer? _deskTimer;
+  int _deskEpoch = 0;
   Future<WebViewController?>? _creating;
   int? _loadedPort;
   Timer? _away;
@@ -265,12 +275,17 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final controller = _controller;
     final port = _link.port;
     if (!mounted || controller == null || !_shown || port == null || _loadedPort != port) return;
-    unawaited(controller.runJavaScript(pcViewWakeScript).catchError((Object _) {}));
+    final visible = _inDesk ? _desk : controller;
+    if (visible != null) unawaited(visible.runJavaScript(pcViewWakeScript).catchError((Object _) {}));
   }
 
   /// Back goes back inside AIWorld first; on its first page it leaves (the
   /// app's home) or closes this page.
   Future<void> _back() async {
+    if (_inDesk) {
+      _selectDesk(false);
+      return;
+    }
     final controller = _controller;
     try {
       if (controller != null && await controller.canGoBack()) {
@@ -314,7 +329,66 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     final pair = pcViewIsPairPage(url);
     if (!pair) _pairing = false;
     final needs = pair && !_pairing;
-    if (needs != _needsPairing) setState(() => _needsPairing = needs);
+    if (needs != _needsPairing) {
+      if (needs) _dropDesk();
+      setState(() => _needsPairing = needs);
+    }
+  }
+
+  void _selectDesk(bool desk) {
+    if (!_shown || _needsPairing || !_link.open || _inDesk == desk) return;
+    _link.touch();
+    (_inDesk ? _deskFiles : _files)?.invalidate();
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
+    setState(() => _inDesk = desk);
+    if (desk && _desk == null && !_deskBusy) {
+      unawaited(_openDesk());
+    } else {
+      _wake();
+    }
+  }
+
+  Future<void> _openDesk() async {
+    final port = _link.port;
+    if (port == null || !_inDesk || _deskBusy) return;
+    final generation = ++_deskEpoch;
+    setState(() {
+      _deskBusy = true;
+      _deskFailed = false;
+    });
+    _deskTimer?.cancel();
+    _deskTimer = Timer(_slowTime, _deskError);
+    try {
+      final view = _desk ?? await _createController(desk: true);
+      if (generation != _deskEpoch || view == null || _link.port != port) return;
+      // The desktop route owns its authenticated frame, renewal and access checks.
+      await view.loadRequest(pcViewHomeUri(port).resolve('/desk'));
+    } on Object {
+      if (mounted && generation == _deskEpoch) _deskError();
+    }
+  }
+
+  void _deskError() {
+    _deskTimer?.cancel();
+    setState(() {
+      _deskBusy = false;
+      _deskFailed = true;
+    });
+  }
+
+  void _dropDesk({bool blank = true}) {
+    _deskTimer?.cancel();
+    _deskEpoch++;
+    final desk = _desk;
+    _desk = null;
+    _inDesk = _deskBusy = _deskFailed = false;
+    _deskFiles?.dispose();
+    _deskFiles = null;
+    if (blank && desk != null) {
+      unawaited(desk.loadHtmlString('<!doctype html><title></title>').catchError((Object _) {}));
+    }
+    WebViewGuard.release(desk);
   }
 
   Future<void> _open() async {
@@ -356,7 +430,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     }
   }
 
-  /// The one WebView for the open listener; concurrent callers share its setup.
+  /// The chat WebView for the open listener; concurrent callers share its setup.
   Future<WebViewController?> _view() {
     final controller = _controller;
     if (controller != null) return Future.value(controller);
@@ -372,11 +446,20 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     return next;
   }
 
-  Future<WebViewController?> _createController() async {
+  Future<WebViewController?> _createController({bool desk = false}) async {
     final epoch = _epoch;
+    final generation = _deskEpoch;
     final controller = WebViewController();
+    bool current() => mounted && identical(controller, desk ? _desk : _controller);
+    bool retired() => !mounted || !_link.open || epoch != _epoch || (desk && generation != _deskEpoch);
     final files = WebFileChooser(
-      canChoose: () => mounted && identical(controller, _controller) && _link.open && _shown && !_needsPairing,
+      canChoose: () =>
+          current() &&
+          desk == _inDesk &&
+          _link.open &&
+          _shown &&
+          !_needsPairing &&
+          (!desk || (!_deskBusy && !_deskFailed)),
     );
     final background = Theme.of(context).colorScheme.surface;
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -387,9 +470,9 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         onNavigationRequest: (request) {
           // A retired view, or one whose listener is gone, opens nothing.
           final port = _link.port;
-          if (!identical(controller, _controller) || port == null) return NavigationDecision.prevent;
+          if (!current() || port == null) return NavigationDecision.prevent;
           if (pcViewAllows(request.url, port)) return NavigationDecision.navigate;
-          if (request.isMainFrame && pcViewOpensOutside(request.url)) {
+          if (_inDesk == desk && request.isMainFrame && pcViewOpensOutside(request.url)) {
             unawaited(
               launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication).catchError((Object _) => false),
             );
@@ -400,7 +483,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           // Android skips onNavigationRequest for some POST navigations: a
           // document from anywhere else drops the view. Never log the URL.
           // Events of a retired view (its blank page included) are ignored.
-          if (!identical(controller, _controller)) return;
+          if (!current()) return;
           files.invalidate();
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) {
@@ -410,21 +493,26 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
           _noteUrl(url);
         },
         onProgress: (progress) {
-          if (identical(controller, _controller) && !_shown && mounted) setState(() => _progress = progress);
+          if (!desk && current() && !_shown) setState(() => _progress = progress);
         },
         onUrlChange: (change) {
           // AIWorld moves between its pages without loading a document.
           final url = change.url;
           final port = _link.port;
-          if (!identical(controller, _controller) || url == null || port == null || !pcViewAllows(url, port)) return;
+          if (!current() || url == null || port == null || !pcViewAllows(url, port)) return;
           files.invalidate();
           _noteUrl(url);
         },
         onWebResourceError: (error) {
           // The page itself did not load (the relay or the PC went away
           // mid-load): keep it covered until the link is back.
-          if (!identical(controller, _controller) || error.isForMainFrame != true || !mounted) return;
+          if (!current() || error.isForMainFrame != true) return;
           files.invalidate();
+          if (desk) {
+            _deskError();
+            return;
+          }
+          _dropDesk();
           setState(() {
             _failed = true;
             _shown = false;
@@ -432,10 +520,17 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         },
         onPageFinished: (url) {
           // Fits AI世界 to the phone screen; only on our own listener's pages.
-          if (!identical(controller, _controller)) return;
+          if (!current()) return;
           final port = _link.port;
           if (port == null || !pcViewAllows(url, port)) return;
           _noteUrl(url);
+          if (desk) {
+            if (!current() || _deskFailed) return;
+            _deskTimer?.cancel();
+            setState(() => _deskBusy = false);
+            unawaited(controller.runJavaScript(pcDeskFitScript).catchError((Object _) {}));
+            return;
+          }
           // A failed load ends with the WebView's own error page: still covered.
           if (!_failed && !_shown && mounted) {
             _slowTimer?.cancel();
@@ -462,18 +557,23 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
       final cookies = WebViewCookieManager().platform as AndroidWebViewCookieManager;
       await cookies.setAcceptThirdPartyCookies(platform, false);
     }
-    if (mounted && _link.open) {
+    if (!retired()) {
       await _guard.attach(controller, dark: Theme.of(context).brightness == Brightness.dark, textZoom: 100);
     }
-    if (!mounted || !_link.open || epoch != _epoch) {
+    if (retired()) {
       // The listener closed or the page was retired during setup (its guard
       // subscription went with it): this view must not load anything.
       WebViewGuard.release(controller);
       files.dispose();
       return null;
     }
-    _files = files;
-    setState(() => _controller = controller);
+    if (desk) {
+      _deskFiles = files;
+      setState(() => _desk = controller);
+    } else {
+      _files = files;
+      setState(() => _controller = controller);
+    }
     return controller;
   }
 
@@ -481,6 +581,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   /// destroys it once no frame shows it: a hidden app may draw no frame for a
   /// long time.
   void _retireView({bool rebuild = true, bool blank = true}) {
+    _dropDesk(blank: blank);
     final controller = _controller;
     _controller = null;
     _files?.dispose();
@@ -539,9 +640,8 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
   Future<void> _scan() async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final scanned = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const _PairScanner(), fullscreenDialog: true),
-    );
+    final scanned = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const _PairScanner(), fullscreenDialog: true));
     if (!mounted || scanned == null) return;
     final token = pcViewPairingToken(scanned);
     if (token == null) {
@@ -551,6 +651,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     await _link.start();
     if (!mounted || !_link.open) return;
     _pairing = true;
+    _dropDesk();
     if (_needsPairing) setState(() => _needsPairing = false);
     await _load((port) => pcViewPairUri(port, token));
   }
@@ -565,6 +666,7 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
     // Covered until a load finished, also while the link retries before the
     // first one: a page that was shown stays readable while it retries.
     final covered = controller == null ? starting || _link.open || working : !_shown;
+    final tabs = _shown && !_needsPairing && !_pairing;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -574,9 +676,26 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
         appBar: AppBar(
           automaticallyImplyLeading: !widget.home,
           leading: widget.home ? const PcSettingsButton() : null,
-          title: Text(widget.home ? l10n.stateUiPc : l10n.pcViewTitle),
+          titleSpacing: tabs ? 0 : null,
+          title: tabs
+              ? SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  expandedInsets: EdgeInsets.zero,
+                  style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  segments: [
+                    ButtonSegment(value: false, label: Text(l10n.pcViewChatTab, maxLines: 1)),
+                    ButtonSegment(value: true, label: Text(l10n.pcViewDeskTab, maxLines: 1)),
+                  ],
+                  selected: {_inDesk},
+                  onSelectionChanged: (selection) => _selectDesk(selection.single),
+                )
+              : Text(widget.home ? l10n.stateUiPc : l10n.pcViewTitle),
           actions: [
-            IconButton(tooltip: l10n.pcViewScan, icon: const Icon(AppIcons.qrCode), onPressed: () => unawaited(_scan())),
+            IconButton(
+              tooltip: l10n.pcViewScan,
+              icon: const Icon(AppIcons.qrCode),
+              onPressed: () => unawaited(_scan()),
+            ),
             IconButton(
               tooltip: l10n.pcViewReconnect,
               icon: const Icon(AppIcons.refresh),
@@ -614,9 +733,28 @@ class _PcViewPageState extends ConsumerState<PcViewPage> {
                     // Touches on the page are what keeps the link from idling out.
                     Listener(
                       onPointerDown: (_) => _link.touch(),
-                      child: WebViewWidget(
-                        controller: controller,
-                        gestureRecognizers: _android ? _androidGestures : const {},
+                      child: IndexedStack(
+                        index: _inDesk ? 1 : 0,
+                        sizing: StackFit.expand,
+                        children: [
+                          WebViewWidget(
+                            controller: controller,
+                            gestureRecognizers: _android ? _androidGestures : const {},
+                          ),
+                          if (_desk case final desk?)
+                            WebViewWidget(controller: desk, gestureRecognizers: _android ? _androidGestures : const {})
+                          else
+                            const SizedBox.shrink(),
+                        ],
+                      ),
+                    ),
+                  if (_inDesk && (_deskFailed || _deskBusy))
+                    ColoredBox(
+                      color: Theme.of(context).colorScheme.surface,
+                      child: Center(
+                        child: _deskFailed
+                            ? TextButton(onPressed: () => unawaited(_openDesk()), child: Text(l10n.pcViewDeskRetry))
+                            : const CircularProgressIndicator(),
                       ),
                     ),
                   if (covered)

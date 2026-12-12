@@ -23502,6 +23502,24 @@ abstract class L10n {
   /// **'电脑对话'**
   String get pcViewTitle;
 
+  /// No description provided for @pcViewChatTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话'**
+  String get pcViewChatTab;
+
+  /// No description provided for @pcViewDeskTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认台'**
+  String get pcViewDeskTab;
+
+  /// No description provided for @pcViewDeskRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新打开确认台'**
+  String get pcViewDeskRetry;
+
   /// No description provided for @pcViewEntryHint.
   ///
   /// In zh, this message translates to:

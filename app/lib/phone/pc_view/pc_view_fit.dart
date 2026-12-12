@@ -67,8 +67,7 @@ const pcViewFitScript = r'''
     min-height: 44px;
     color: inherit;
   }
-  /* Keep the virtual timeline as the scroller. Native touch pans and taps
-     belong to the browser, including gestures that start on code and tables. */
+  /* Keep the virtual timeline as the scroller, including over code and tables. */
   [data-chat-canvas] {
     min-width: 0;
     min-height: 0;
@@ -119,6 +118,72 @@ const pcViewFitScript = r'''
   const TITLES = ['的权限已变更', 'Permissions have changed for'];
   const DISMISS = ['忽略', 'Dismiss'];
   const phone = matchMedia('(pointer: coarse) and (max-width: 700px)');
+  // The live list tests whether a touch has *already* left the end, before
+  // Chromium has applied the movement. With one coalesced move the next
+  // streamed chunk can therefore pull the reader straight back to the end.
+  // The list's wheel path understands direction even on that first frame.
+  // Keep real taps, horizontal scrolling, pinch and kinetic panning native.
+  let drag;
+  const passiveCapture = { capture: true, passive: true };
+  const stop = () => { drag = null; };
+  window.addEventListener('touchstart', (event) => {
+    stop();
+    if (!phone.matches || event.touches.length !== 1 || window.visualViewport?.scale > 1.01) return;
+    const target = event.target;
+    if (!(target instanceof Element) ||
+        target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [role="dialog"], [data-chat-composer-form]')) return;
+    const timeline = target.closest('[data-chat-canvas] .messages-timeline-scroll');
+    const list = timeline || target.closest(drawerBody);
+    if (!list || list.scrollHeight <= list.clientHeight) return;
+    const touch = event.touches[0];
+    drag = { list, timeline, target, x: touch.clientX, y: touch.clientY, top: list.scrollTop, delta: 0 };
+  }, passiveCapture);
+  window.addEventListener('touchmove', (event) => {
+    const d = drag;
+    if (!d) return;
+    if (!phone.matches || event.touches.length !== 1 || !d.list.isConnected ||
+        !window.getSelection()?.isCollapsed) return stop();
+    const touch = event.touches[0];
+    const delta = d.y - touch.clientY;
+    if (!d.vertical) {
+      const dx = Math.abs(touch.clientX - d.x);
+      if (Math.max(dx, Math.abs(delta)) < 7) return;
+      if (dx >= Math.abs(delta)) return stop();
+      // An expanded log or an open media panel may itself scroll.
+      for (let el = d.target; el && el !== d.list; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) &&
+            (delta < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return stop();
+      }
+      d.vertical = true;
+    }
+    if (d.timeline && !d.released && delta < d.delta && d.list.scrollTop > 0) {
+      d.released = true;
+      d.list.dispatchEvent(new WheelEvent('wheel', { deltaY: delta - d.delta }));
+    }
+    d.delta = delta;
+    // Some nested surfaces consume the pan without moving either scroller.
+    // Wait for composited scrolling first. Never add to a native pan.
+    if (d.pending || d.native) return;
+    d.pending = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      d.pending = false;
+      if (drag !== d || !d.list.isConnected || !phone.matches) return;
+      if (d.ended) stop();
+      if (Math.abs(d.list.scrollTop - (d.applied ?? d.top)) > 1) {
+        d.native = true;
+        return;
+      }
+      d.list.scrollTop = d.top + d.delta;
+      d.applied = d.list.scrollTop;
+    }));
+  }, passiveCapture);
+  window.addEventListener('touchend', () => {
+    // A short flick can end before its two animation frames arrive.
+    if (drag?.pending) drag.ended = true;
+    else stop();
+  }, passiveCapture);
+  window.addEventListener('touchcancel', stop, passiveCapture);
+  window.addEventListener('pagehide', stop);
   const addCollapsedAttachment = () => {
     if (!phone.matches) {
       document.querySelector('[data-aiworld-phone-attach]')?.remove();

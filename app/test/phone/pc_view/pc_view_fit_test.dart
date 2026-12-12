@@ -1,3 +1,4 @@
+import 'package:dsh_app/phone/pc_view/pc_desk_fit.dart';
 import 'package:dsh_app/phone/pc_view/pc_view_fit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,6 +64,25 @@ void main() {
     }
   });
 
+  test('never intercepts a tap or cancels native touch handling to release the live end', () {
+    final gestures = pcViewFitScript.split('const passiveCapture =').last.split('const addCollapsedAttachment').first;
+    expect(gestures, contains('passive: true'));
+    expect(gestures, contains('event.touches.length !== 1'));
+    expect(gestures, contains('touchcancel'));
+    expect(gestures, contains('if (dx >= Math.abs(delta)) return stop()'));
+    expect(gestures, isNot(contains('preventDefault')));
+    expect(gestures, isNot(contains('.click(')));
+  });
+
+  test('the mobile desk styles only the signed-in frame and never selects or submits answers', () {
+    expect(pcDeskFitScript, contains('iframe[data-testid="desk-frame"]'));
+    expect(pcDeskFitScript, contains('frame.contentDocument'));
+    expect(pcDeskFitScript, contains('if (!narrow.matches'));
+    for (final action in ['.click(', '.submit(', 'requestSubmit', 'dispatchEvent', 'innerHTML', 'contentWindow']) {
+      expect(pcDeskFitScript, isNot(contains(action)));
+    }
+  });
+
   test('sends nothing and stores nothing', () {
     for (final token in [
       'fetch(',
@@ -76,6 +96,7 @@ void main() {
       'import(',
     ]) {
       expect(pcViewFitScript, isNot(contains(token)), reason: token);
+      expect(pcDeskFitScript, isNot(contains(token)), reason: token);
     }
   });
 }

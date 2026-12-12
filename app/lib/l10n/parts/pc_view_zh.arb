@@ -1,6 +1,9 @@
 {
   "@@locale": "zh",
   "pcViewTitle": "电脑对话",
+  "pcViewChatTab": "对话",
+  "pcViewDeskTab": "确认台",
+  "pcViewDeskRetry": "重新打开确认台",
   "pcViewEntryHint": "在手机上看电脑 AI世界的对话、发指令",
   "pcViewScan": "扫码配对",
   "pcViewReconnect": "重新连接",

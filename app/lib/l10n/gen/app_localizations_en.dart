@@ -13364,6 +13364,15 @@ class L10nEn extends L10n {
   String get pcViewTitle => 'PC conversations';
 
   @override
+  String get pcViewChatTab => 'Chat';
+
+  @override
+  String get pcViewDeskTab => 'Desk';
+
+  @override
+  String get pcViewDeskRetry => 'Retry opening the desk';
+
+  @override
   String get pcViewEntryHint => 'See and message the PC\'s AIWorld threads from this phone';
 
   @override

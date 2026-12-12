@@ -12653,6 +12653,15 @@ class L10nZh extends L10n {
   String get pcViewTitle => '电脑对话';
 
   @override
+  String get pcViewChatTab => '对话';
+
+  @override
+  String get pcViewDeskTab => '确认台';
+
+  @override
+  String get pcViewDeskRetry => '重新打开确认台';
+
+  @override
   String get pcViewEntryHint => '在手机上看电脑 AI世界的对话、发指令';
 
   @override
